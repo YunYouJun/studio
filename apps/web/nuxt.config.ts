@@ -88,6 +88,10 @@ export default defineNuxtConfig({
         '@cloudbase/js-sdk',
         'ws',
       ],
+      inline: [
+        'fnv1a-64',
+        'object-identity',
+      ],
       traceInclude: [cloudbaseServerEntry, websocketServerEntry, websocketCommonJsEntry],
     },
     imports: false,

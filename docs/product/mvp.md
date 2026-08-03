@@ -16,8 +16,8 @@ Prove one complete content loop for a developer project update before adding int
 
 - [x] Implement the `studio-web` yunle.fun SSO consumer
 - [x] Fail closed to a CloudBase UID personal allowlist
-- [ ] Register `studio-web` in the production and development SSO registries
-- [ ] Deploy and verify authentication on `studio.yunyoujun.cn`
+- [x] Register `studio-web` in the production and development SSO registries
+- [x] Deploy and verify authentication on `studio.yunyoujun.cn`
 - [x] Persist campaigns, asset references, receipts and publication links through the BFF
 - [x] Create a campaign from a GitHub repository URL
 - [x] Allow one revision-checked stage transition at a time
@@ -33,7 +33,7 @@ Prove one complete content loop for a developer project update before adding int
 
 ## Phase 3 — first skills
 
-- [ ] Prepare a storyboard from live GitHub project context
+- [x] Prepare a storyboard from live GitHub project context
 - [x] Add a repository-local recipe for Bilibili, Douyin and X publication packs
 - [x] Persist structured invocation receipts
 - [x] Require human approval before writing publication state
@@ -46,6 +46,20 @@ Prove one complete content loop for a developer project update before adding int
 - [ ] Generate a sanitized public postmortem candidate for `YunYouJun/docs`
 
 Automatic publishing is intentionally outside the MVP. It should be evaluated only after the approval and audit model is reliable.
+
+## First dogfood run — SMAP (2026-08-03)
+
+- [x] Verify the project facts against `YunYouJun/smap` commit `3d7fc77`
+- [x] Generate Bilibili, Douyin and X drafts from one fact core
+- [x] Import `smap-launch` into the production CloudBase workbench
+- [x] Sign out and complete a fresh yunle.fun SSO login on the production domain
+- [x] Read the campaign and receipts back through the authenticated BFF
+- [x] Record the first real `platform_feedback` receipt from the Studio UI
+- [ ] Record the 45-second demo and upload it through Drive to private COS
+- [ ] Complete human review and publish from the platform accounts
+- [ ] Register the real platform URLs and content IDs in Studio
+
+The automated portion stops at the approval boundary. Missing media and publication URLs remain explicit pending work instead of being represented by placeholders.
 
 ## Dogfooding rule
 

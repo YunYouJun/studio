@@ -1,0 +1,57 @@
+# EdgeOne Makers deployment
+
+## Project shape
+
+Create a Git-integrated Makers project from `YunYouJun/studio` with these settings:
+
+| Setting | Value |
+| --- | --- |
+| project name | `studio-yunyoujun` |
+| production branch | `main` |
+| root directory | `apps/web` |
+| framework | Nuxt |
+| Node.js | `22.17.1` |
+| install command | `pnpm install --frozen-lockfile --force` |
+| build command | `NODE_OPTIONS=--experimental-require-module pnpm run build` |
+
+This must be a Git project. Do not create a direct-upload project and do not run `edgeone makers deploy` for routine releases. A successful push to `main` is the production deployment trigger.
+
+## Runtime variables
+
+Configure both Preview and Production deliberately. Production requires:
+
+```dotenv
+NUXT_PUBLIC_APP_ORIGIN=https://studio.yunyoujun.cn
+NUXT_PUBLIC_CLOUDBASE_ENV_ID=<yunle.fun production env id>
+NUXT_PUBLIC_DRIVE_ORIGIN=https://drive.yunle.fun
+NUXT_PUBLIC_SSO_CLIENT_ID=studio-web
+NUXT_PUBLIC_SSO_EXCHANGE_URL=https://api.yunle.fun/sso-ticket
+NUXT_PUBLIC_SSO_ORIGIN=https://www.yunle.fun
+NUXT_PUBLIC_SSO_REDIRECT_URI=https://studio.yunyoujun.cn/
+NUXT_SESSION_PASSWORD=<random value with at least 32 characters>
+NUXT_STUDIO_ALLOWED_USER_IDS=<owner CloudBase UID>
+NUXT_STUDIO_SSO_CLIENT_ID=studio-web
+NUXT_STUDIO_SSO_ISSUER=https://www.yunle.fun
+NUXT_STUDIO_SSO_JWKS_URL=https://api.yunle.fun/sso-ticket
+```
+
+Never copy Drive COS credentials into this project.
+
+## Domain binding
+
+1. Complete one successful production deployment.
+2. Add `studio.yunyoujun.cn` to the production environment in Makers.
+3. Read the actual ownership TXT and CNAME targets returned by Makers; never infer the target from another project.
+4. Write those records in the `yunyoujun.cn` Cloudflare zone with the CNAME set to DNS only.
+5. Wait for Makers ownership verification and managed TLS.
+6. Verify DNS, HTTPS, redirect callback, unknown-account denial and owner login.
+
+If DNS must be rolled back, restore the previous record before removing the Makers custom domain. At initial launch no previous `studio` record exists, so rollback means removing only the newly created records.
+
+## Release checklist
+
+1. Run `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build`.
+2. Commit with Conventional Commits and push `main`.
+3. Confirm the Git deployment uses the expected commit SHA.
+4. Verify `/login`, `/icon.svg`, authenticated `/`, `/assets` and `/publications`.
+5. Record the deployment URL and publication-operating changes in the campaign receipt.

@@ -26,7 +26,15 @@ YunYouJun/studio (private runtime)
 | YunYouJun/docs | reusable public methods, final case studies, public postmortems | credentials, drafts, unpublished metrics |
 | Publishing platforms | final published copy and platform analytics | canonical internal workflow |
 
-Studio only stores an `assetId`, provider and metadata for media. A Drive adapter resolves the download or preview URL when needed.
+Studio only stores an `assetId`, immutable SHA-256, provider and metadata for media. A Drive adapter resolves a short-lived download or preview URL when needed.
+
+The first-party asset path is deliberately indirect:
+
+```text
+Studio -> Drive Picker / @yunlefun/assets -> Drive control plane -> private COS
+```
+
+Studio never receives COS SecretId/SecretKey or a durable signed URL. The Picker only returns `assetId + sha256`; all later byte access is re-authorized by Drive.
 
 ## Public export
 
@@ -52,4 +60,4 @@ GitHub project URL
   -> collect 24h and 7d metrics
 ```
 
-Authentication, a persistent database, Drive/COS credentials and platform automation are intentionally deferred until this slice works with demo data.
+The SSO consumer and personal UID allowlist are implemented. A persistent campaign database, live Drive Picker and platform automation remain gated behind their respective control-plane contracts.

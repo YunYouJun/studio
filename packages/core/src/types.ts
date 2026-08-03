@@ -4,18 +4,22 @@ export type CampaignStage = 'draft' | 'prepared' | 'recorded' | 'published' | 'm
 
 export type PlatformId = 'bilibili' | 'douyin' | 'x'
 
+export type PublicationStatus = 'planned' | 'ready' | 'published' | 'failed'
+
 export type SkillAvailability = 'planned' | 'ready'
 
 export interface AssetReference {
-  id: string
+  assetId: string
   kind: AssetKind
   label: string
   provider: 'drive'
+  sha256?: string
 }
 
 export interface Publication {
   platform: PlatformId
   publishedAt?: string
+  status: PublicationStatus
   url?: string
 }
 

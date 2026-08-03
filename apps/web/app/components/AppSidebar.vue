@@ -1,11 +1,17 @@
 <script setup lang="ts">
 import { NuxtLink } from '#components'
-import { useRoute } from '#imports'
+import { navigateTo, useRoute, useUserSession } from '#imports'
 
 const route = useRoute()
+const { clear, user } = useUserSession()
 
 function isCurrent(path: string): boolean {
   return route.path === path
+}
+
+async function signOut(): Promise<void> {
+  await clear()
+  await navigateTo('/login')
 }
 </script>
 
@@ -34,6 +40,17 @@ function isCurrent(path: string): boolean {
         <span class="nav-glyph">✦</span>
         Skill 用例
       </NuxtLink>
+      <NuxtLink class="nav-link focus-ring" :class="{ active: isCurrent('/assets') }" to="/assets">
+        <span class="nav-glyph">◇</span>
+        素材引用
+      </NuxtLink>
+      <NuxtLink class="nav-link focus-ring" :class="{ active: isCurrent('/publications') }" to="/publications">
+        <span class="nav-glyph">↗</span>
+        发布管理
+      </NuxtLink>
+      <button class="nav-link mobile-signout focus-ring" type="button" @click="signOut">
+        退出
+      </button>
     </nav>
 
     <div class="sidebar-foot">
@@ -41,11 +58,14 @@ function isCurrent(path: string): boolean {
         <span class="state-light" />
         <div>
           <p class="utility-label text-[#7a8198]">
-            System
+            Personal session
           </p>
-          <p>本地演示模式</p>
+          <p>{{ user?.name || user?.handle || 'YunYouJun' }}</p>
         </div>
       </div>
+      <button class="sidebar-signout focus-ring" type="button" @click="signOut">
+        退出 Studio
+      </button>
       <p class="sidebar-note">
         凭据、运行数据与草稿只留在私有工作台。
       </p>

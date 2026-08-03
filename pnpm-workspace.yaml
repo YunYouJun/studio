@@ -2,6 +2,8 @@ ignoreWorkspaceRootCheck: true
 linkWorkspacePackages: true
 sharedWorkspaceLockfile: true
 minimumReleaseAge: 1440
+minimumReleaseAgeExclude:
+  - '@yunlefun/sso'
 shellEmulator: true
 trustPolicy: no-downgrade
 trustPolicyExclude:
@@ -28,10 +30,16 @@ catalogs:
     typescript: ^5.9.3
   frontend:
     vue: ^3.5.39
+  platform:
+    '@cloudbase/js-sdk': ^3.6.2
+    '@yunlefun/sso': ^0.6.0
+    h3: ^1.15.11
+    nuxt-auth-utils: ^0.5.29
   testing:
     vitest: ^4.1.9
 
 allowBuilds:
+  core-js-pure: true
   esbuild: true
   simple-git-hooks: true
   unrs-resolver: true

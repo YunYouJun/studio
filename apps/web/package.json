@@ -13,7 +13,11 @@
     "typecheck": "nuxt typecheck"
   },
   "dependencies": {
+    "@cloudbase/js-sdk": "catalog:platform",
+    "@yunlefun/sso": "catalog:platform",
     "@yunyoujun/studio-core": "workspace:*",
+    "h3": "catalog:platform",
+    "nuxt-auth-utils": "catalog:platform",
     "vue": "catalog:frontend"
   },
   "devDependencies": {

@@ -1,4 +1,4 @@
-import type { CampaignStage, PlatformId } from './types'
+import type { CampaignStage, PlatformId, PublicationStatus } from './types'
 
 export const CAMPAIGN_STAGES: CampaignStage[] = [
   'draft',
@@ -20,4 +20,11 @@ export const PLATFORM_LABELS: Record<PlatformId, string> = {
   bilibili: '哔哩哔哩',
   douyin: '抖音',
   x: 'X',
+}
+
+export const PUBLICATION_STATUS_LABELS: Record<PublicationStatus, string> = {
+  failed: '需要处理',
+  planned: '待准备',
+  published: '已登记',
+  ready: '待发布',
 }

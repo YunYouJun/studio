@@ -14,7 +14,10 @@ Prove one complete content loop for a developer project update before adding int
 
 ## Phase 1 — durable campaign
 
-- [ ] Add authentication for `studio.yunyoujun.cn`
+- [x] Implement the `studio-web` yunle.fun SSO consumer
+- [x] Fail closed to a CloudBase UID personal allowlist
+- [ ] Register `studio-web` in the production and development SSO registries
+- [ ] Deploy and verify authentication on `studio.yunyoujun.cn`
 - [ ] Persist campaigns, assets, receipts and publication links
 - [ ] Create a campaign from a GitHub repository URL
 - [ ] Allow one confirmed stage transition at a time
@@ -22,7 +25,8 @@ Prove one complete content loop for a developer project update before adding int
 
 ## Phase 2 — media hand-off
 
-- [ ] Browse and attach an existing Drive asset
+- [x] Align Studio asset references with `assetId + sha256`
+- [ ] Browse and attach an existing Drive asset after the Drive Picker ships
 - [ ] Upload recording output through Drive to COS
 - [ ] Store only provider IDs and immutable metadata in Studio
 - [ ] Preview signed media URLs without exposing COS credentials
@@ -36,7 +40,8 @@ Prove one complete content loop for a developer project update before adding int
 
 ## Phase 4 — publish and learn
 
-- [ ] Record platform URLs after manual publishing
+- [x] Model per-platform state and publication URLs
+- [ ] Persist platform URLs after manual publishing
 - [ ] Schedule 24-hour and 7-day metric collection
 - [ ] Generate a sanitized public postmortem candidate for `YunYouJun/docs`
 

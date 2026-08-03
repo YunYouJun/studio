@@ -12,6 +12,7 @@ export const badgeVariants = cva('ui-badge', {
       default: 'ui-badge--default',
       muted: 'ui-badge--muted',
       signal: 'ui-badge--signal',
+      success: 'ui-badge--success',
       warning: 'ui-badge--warning',
     },
   },

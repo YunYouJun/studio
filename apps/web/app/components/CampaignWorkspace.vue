@@ -152,7 +152,7 @@ async function saveFeedback(): Promise<void> {
     <header class="workspace-head">
       <div>
         <div class="workspace-meta">
-          <Badge variant="signal">
+          <Badge :variant="props.campaign.stage === 'published' ? 'success' : props.campaign.stage === 'measuring' ? 'warning' : 'signal'">
             {{ CAMPAIGN_STAGE_LABELS[props.campaign.stage] }}
           </Badge>
           <span>REV {{ String(props.campaign.revision).padStart(2, '0') }}</span>
@@ -224,7 +224,7 @@ async function saveFeedback(): Promise<void> {
           <article v-for="publication in props.campaign.publications" :key="publication.platform">
             <div>
               <span>{{ PLATFORM_LABELS[publication.platform] }}</span>
-              <Badge :variant="publication.status === 'published' ? 'signal' : 'muted'">
+              <Badge :variant="publication.status === 'published' ? 'success' : publication.status === 'ready' ? 'signal' : publication.status === 'failed' ? 'warning' : 'muted'">
                 {{ PUBLICATION_STATUS_LABELS[publication.status] }}
               </Badge>
             </div>
@@ -248,7 +248,7 @@ async function saveFeedback(): Promise<void> {
           <article v-for="asset in props.campaign.assets" :key="asset.assetId">
             <FileVideo2 :size="18" />
             <div><strong>{{ asset.label }}</strong><span>{{ asset.assetId }}</span></div>
-            <Badge :variant="asset.sha256 ? 'signal' : 'muted'">
+            <Badge :variant="asset.sha256 ? 'success' : 'muted'">
               {{ asset.sha256 ? '完整性已固定' : '等待哈希' }}
             </Badge>
           </article>

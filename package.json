@@ -1,43 +1,32 @@
 {
+  "name": "@yunyoujun/studio",
   "type": "module",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
-  "packageManager": "pnpm@11.13.0",
+  "packageManager": "pnpm@11.9.0",
   "engines": {
     "node": "^20.19.0 || >=22.12.0"
   },
   "scripts": {
-    "build": "nr -r build",
-    "dev": "nr -r dev",
-    "lint": "eslint --cache .",
-    "prepublishOnly": "nr build",
-    "predocs": "typedoc",
-    "docs:dev": "pnpm -C docs run docs:dev",
-    "docs:build": "pnpm build && pnpm predocs && pnpm -C docs run docs:build",
-    "docs:preview": "pnpm -C docs run docs:preview",
-    "release": "bumpp -r && pnpm -r publish",
-    "test": "vitest",
-    "typecheck": "tsc --noEmit",
-    "prepare": "simple-git-hooks"
+    "build": "pnpm -r --if-present run build",
+    "dev": "pnpm --filter @yunyoujun/studio-web run dev",
+    "generate": "pnpm --filter @yunyoujun/studio-web run generate",
+    "lint": "eslint . --cache --concurrency=auto",
+    "lint:fix": "pnpm run lint --fix",
+    "prepare": "simple-git-hooks && pnpm --filter @yunyoujun/studio-web run prepare",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "pnpm -r --if-present run typecheck"
   },
   "devDependencies": {
-    "@antfu/eslint-config": "catalog:",
-    "@antfu/ni": "catalog:",
-    "@antfu/utils": "catalog:",
-    "@types/node": "catalog:",
-    "bumpp": "catalog:",
-    "eslint": "catalog:",
-    "lint-staged": "catalog:",
-    "pkg-placeholder": "workspace:*",
-    "simple-git-hooks": "catalog:",
-    "tsx": "catalog:",
-    "typedoc": "catalog:",
-    "typedoc-plugin-markdown": "catalog:",
-    "typedoc-vitepress-theme": "catalog:",
-    "typescript": "catalog:",
-    "unbuild": "catalog:",
-    "vite": "catalog:",
-    "vitest": "catalog:"
+    "@antfu/eslint-config": "catalog:dev",
+    "@types/node": "catalog:dev",
+    "@unocss/eslint-plugin": "catalog:build",
+    "eslint": "catalog:dev",
+    "lint-staged": "catalog:dev",
+    "simple-git-hooks": "catalog:dev",
+    "typescript": "catalog:dev",
+    "vitest": "catalog:testing"
   },
   "simple-git-hooks": {
     "pre-commit": "pnpm lint-staged"

@@ -1,0 +1,55 @@
+# Content system boundaries
+
+## Decision
+
+Studio 是私有的创作运营控制面，不是 CMS、网盘或自动发布机器人。首版只维护一个从项目动态到发布复盘的纵向闭环。
+
+```text
+YunYouJun/studio (private runtime)
+  ├─ content campaign and workflow state
+  ├─ approvals, receipts and publication URLs
+  ├─ metrics collection schedule
+  └─ adapters that invoke skills
+          │
+          ├─ Drive / COS: binary media and derived files
+          ├─ GitHub: project facts and release context
+          ├─ Platform: manual publishing in MVP
+          └─ YunYouJun/docs: one-way public knowledge export
+```
+
+## Ownership
+
+| System | Owns | Does not own |
+| --- | --- | --- |
+| Studio | campaign state, next action, approvals, receipts, publication URLs, metrics | video binaries, public long-form knowledge |
+| Drive / COS | originals, recordings, covers, transcoded media | campaign state, platform copy |
+| YunYouJun/docs | reusable public methods, final case studies, public postmortems | credentials, drafts, unpublished metrics |
+| Publishing platforms | final published copy and platform analytics | canonical internal workflow |
+
+Studio only stores an `assetId`, provider and metadata for media. A Drive adapter resolves the download or preview URL when needed.
+
+## Public export
+
+Studio and public docs share a stable `contentId`, but do not perform bidirectional document sync.
+
+1. Studio owns the private campaign and its working material.
+2. After review, Studio creates a sanitized public export candidate.
+3. A human confirms the diff before it enters `YunYouJun/docs`.
+4. Public links are written back to the campaign as publication records.
+
+This keeps public history Git-native while preventing private runtime state from leaking into the documentation repository.
+
+## First vertical slice
+
+```text
+GitHub project URL
+  -> create campaign
+  -> prepare storyboard
+  -> record and store in Drive
+  -> prepare Bilibili / Douyin / X packs
+  -> human publishes
+  -> record URLs
+  -> collect 24h and 7d metrics
+```
+
+Authentication, a persistent database, Drive/COS credentials and platform automation are intentionally deferred until this slice works with demo data.

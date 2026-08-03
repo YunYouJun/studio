@@ -1,0 +1,27 @@
+{
+  "name": "@yunyoujun/studio-web",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "nuxt build",
+    "dev": "nuxt dev",
+    "generate": "nuxt generate",
+    "prepare": "nuxt prepare",
+    "preview": "nuxt preview",
+    "start": "node .output/server/index.mjs",
+    "typecheck": "nuxt typecheck"
+  },
+  "dependencies": {
+    "@yunyoujun/studio-core": "workspace:*",
+    "vue": "catalog:frontend"
+  },
+  "devDependencies": {
+    "@nuxt/eslint": "catalog:build",
+    "@unocss/nuxt": "catalog:build",
+    "nuxt": "catalog:build",
+    "typescript": "catalog:dev",
+    "unocss": "catalog:build",
+    "vue-tsc": "catalog:build"
+  }
+}

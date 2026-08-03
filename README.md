@@ -1,70 +1,39 @@
-# starter-monorepo
+# YunYouJun Studio
 
-[![npm version][npm-version-src]][npm-version-href]
-[![npm downloads][npm-downloads-src]][npm-downloads-href]
-[![bundle][bundle-src]][bundle-href]
-[![JSDocs][jsdocs-src]][jsdocs-href]
-[![License][license-src]][license-href]
+云游君的私有创作运营工作台。它管理内容项目、下一步动作、发布记录和效果复盘，并把适合自动化的单步流程交给 skills 执行。
 
-TypeScript Monorepo Starter with VitePress Documentation
+> This repository is private by design. 可公开复用的运营方法、发布复盘与使用说明应整理后同步到 `YunYouJun/docs`，而不是直接公开本仓库的运行数据。
 
-## 📚 Documentation
+## Scope
 
-Online documentation: https://starter-monorepo.pages.dev/
+- `apps/web`：Nuxt 4 工作台，计划部署到 `studio.yunyoujun.cn`
+- `packages/core`：与界面和存储无关的内容项目、发布平台与 skill receipt 领域模型
+- `docs/architecture`：系统边界、决策与后续集成设计
+- `docs/product`：MVP 范围与路线图
 
-## ✨ Features
+Studio 不保存视频二进制文件，也不取代 Drive/COS。它只保存资产引用、工作流状态、发布链接和指标记录。
 
-- 📦 Monorepo architecture with pnpm workspaces
-- 🚀 Fast build with unbuild
-- 📝 Full TypeScript support
-- ✅ Vitest testing framework
-- 📚 Auto-generated API docs (TypeDoc + VitePress)
-- 🔧 ESLint + Git hooks for code quality
-- 🎨 Modern documentation site
-
-## 📦 Installation
+## Development
 
 ```bash
-pnpm add pkg-placeholder
+pnpm install
+pnpm dev
 ```
 
-## 🚀 Quick Start
+完整检查：
 
-```typescript
-import { one, two } from 'pkg-placeholder'
-
-console.log(one, two) // 1 2
+```bash
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
 ```
 
-## 📖 More
+## Initial workflow
 
-For detailed documentation, visit: https://starter-monorepo.pages.dev
+```text
+项目链接 -> 创建内容项目 -> 准备脚本/素材 -> 录制并存入 Drive
+        -> 生成平台发布包 -> 人工确认发布 -> 记录链接 -> 24h / 7d 复盘
+```
 
-## Modify
-
-- [ ] replace `pkg-placeholder` `starter-monorepo` in repo
-
-## [Sponsors](https://www.yunyoujun.cn/sponsors/)
-
-<p align="center">
-  <a href="https://cdn.jsdelivr.net/gh/YunYouJun/sponsors/public/sponsors.svg">
-    <img src='https://cdn.jsdelivr.net/gh/YunYouJun/sponsors/public/sponsors.svg' alt='Sponsors'/>
-  </a>
-</p>
-
-## License
-
-[MIT](./LICENSE) License © [YunYouJun](https://github.com/YunYouJun)
-
-<!-- Badges -->
-
-[npm-version-src]: https://img.shields.io/npm/v/pkg-placeholder?style=flat&colorA=080f12&colorB=1fa669
-[npm-version-href]: https://npmjs.com/package/pkg-placeholder
-[npm-downloads-src]: https://img.shields.io/npm/dm/pkg-placeholder?style=flat&colorA=080f12&colorB=1fa669
-[npm-downloads-href]: https://npmjs.com/package/pkg-placeholder
-[bundle-src]: https://img.shields.io/bundlephobia/minzip/pkg-placeholder?style=flat&colorA=080f12&colorB=1fa669&label=minzip
-[bundle-href]: https://bundlephobia.com/result?p=pkg-placeholder
-[license-src]: https://img.shields.io/github/license/YunYouJun/pkg-placeholder.svg?style=flat&colorA=080f12&colorB=1fa669
-[license-href]: https://github.com/YunYouJun/pkg-placeholder/blob/main/LICENSE
-[jsdocs-src]: https://img.shields.io/badge/jsdocs-reference-080f12?style=flat&colorA=080f12&colorB=1fa669
-[jsdocs-href]: https://www.jsdocs.io/package/pkg-placeholder
+详细边界见 [`docs/architecture/content-system.md`](./docs/architecture/content-system.md)。

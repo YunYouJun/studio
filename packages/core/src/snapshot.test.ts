@@ -1,0 +1,40 @@
+import type { Campaign } from './types'
+import { describe, expect, it } from 'vitest'
+import { calculateWorkbenchMetrics } from './snapshot'
+
+describe('calculateWorkbenchMetrics', () => {
+  it('counts active campaigns, publish-ready work and recorded links', () => {
+    const campaigns: Campaign[] = [
+      {
+        id: 'one',
+        title: 'One',
+        summary: 'One',
+        projectUrl: 'https://example.com/one',
+        stage: 'recorded',
+        targetPlatforms: ['bilibili'],
+        assets: [],
+        publications: [{ platform: 'bilibili', url: 'https://example.com/video' }],
+        nextAction: 'Publish',
+        updatedAt: '2026-08-03T00:00:00+08:00',
+      },
+      {
+        id: 'two',
+        title: 'Two',
+        summary: 'Two',
+        projectUrl: 'https://example.com/two',
+        stage: 'measuring',
+        targetPlatforms: ['x'],
+        assets: [],
+        publications: [{ platform: 'x' }],
+        nextAction: 'Review',
+        updatedAt: '2026-08-03T00:00:00+08:00',
+      },
+    ]
+
+    expect(calculateWorkbenchMetrics(campaigns)).toEqual({
+      activeCampaigns: 1,
+      readyToPublish: 1,
+      recordedLinks: 1,
+    })
+  })
+})

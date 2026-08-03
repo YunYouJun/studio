@@ -1,46 +1,39 @@
 # AGENTS.md
 
-## Project Overview
+## Project overview
 
-TypeScript Monorepo Starter Template (`starter-monorepo`) by YunYouJun.
+YunYouJun Studio is a private creator operations workbench.
 
-- **Purpose**: Reusable monorepo template for building TypeScript libraries
-- **Architecture**: pnpm workspaces with catalog dependencies
-- **Docs**: VitePress + TypeDoc auto-generated API docs
-- **Build**: unbuild
-- **Test**: vitest
-- **Lint**: @antfu/eslint-config (flat config)
+- Architecture: pnpm workspace with one Nuxt 4 app and small internal domain packages
+- Web app: `apps/web`
+- Domain model: `packages/core`
+- Styling: UnoCSS plus application CSS tokens
+- Test: Vitest
+- Lint: `@antfu/eslint-config`
 
 ## Commands
 
 ```bash
-pnpm build          # Build all packages
-pnpm dev            # Dev mode (unbuild --stub)
-pnpm test           # Run tests
-pnpm lint           # Lint (eslint --cache)
-pnpm typecheck      # Type check (tsc --noEmit)
-pnpm docs:dev       # Dev documentation site
-pnpm docs:build     # Build documentation (typedoc + vitepress)
-pnpm release        # bumpp -r && publish
+pnpm dev
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
 ```
 
-## Conventions
+## Boundaries
 
-- Use `catalog:` in package.json for shared dependency versions (defined in `pnpm-workspace.yaml`)
-- Use `@antfu/ni` commands (`nr`, `nci`) in scripts and CI
-- ESM only (`"type": "module"`)
-- Strict TypeScript
-- Each package in `packages/` has its own `build.config.ts`, `src/`, `test/`
+- Studio owns campaigns, workflow state, approvals, publication URLs, metrics and audit receipts.
+- Drive/COS owns binary media. Persist asset identifiers, never duplicate video files here.
+- Skills execute bounded actions and return receipts. They do not own durable campaign state.
+- Public operating knowledge belongs in `YunYouJun/docs`; private credentials and runtime data never do.
+- Keep new capabilities in this monorepo until they have an independent audience, release lifecycle or security boundary.
 
-## Adding a New Package
+## Code conventions
 
-1. Create `packages/<name>/` with: `src/index.ts`, `test/index.test.ts`, `build.config.ts`, `package.json`
-2. Update `tsconfig.json` paths
-3. Update `typedoc.json` entryPoints
-4. Package exports should use: `"./dist/index.mjs"` (main) + `"./dist/index.d.mts"` (types)
-
-## Code Style
-
-- Follows @antfu/eslint-config defaults (no prettier, no semicolons, single quotes)
-- Type-first: prefer explicit types on exports
-- JSDoc comments on public APIs (TypeDoc will generate docs from them)
+- ESM only and strict TypeScript.
+- Prefer explicit imports; Nuxt component, app and Nitro auto-imports are disabled.
+- Use `catalog:<name>` for shared external dependency versions and `workspace:*` for internal packages.
+- Keep exported types and constants in dedicated files.
+- Place Vitest files next to the module they cover as `*.test.ts`.
+- Use Conventional Commits.

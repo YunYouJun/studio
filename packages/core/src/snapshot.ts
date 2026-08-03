@@ -1,0 +1,19 @@
+import type { Campaign, WorkbenchMetrics, WorkbenchSnapshot } from './types'
+import { demoCampaigns } from './campaigns'
+import { skillRecipes } from './skills'
+
+export function calculateWorkbenchMetrics(campaigns: Campaign[]): WorkbenchMetrics {
+  return {
+    activeCampaigns: campaigns.filter(campaign => campaign.stage !== 'measuring').length,
+    readyToPublish: campaigns.filter(campaign => campaign.stage === 'recorded').length,
+    recordedLinks: campaigns.flatMap(campaign => campaign.publications).filter(publication => publication.url).length,
+  }
+}
+
+export function createWorkbenchSnapshot(): WorkbenchSnapshot {
+  return {
+    campaigns: demoCampaigns,
+    metrics: calculateWorkbenchMetrics(demoCampaigns),
+    skills: skillRecipes,
+  }
+}

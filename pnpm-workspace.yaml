@@ -25,7 +25,7 @@ catalogs:
     '@antfu/eslint-config': ^9.1.0
     '@types/node': ^24.13.2
     '@types/ws': ^8.18.1
-    eslint: ^10.6.0
+    eslint: ^10.8.0
     lint-staged: ^17.0.8
     simple-git-hooks: ^2.13.1
     typescript: ^5.9.3

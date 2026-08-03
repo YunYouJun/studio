@@ -2,6 +2,7 @@ import type {
   SsoAuthorizationResult,
   SsoIdentityAdoptionAuth,
 } from '@yunlefun/sso/browser'
+import { startSsoRedirect } from '@yunlefun/sso'
 import {
   adoptSsoIdentityProof,
   requestHostSsoAuthorization,
@@ -35,17 +36,32 @@ interface ExchangeDependencies {
   fetch?: typeof globalThis.fetch
 }
 
+interface BootstrapDependencies {
+  requestAuthorization?: typeof requestHostSsoAuthorization
+  startRedirect?: typeof startSsoRedirect
+}
+
 export async function bootstrapStudioSessionFromHost(
   config: StudioSsoClientConfig,
+  dependencies: BootstrapDependencies = {},
 ): Promise<boolean> {
-  const authorization = await requestHostSsoAuthorization({
+  const requestAuthorization = dependencies.requestAuthorization ?? requestHostSsoAuthorization
+  const authorization = await requestAuthorization({
     clientId: config.ssoClientId,
     redirectUri: config.ssoRedirectUri,
     scope: ['identity:bootstrap'],
     ssoOrigin: config.ssoOrigin,
   })
-  if (!authorization)
+  if (!authorization) {
+    const startRedirect = dependencies.startRedirect ?? startSsoRedirect
+    await startRedirect({
+      clientId: config.ssoClientId,
+      redirectUri: config.ssoRedirectUri,
+      scope: ['identity:bootstrap'],
+      ssoOrigin: config.ssoOrigin,
+    })
     return false
+  }
 
   await exchangeStudioAuthorization(authorization, config)
   return true

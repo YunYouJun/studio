@@ -14,14 +14,22 @@
   },
   "dependencies": {
     "@cloudbase/js-sdk": "catalog:platform",
+    "@lucide/vue": "catalog:frontend",
     "@yunlefun/sso": "catalog:platform",
     "@yunyoujun/studio-core": "workspace:*",
+    "class-variance-authority": "catalog:frontend",
+    "clsx": "catalog:frontend",
     "h3": "catalog:platform",
     "nuxt-auth-utils": "catalog:platform",
-    "vue": "catalog:frontend"
+    "reka-ui": "catalog:frontend",
+    "tailwind-merge": "catalog:frontend",
+    "vue": "catalog:frontend",
+    "ws": "catalog:platform",
+    "zod": "catalog:platform"
   },
   "devDependencies": {
     "@nuxt/eslint": "catalog:build",
+    "@types/ws": "catalog:dev",
     "@unocss/nuxt": "catalog:build",
     "nuxt": "catalog:build",
     "typescript": "catalog:dev",

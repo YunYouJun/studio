@@ -1,0 +1,320 @@
+<script setup lang="ts">
+import type {
+  Campaign,
+  CampaignStage,
+  PlatformId,
+  StudioReceipt,
+} from '@yunyoujun/studio-core'
+import {
+  ArrowUpRight,
+  CheckCircle2,
+  FileVideo2,
+  Link2,
+  MessageSquarePlus,
+  Save,
+  Sparkles,
+} from '@lucide/vue'
+import {
+  CAMPAIGN_STAGE_LABELS,
+  CAMPAIGN_STAGES,
+  getCampaignProgress,
+  PLATFORM_LABELS,
+  PUBLICATION_STATUS_LABELS,
+} from '@yunyoujun/studio-core'
+import { $fetch, computed, shallowRef, watch } from '#imports'
+import { getApiErrorMessage } from '../utils/api-errors'
+import { Badge } from './ui/badge'
+import { Button } from './ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from './ui/dialog'
+import { Input } from './ui/input'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs'
+import { Textarea } from './ui/textarea'
+
+interface Props {
+  campaign: Campaign
+  receipts: StudioReceipt[]
+}
+
+interface Emits {
+  (event: 'changed'): void
+}
+
+const props = defineProps<Props>()
+const emit = defineEmits<Emits>()
+
+const stage = shallowRef<CampaignStage>(props.campaign.stage)
+const nextAction = shallowRef(props.campaign.nextAction)
+const publicationDialogOpen = shallowRef(false)
+const feedbackDialogOpen = shallowRef(false)
+const selectedPlatform = shallowRef<PlatformId>('bilibili')
+const publicationUrl = shallowRef('')
+const publicationContentId = shallowRef('')
+const feedback = shallowRef('')
+const pending = shallowRef(false)
+const errorMessage = shallowRef('')
+
+const campaignReceipts = computed(() => props.receipts.filter(receipt => receipt.campaignId === props.campaign.id))
+
+watch(() => props.campaign, (campaign) => {
+  stage.value = campaign.stage
+  nextAction.value = campaign.nextAction
+}, { deep: false })
+
+function selectStage(event: Event): void {
+  const value = (event.target as HTMLSelectElement).value as CampaignStage
+  if (CAMPAIGN_STAGES.includes(value))
+    stage.value = value
+}
+
+async function saveProgress(): Promise<void> {
+  pending.value = true
+  errorMessage.value = ''
+  try {
+    await $fetch(`/api/campaigns/${props.campaign.id}`, {
+      body: {
+        expectedRevision: props.campaign.revision,
+        nextAction: nextAction.value,
+        stage: stage.value,
+      },
+      method: 'PATCH',
+    })
+    emit('changed')
+  }
+  catch (error) {
+    errorMessage.value = getApiErrorMessage(error)
+  }
+  finally {
+    pending.value = false
+  }
+}
+
+function openPublication(platform: PlatformId): void {
+  const publication = props.campaign.publications.find(item => item.platform === platform)
+  selectedPlatform.value = platform
+  publicationUrl.value = publication?.url ?? ''
+  publicationContentId.value = publication?.contentId ?? ''
+  publicationDialogOpen.value = true
+}
+
+async function savePublication(): Promise<void> {
+  pending.value = true
+  errorMessage.value = ''
+  try {
+    await $fetch(`/api/campaigns/${props.campaign.id}/publications/${selectedPlatform.value}`, {
+      body: {
+        ...(publicationContentId.value ? { contentId: publicationContentId.value } : {}),
+        publishedAt: new Date().toISOString(),
+        url: publicationUrl.value,
+      },
+      method: 'PATCH',
+    })
+    publicationDialogOpen.value = false
+    emit('changed')
+  }
+  catch (error) {
+    errorMessage.value = getApiErrorMessage(error)
+  }
+  finally {
+    pending.value = false
+  }
+}
+
+async function saveFeedback(): Promise<void> {
+  pending.value = true
+  errorMessage.value = ''
+  try {
+    await $fetch(`/api/campaigns/${props.campaign.id}/feedback`, {
+      body: { summary: feedback.value },
+      method: 'POST',
+    })
+    feedback.value = ''
+    feedbackDialogOpen.value = false
+    emit('changed')
+  }
+  catch (error) {
+    errorMessage.value = getApiErrorMessage(error)
+  }
+  finally {
+    pending.value = false
+  }
+}
+</script>
+
+<template>
+  <article class="campaign-workspace">
+    <header class="workspace-head">
+      <div>
+        <div class="workspace-meta">
+          <Badge variant="signal">
+            {{ CAMPAIGN_STAGE_LABELS[props.campaign.stage] }}
+          </Badge>
+          <span>REV {{ String(props.campaign.revision).padStart(2, '0') }}</span>
+          <span>{{ getCampaignProgress(props.campaign.stage) }}%</span>
+        </div>
+        <h2>{{ props.campaign.title }}</h2>
+        <p>{{ props.campaign.summary }}</p>
+      </div>
+      <a class="workspace-project-link focus-ring" :href="props.campaign.projectUrl" rel="noreferrer" target="_blank">
+        SOURCE
+        <ArrowUpRight :size="16" />
+      </a>
+    </header>
+
+    <div class="workspace-progress" :style="{ '--progress': `${getCampaignProgress(props.campaign.stage)}%` }" />
+
+    <Tabs default-value="overview">
+      <TabsList aria-label="项目详情">
+        <TabsTrigger value="overview">
+          推进
+        </TabsTrigger>
+        <TabsTrigger value="publications">
+          发布 {{ props.campaign.publications.length }}
+        </TabsTrigger>
+        <TabsTrigger value="assets">
+          素材 {{ props.campaign.assets.length }}
+        </TabsTrigger>
+        <TabsTrigger value="receipts">
+          回执 {{ campaignReceipts.length }}
+        </TabsTrigger>
+      </TabsList>
+
+      <TabsContent value="overview">
+        <div class="advance-panel">
+          <div class="advance-control">
+            <label>
+              <span>当前阶段</span>
+              <select class="ui-select focus-ring" :value="stage" @change="selectStage">
+                <option v-for="option in CAMPAIGN_STAGES" :key="option" :value="option">
+                  {{ CAMPAIGN_STAGE_LABELS[option] }}
+                </option>
+              </select>
+            </label>
+            <label class="next-action-field">
+              <span>唯一下一步</span>
+              <Input v-model="nextAction" maxlength="240" />
+            </label>
+            <Button :disabled="pending" @click="saveProgress">
+              <Save :size="16" />
+              保存推进
+            </Button>
+          </div>
+
+          <div class="studio-loop">
+            <div>
+              <Sparkles :size="18" />
+              <span>真实使用后发现流程摩擦？直接记成 Studio 改进回执。</span>
+            </div>
+            <Button variant="outline" size="sm" @click="feedbackDialogOpen = true">
+              <MessageSquarePlus :size="15" />
+              记录改进项
+            </Button>
+          </div>
+        </div>
+      </TabsContent>
+
+      <TabsContent value="publications">
+        <div class="publication-grid">
+          <article v-for="publication in props.campaign.publications" :key="publication.platform">
+            <div>
+              <span>{{ PLATFORM_LABELS[publication.platform] }}</span>
+              <Badge :variant="publication.status === 'published' ? 'signal' : 'muted'">
+                {{ PUBLICATION_STATUS_LABELS[publication.status] }}
+              </Badge>
+            </div>
+            <a v-if="publication.url" :href="publication.url" rel="noreferrer" target="_blank">
+              <Link2 :size="15" />
+              {{ publication.url }}
+            </a>
+            <p v-else>
+              发布完成后，在这里登记平台 URL 与内容 ID。
+            </p>
+            <Button size="sm" :variant="publication.url ? 'outline' : 'default'" @click="openPublication(publication.platform)">
+              <CheckCircle2 :size="15" />
+              {{ publication.url ? '更新回执' : '登记发布' }}
+            </Button>
+          </article>
+        </div>
+      </TabsContent>
+
+      <TabsContent value="assets">
+        <div v-if="props.campaign.assets.length" class="workspace-assets">
+          <article v-for="asset in props.campaign.assets" :key="asset.assetId">
+            <FileVideo2 :size="18" />
+            <div><strong>{{ asset.label }}</strong><span>{{ asset.assetId }}</span></div>
+            <Badge :variant="asset.sha256 ? 'signal' : 'muted'">
+              {{ asset.sha256 ? '完整性已固定' : '等待哈希' }}
+            </Badge>
+          </article>
+        </div>
+        <div v-else class="workspace-empty">
+          尚未关联 Drive 素材；录制完成后只保存 asset ID 与 SHA-256。
+        </div>
+      </TabsContent>
+
+      <TabsContent value="receipts">
+        <div v-if="campaignReceipts.length" class="workspace-receipts">
+          <article v-for="receipt in campaignReceipts" :key="receipt.id">
+            <span>{{ receipt.kind }}</span>
+            <strong>{{ receipt.summary }}</strong>
+            <time>{{ new Date(receipt.createdAt).toLocaleString('zh-CN') }}</time>
+          </article>
+        </div>
+        <div v-else class="workspace-empty">
+          这个项目还没有执行回执。
+        </div>
+      </TabsContent>
+    </Tabs>
+
+    <p v-if="errorMessage" class="form-error workspace-error" role="alert">
+      {{ errorMessage }}
+    </p>
+  </article>
+
+  <Dialog v-model:open="publicationDialogOpen">
+    <DialogContent>
+      <DialogHeader>
+        <DialogTitle>登记 {{ PLATFORM_LABELS[selectedPlatform] }} 发布结果</DialogTitle>
+        <DialogDescription>URL 是发布回执的主锚点；Studio 不保存平台账号凭据。</DialogDescription>
+      </DialogHeader>
+      <form class="studio-form" @submit.prevent="savePublication">
+        <label><span>发布 URL</span><Input v-model="publicationUrl" required type="url" placeholder="https://..." /></label>
+        <label><span>平台内容 ID（可选）</span><Input v-model="publicationContentId" maxlength="160" /></label>
+        <DialogFooter>
+          <Button type="button" variant="ghost" @click="publicationDialogOpen = false">
+            取消
+          </Button>
+          <Button type="submit" :disabled="pending">
+            <Link2 :size="15" />保存回执
+          </Button>
+        </DialogFooter>
+      </form>
+    </DialogContent>
+  </Dialog>
+
+  <Dialog v-model:open="feedbackDialogOpen">
+    <DialogContent>
+      <DialogHeader>
+        <DialogTitle>记录 Studio 改进项</DialogTitle>
+        <DialogDescription>只描述这次真实操作中卡住、重复或不可信的一处；它会进入回执流等待处理。</DialogDescription>
+      </DialogHeader>
+      <form class="studio-form" @submit.prevent="saveFeedback">
+        <label><span>流程摩擦</span><Textarea v-model="feedback" required maxlength="600" rows="5" placeholder="例如：发布包生成后，平台标题字数还需要手工重新检查。" /></label>
+        <DialogFooter>
+          <Button type="button" variant="ghost" @click="feedbackDialogOpen = false">
+            取消
+          </Button>
+          <Button type="submit" variant="warning" :disabled="pending">
+            <MessageSquarePlus :size="15" />记入改进回执
+          </Button>
+        </DialogFooter>
+      </form>
+    </DialogContent>
+  </Dialog>
+</template>

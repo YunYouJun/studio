@@ -58,3 +58,21 @@ Keep a recipe and its adapter inside Studio until at least one condition is true
 - it is useful without Studio's campaign model.
 
 Until then, another repository would add discovery, dependency and release overhead without creating a real boundary.
+
+## First implementation: `$publish-content`
+
+The repository-local skill lives in `skills/publish-content`. It accepts a campaign JSON file, generates reviewable Bilibili, Douyin and X variants, and writes a deterministic receipt with:
+
+- the campaign and invocation IDs;
+- artifact paths or Drive references;
+- `requiresApproval: true`;
+- success, partial or failure status;
+- sanitized warnings and retry guidance.
+
+The skill never publishes automatically, never asks for platform credentials and never embeds media bytes. After human review, its receipt can be sent to:
+
+```text
+POST /api/campaigns/:campaignId/receipts
+```
+
+The platform remains the durable workflow view; the skill remains a bounded execution recipe. This avoids building a generic workflow engine before real campaigns reveal a need for one.

@@ -86,7 +86,11 @@ async function createTransientAuth(cloudbaseEnvId: string): Promise<TransientAut
   if (!cloudbaseEnvId)
     throw new Error('Studio CloudBase environment is not configured')
 
-  const { default: cloudbase } = await import('@cloudbase/js-sdk')
+  const [{ default: cloudbase }, { registerAuth }] = await Promise.all([
+    import('@cloudbase/js-sdk/app'),
+    import('@cloudbase/js-sdk/auth'),
+  ])
+  registerAuth(cloudbase)
   const storage = createMemoryStorage()
   const app = cloudbase.init({
     auth: { detectSessionInUrl: false, storage },

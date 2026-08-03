@@ -18,6 +18,8 @@ export const demoCampaigns: Campaign[] = [
       { platform: 'x', status: 'planned' },
     ],
     nextAction: '按 45 秒分镜录制一次无旁白演示',
+    createdAt: '2026-08-02T21:19:23+08:00',
+    revision: 1,
     updatedAt: '2026-08-02T21:19:23+08:00',
   },
   {
@@ -33,6 +35,8 @@ export const demoCampaigns: Campaign[] = [
       { platform: 'x', status: 'planned' },
     ],
     nextAction: '确定一个真实仓库案例并生成口播提纲',
+    createdAt: '2026-08-02T15:58:49+08:00',
+    revision: 1,
     updatedAt: '2026-08-02T15:58:49+08:00',
   },
   {
@@ -51,6 +55,8 @@ export const demoCampaigns: Campaign[] = [
       { platform: 'douyin', status: 'ready' },
     ],
     nextAction: '生成 B 站与抖音发布包并逐项确认',
+    createdAt: '2026-08-02T17:44:50+08:00',
+    revision: 1,
     updatedAt: '2026-08-02T17:44:50+08:00',
   },
 ]

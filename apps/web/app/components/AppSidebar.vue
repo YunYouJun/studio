@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Blocks, ChartNoAxesGantt, Clapperboard, FolderOpen, LogOut, RadioTower } from '@lucide/vue'
 import { NuxtLink } from '#components'
 import { navigateTo, useRoute, useUserSession } from '#imports'
 
@@ -33,29 +34,30 @@ async function signOut(): Promise<void> {
 
     <nav class="studio-nav" aria-label="主导航">
       <NuxtLink class="nav-link focus-ring" :class="{ active: isCurrent('/') }" to="/">
-        <span class="nav-glyph">⌁</span>
-        发射台
+        <span class="nav-glyph"><ChartNoAxesGantt :size="16" /></span>
+        控制台
       </NuxtLink>
       <NuxtLink class="nav-link focus-ring" :class="{ active: isCurrent('/skills') }" to="/skills">
-        <span class="nav-glyph">✦</span>
+        <span class="nav-glyph"><Blocks :size="16" /></span>
         Skill 用例
       </NuxtLink>
       <NuxtLink class="nav-link focus-ring" :class="{ active: isCurrent('/assets') }" to="/assets">
-        <span class="nav-glyph">◇</span>
+        <span class="nav-glyph"><FolderOpen :size="16" /></span>
         素材引用
       </NuxtLink>
       <NuxtLink class="nav-link focus-ring" :class="{ active: isCurrent('/publications') }" to="/publications">
-        <span class="nav-glyph">↗</span>
+        <span class="nav-glyph"><Clapperboard :size="16" /></span>
         发布管理
       </NuxtLink>
       <button class="nav-link mobile-signout focus-ring" type="button" @click="signOut">
+        <LogOut :size="16" />
         退出
       </button>
     </nav>
 
     <div class="sidebar-foot">
       <div class="system-state">
-        <span class="state-light" />
+        <span class="state-light"><RadioTower :size="12" /></span>
         <div>
           <p class="utility-label text-[#7a8198]">
             Personal session

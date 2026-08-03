@@ -1,0 +1,9 @@
+{
+  "id": "studio-launch",
+  "revision": 3,
+  "title": "Studio creator operations launch",
+  "projectUrl": "https://github.com/YunYouJun/studio",
+  "summary": "A private creator operations workbench.",
+  "targetPlatforms": ["bilibili", "douyin"],
+  "assets": []
+}

@@ -30,12 +30,15 @@ NUXT_PUBLIC_SSO_ORIGIN=https://www.yunle.fun
 NUXT_PUBLIC_SSO_REDIRECT_URI=https://studio.yunyoujun.cn/
 NUXT_SESSION_PASSWORD=<random value with at least 32 characters>
 NUXT_STUDIO_ALLOWED_USER_IDS=<owner CloudBase UID>
+NUXT_STUDIO_CLOUDBASE_ENV_ID=yunlefun-8g7ybcxc7345c490
+NUXT_STUDIO_STORAGE_DRIVER=cloudbase
 NUXT_STUDIO_SSO_CLIENT_ID=studio-web
 NUXT_STUDIO_SSO_ISSUER=https://www.yunle.fun
 NUXT_STUDIO_SSO_JWKS_URL=https://api.yunle.fun/sso-ticket
+CLOUDBASE_APIKEY=<server-only CloudBase API key>
 ```
 
-Never copy Drive COS credentials into this project.
+Never expose `CLOUDBASE_APIKEY` with a `NUXT_PUBLIC_` prefix, and never copy Drive COS credentials into this project.
 
 ## Domain binding
 
@@ -53,5 +56,5 @@ If DNS must be rolled back, restore the previous record before removing the Make
 1. Run `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build`.
 2. Commit with Conventional Commits and push `main`.
 3. Confirm the Git deployment uses the expected commit SHA.
-4. Verify `/login`, `/icon.svg`, authenticated `/`, `/assets` and `/publications`.
+4. Verify `/login`, `/icon.svg`, authenticated `/`, campaign creation, `/assets` and `/publications`.
 5. Record the deployment URL and publication-operating changes in the campaign receipt.

@@ -60,4 +60,4 @@ GitHub project URL
   -> collect 24h and 7d metrics
 ```
 
-The SSO consumer and personal UID allowlist are implemented. A persistent campaign database, live Drive Picker and platform automation remain gated behind their respective control-plane contracts.
+The SSO consumer, personal UID allowlist, persistent campaign database, revision-checked updates and audit receipts are implemented. The live Drive Picker and platform automation remain gated behind their respective control-plane contracts.

@@ -13,8 +13,10 @@ describe('calculateWorkbenchMetrics', () => {
         stage: 'recorded',
         targetPlatforms: ['bilibili'],
         assets: [],
+        createdAt: '2026-08-03T00:00:00+08:00',
         publications: [{ platform: 'bilibili', status: 'published', url: 'https://example.com/video' }],
         nextAction: 'Publish',
+        revision: 1,
         updatedAt: '2026-08-03T00:00:00+08:00',
       },
       {
@@ -25,8 +27,10 @@ describe('calculateWorkbenchMetrics', () => {
         stage: 'measuring',
         targetPlatforms: ['x'],
         assets: [],
+        createdAt: '2026-08-03T00:00:00+08:00',
         publications: [{ platform: 'x', status: 'planned' }],
         nextAction: 'Review',
+        revision: 1,
         updatedAt: '2026-08-03T00:00:00+08:00',
       },
     ]

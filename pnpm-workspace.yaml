@@ -24,17 +24,25 @@ catalogs:
   dev:
     '@antfu/eslint-config': ^9.1.0
     '@types/node': ^24.13.2
+    '@types/ws': ^8.18.1
     eslint: ^10.6.0
     lint-staged: ^17.0.8
     simple-git-hooks: ^2.13.1
     typescript: ^5.9.3
   frontend:
+    '@lucide/vue': ^1.28.0
+    class-variance-authority: ^0.7.1
+    clsx: ^2.1.1
+    reka-ui: ^2.10.1
+    tailwind-merge: ^3.6.0
     vue: ^3.5.39
   platform:
     '@cloudbase/js-sdk': ^3.6.2
     '@yunlefun/sso': ^0.6.0
     h3: ^1.15.11
     nuxt-auth-utils: ^0.5.29
+    ws: ^8.21.0
+    zod: ^4.4.3
   testing:
     vitest: ^4.1.9
 
@@ -43,3 +51,4 @@ allowBuilds:
   esbuild: true
   simple-git-hooks: true
   unrs-resolver: true
+  vue-demi: true

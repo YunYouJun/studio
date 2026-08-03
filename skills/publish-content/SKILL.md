@@ -1,0 +1,46 @@
+---
+name: publish-content
+description: Prepare reviewable multi-platform creator publish packs and Studio-compatible execution receipts. Use when adapting one verified project story for Bilibili, Douyin, or X; generating titles, copy, tags, cover text, calls to action, and checks; or recording a completed publish-content run. Do not use to post automatically, store account credentials, upload media bytes, or invent project claims.
+---
+
+# Publish Content
+
+Turn one verified content project into platform-specific drafts while keeping a shared fact core, an explicit human review gate, and a receipt Studio can record.
+
+## Workflow
+
+1. Read `references/contracts.md` before generating or recording a pack.
+2. Establish the content project ID, revision, source URL, target platforms, audience, linked Drive asset references, and desired call-to-action URL.
+3. Verify every factual claim against the supplied repository, documentation, demo, or user-confirmed notes. Mark unknown facts as questions; never fill gaps with plausible claims.
+4. Create a shared fact core, then adapt its expression per platform:
+   - Bilibili: explanatory title, context-rich description, chapter or demo cues when applicable.
+   - Douyin: immediate hook, short spoken structure, concise caption, strong first-frame cover text.
+   - X: compact build note or thread outline with a direct source link.
+5. Produce for each platform: title candidates, body/caption, tags, cover text, CTA link, asset references, and a pre-publish checklist.
+6. Stop at `requires_action` until the user has reviewed claims, title, body, cover, tags, link, visibility, and selected account. Do not treat draft generation as publication.
+7. When persisting output, write under `.studio/publish/<campaign-id>/<timestamp>/`; do not place campaign-specific drafts in public docs.
+8. Build the Studio receipt with `scripts/build-receipt.mjs`. If Studio is reachable and the user asked to record the run, submit the generated payload to `POST /api/campaigns/<campaign-id>/receipts`; otherwise return the payload for later import.
+9. After the user publishes manually, record each final URL through Studio's publication workflow. Do not infer a URL or mark a platform published from a prepared draft.
+
+## Current Information
+
+If exact platform limits, supported link behavior, content rules, or publishing APIs matter, verify them against current official platform documentation before making a claim. Keep unstable limits out of reusable templates.
+
+## Safety Boundary
+
+- Never request or store platform passwords, cookies, access tokens, COS keys, or signed media URLs in a publish pack.
+- Keep original media in Drive/COS; include only stable asset IDs and SHA-256 values.
+- Never publish, schedule, delete, or overwrite platform content without a separate explicit user instruction and an available approved connector.
+- Treat generated copy as a draft, not as proof that a platform accepted or published it.
+- Preserve the campaign revision in output so Studio can detect stale work.
+
+## Receipt Command
+
+```bash
+node skills/publish-content/scripts/build-receipt.mjs \
+  --campaign .studio/campaign.json \
+  --pack .studio/pack.json \
+  --output .studio/receipt.json
+```
+
+The script performs structural validation and emits the request body expected by Studio. It does not make network requests.

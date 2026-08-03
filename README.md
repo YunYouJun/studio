@@ -8,6 +8,7 @@
 
 - `apps/web`：Nuxt 4 工作台，计划部署到 `studio.yunyoujun.cn`
 - `packages/core`：与界面和存储无关的内容项目、发布平台与 skill receipt 领域模型
+- `skills/publish-content`：从项目事实生成多平台发布包并输出可回写回执
 - `docs/architecture`：系统边界、决策与后续集成设计
 - `docs/product`：MVP 范围与路线图
 
@@ -19,6 +20,16 @@ Studio 不保存视频二进制文件，也不取代 Drive/COS。它只保存资
 pnpm install
 pnpm dev
 ```
+
+本地默认使用内存存储。需要跳过生产 SSO 做界面联调时，在 `apps/web/.env` 中设置：
+
+```dotenv
+NUXT_PUBLIC_APP_ORIGIN=http://localhost:3000
+NUXT_STUDIO_DEV_AUTH=true
+NUXT_STUDIO_STORAGE_DRIVER=memory
+```
+
+启动后访问 `/api/session/dev-login` 建立仅本机可用的开发会话。该入口在生产构建中固定返回 404，生产环境也会拒绝使用内存存储。
 
 完整检查：
 
@@ -37,3 +48,7 @@ pnpm build
 ```
 
 详细边界见 [`docs/architecture/content-system.md`](./docs/architecture/content-system.md)。
+
+## Production runtime
+
+生产环境由 Studio BFF 使用 `CLOUDBASE_APIKEY` 访问 `studio_campaigns` 与 `studio_receipts`；浏览器不会拿到该密钥，也不会直接读写数据库。完整变量、集合索引和权限说明见 [`docs/architecture/cloud-sync.md`](./docs/architecture/cloud-sync.md)，EdgeOne Git 部署步骤见 [`docs/operations/edgeone-makers.md`](./docs/operations/edgeone-makers.md)。

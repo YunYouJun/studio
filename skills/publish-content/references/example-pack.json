@@ -1,0 +1,15 @@
+{
+  "summary": "Prepared Bilibili and Douyin drafts from campaign revision 3",
+  "status": "requires_action",
+  "requiresApproval": true,
+  "outputs": [
+    {
+      "label": "Bilibili publish pack",
+      "value": ".studio/publish/studio-launch/2026-08-03/bilibili.md"
+    },
+    {
+      "label": "Douyin publish pack",
+      "value": ".studio/publish/studio-launch/2026-08-03/douyin.md"
+    }
+  ]
+}

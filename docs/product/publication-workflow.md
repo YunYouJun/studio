@@ -35,3 +35,14 @@ A successful manual publication records:
 ```
 
 No skill may mark content as published without a platform URL or a platform-native content ID. Publishing credentials should not be added until the manual approval and receipt audit trail are durable.
+
+## Current Studio loop
+
+1. Create the campaign from a real project URL and write one concrete next action.
+2. Advance one stage at a time in the control panel. The server checks the campaign revision before accepting the change.
+3. Run `$publish-content` with the campaign JSON. Review the generated pack before using it.
+4. POST the skill receipt to `/api/campaigns/:id/receipts`; this records artifacts but does not mark any platform as published.
+5. Publish manually, then register the canonical platform URL and native content ID in the publication panel.
+6. Record operational friction through “记录流程问题”. Treat repeated receipts as product backlog evidence.
+
+Campaign-specific drafts and internal observations remain in CloudBase receipts or Drive. Only a sanitized, reusable conclusion should be copied to `YunYouJun/docs`; do not create one documentation file per routine platform post.

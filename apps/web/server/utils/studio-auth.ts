@@ -23,6 +23,20 @@ export interface StudioIdentityProof {
   nonce: unknown
 }
 
+export async function requireStudioUser(event: H3Event): Promise<StudioUser> {
+  const session = await requireUserSession(event)
+  const user = session.user
+
+  if (!user?.uid) {
+    throw createError({
+      statusCode: 401,
+      statusMessage: 'Studio session is required',
+    })
+  }
+
+  return user
+}
+
 export function assertStudioSameOrigin(event: H3Event): void {
   const config = useRuntimeConfig(event)
   const expectedOrigin = String(config.public.appOrigin || '')

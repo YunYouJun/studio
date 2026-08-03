@@ -11,9 +11,19 @@ export function calculateWorkbenchMetrics(campaigns: Campaign[]): WorkbenchMetri
 }
 
 export function createWorkbenchSnapshot(): WorkbenchSnapshot {
+  const now = new Date().toISOString()
+
   return {
     campaigns: demoCampaigns,
     metrics: calculateWorkbenchMetrics(demoCampaigns),
+    receipts: [],
     skills: skillRecipes,
+    sync: {
+      collection: 'studio_campaigns',
+      driver: 'memory',
+      environment: 'local preview',
+      lastSyncedAt: now,
+      ready: true,
+    },
   }
 }

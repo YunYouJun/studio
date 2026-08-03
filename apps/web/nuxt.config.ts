@@ -1,4 +1,11 @@
+import { createRequire } from 'node:module'
 import process from 'node:process'
+import { fileURLToPath } from 'node:url'
+
+const studioRequire = createRequire(import.meta.url)
+const cloudbaseServerEntry = fileURLToPath(import.meta.resolve('@cloudbase/js-sdk'))
+const websocketServerEntry = fileURLToPath(import.meta.resolve('ws'))
+const websocketCommonJsEntry = studioRequire.resolve('ws')
 
 export default defineNuxtConfig({
   modules: [
@@ -26,7 +33,7 @@ export default defineNuxtConfig({
       },
       titleTemplate: '%s · YunYouJun Studio',
       meta: [
-        { name: 'theme-color', content: '#eef1ff' },
+        { name: 'theme-color', content: '#08110f' },
         { name: 'description', content: '云游君的私有创作运营工作台' },
       ],
     },
@@ -35,6 +42,9 @@ export default defineNuxtConfig({
   css: ['~/assets/main.css'],
 
   runtimeConfig: {
+    studioCloudbaseEnvId: process.env.NUXT_STUDIO_CLOUDBASE_ENV_ID ?? process.env.NUXT_PUBLIC_CLOUDBASE_ENV_ID ?? '',
+    studioDevAuth: process.env.NUXT_STUDIO_DEV_AUTH ?? 'false',
+    studioStorageDriver: process.env.NUXT_STUDIO_STORAGE_DRIVER ?? (process.env.NODE_ENV === 'production' ? 'cloudbase' : 'memory'),
     studioAllowedUserIds: process.env.NUXT_STUDIO_ALLOWED_USER_IDS ?? '',
     studioSsoClientId: process.env.NUXT_STUDIO_SSO_CLIENT_ID ?? 'studio-web',
     studioSsoIssuer: process.env.NUXT_STUDIO_SSO_ISSUER ?? 'https://www.yunle.fun',
@@ -70,8 +80,23 @@ export default defineNuxtConfig({
   compatibilityDate: '2026-08-03',
 
   nitro: {
+    experimental: {
+      legacyExternals: true,
+    },
+    externals: {
+      external: [
+        '@cloudbase/js-sdk',
+        'ws',
+      ],
+      traceInclude: [cloudbaseServerEntry, websocketServerEntry, websocketCommonJsEntry],
+    },
     imports: false,
     preset: 'node-server',
+    storage: {
+      studio: {
+        driver: 'memory',
+      },
+    },
     routeRules: {
       '/api/**': {
         headers: {

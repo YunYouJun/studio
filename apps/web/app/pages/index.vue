@@ -7,6 +7,7 @@ import CampaignWorkspace from '../components/CampaignWorkspace.vue'
 import CreateCampaignDialog from '../components/CreateCampaignDialog.vue'
 import ReceiptFeed from '../components/ReceiptFeed.vue'
 import { Button } from '../components/ui/button'
+import { Toolbar, ToolbarButton, ToolbarSeparator } from '../components/ui/toolbar'
 import WorkflowRail from '../components/WorkflowRail.vue'
 
 useSeoMeta({
@@ -50,14 +51,17 @@ async function importDemo(): Promise<void> {
 <template>
   <div class="control-page">
     <header class="control-header">
-      <div>
+      <div class="control-title">
         <div class="control-kicker">
           <span class="signal-dot" />
           <span>CREATOR OPS / ACTIVE</span>
         </div>
-        <h1>把每次发布，<br><em>变成下一次系统升级。</em></h1>
+        <div class="control-title-line">
+          <h1>创作控制台</h1>
+          <span>将项目状态、素材引用与发布回执收束为一份事实源。</span>
+        </div>
       </div>
-      <div class="control-actions">
+      <Toolbar class="control-actions" aria-label="工作台操作" loop>
         <div class="sync-readout" :data-ready="data?.sync.ready">
           <Cloud :size="18" />
           <div>
@@ -65,14 +69,15 @@ async function importDemo(): Promise<void> {
             <span>{{ data?.sync.collection ?? 'studio_campaigns' }}</span>
           </div>
         </div>
-        <Button variant="outline" size="icon" aria-label="刷新工作台" :disabled="status === 'pending'" @click="refresh">
+        <ToolbarSeparator />
+        <ToolbarButton variant="outline" size="icon" aria-label="刷新工作台" :disabled="status === 'pending'" @click="refresh">
           <RefreshCw :size="17" />
-        </Button>
-        <Button @click="createDialogOpen = true">
+        </ToolbarButton>
+        <ToolbarButton @click="createDialogOpen = true">
           <Plus :size="17" />
           新建内容项目
-        </Button>
-      </div>
+        </ToolbarButton>
+      </Toolbar>
     </header>
 
     <section v-if="data" class="control-metrics" aria-label="工作台指标">

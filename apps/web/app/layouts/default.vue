@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import AppSidebar from '../components/AppSidebar.vue'
+import AppMenubar from '../components/AppMenubar.vue'
 </script>
 
 <template>
   <div class="studio-shell">
-    <AppSidebar />
+    <AppMenubar />
     <main class="studio-main">
       <slot />
     </main>

@@ -62,7 +62,7 @@ async function signOut(): Promise<void> {
     <Menubar class="studio-command-menu" aria-label="Studio 主菜单">
       <MenubarMenu>
         <MenubarTrigger :class="{ 'is-current': isCurrent('/') }">
-          工作区 <ChevronDown :size="13" />
+          工作区
         </MenubarTrigger>
         <MenubarContent>
           <MenubarLabel>Workspace</MenubarLabel>
@@ -77,7 +77,7 @@ async function signOut(): Promise<void> {
 
       <MenubarMenu>
         <MenubarTrigger :class="{ 'is-current': isCurrent('/skills', '/assets') }">
-          能力 <ChevronDown :size="13" />
+          能力
         </MenubarTrigger>
         <MenubarContent>
           <MenubarLabel>Capability & assets</MenubarLabel>
@@ -106,7 +106,7 @@ async function signOut(): Promise<void> {
 
       <MenubarMenu>
         <MenubarTrigger :class="{ 'is-current': isCurrent('/publications') }">
-          发布 <ChevronDown :size="13" />
+          发布
         </MenubarTrigger>
         <MenubarContent>
           <MenubarLabel>Distribution</MenubarLabel>

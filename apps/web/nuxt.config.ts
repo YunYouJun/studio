@@ -44,6 +44,7 @@ export default defineNuxtConfig({
   runtimeConfig: {
     studioCloudbaseEnvId: process.env.NUXT_STUDIO_CLOUDBASE_ENV_ID ?? process.env.NUXT_PUBLIC_CLOUDBASE_ENV_ID ?? '',
     studioDevAuth: process.env.NUXT_STUDIO_DEV_AUTH ?? 'false',
+    studioFeishuBotWebhookUrl: process.env.NUXT_STUDIO_FEISHU_BOT_WEBHOOK_URL ?? '',
     studioStorageDriver: process.env.NUXT_STUDIO_STORAGE_DRIVER ?? (process.env.NODE_ENV === 'production' ? 'cloudbase' : 'memory'),
     studioAllowedUserIds: process.env.NUXT_STUDIO_ALLOWED_USER_IDS ?? '',
     studioSsoClientId: process.env.NUXT_STUDIO_SSO_CLIENT_ID ?? 'studio-web',
@@ -61,6 +62,7 @@ export default defineNuxtConfig({
     public: {
       appOrigin: process.env.NUXT_PUBLIC_APP_ORIGIN ?? 'https://studio.yunyoujun.cn',
       cloudbaseEnvId: process.env.NUXT_PUBLIC_CLOUDBASE_ENV_ID ?? '',
+      coverEditorOrigin: process.env.NUXT_PUBLIC_COVER_EDITOR_ORIGIN ?? 'https://dao.yunle.fun',
       driveOrigin: process.env.NUXT_PUBLIC_DRIVE_ORIGIN ?? 'https://drive.yunle.fun',
       ssoClientId: process.env.NUXT_PUBLIC_SSO_CLIENT_ID ?? 'studio-web',
       ssoExchangeUrl: process.env.NUXT_PUBLIC_SSO_EXCHANGE_URL ?? 'https://api.yunle.fun/sso-ticket',
@@ -81,7 +83,7 @@ export default defineNuxtConfig({
 
   nitro: {
     experimental: {
-      legacyExternals: true,
+      legacyExternals: process.env.NODE_ENV === 'production',
     },
     externals: {
       external: [

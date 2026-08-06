@@ -12,6 +12,12 @@ Required fields:
   "projectUrl": "https://github.com/YunYouJun/studio",
   "summary": "Verified content facts",
   "targetPlatforms": ["bilibili", "douyin"],
+  "authorNarrative": {
+    "source": "user_confirmed",
+    "originalText": "The creator's verbatim private draft.",
+    "preserve": ["The project was revived with AI."],
+    "editorialIntent": "Keep the personal, reflective tone."
+  },
   "assets": [
     {
       "assetId": "drive_asset_id",
@@ -23,6 +29,8 @@ Required fields:
 ```
 
 The script only requires `id`, `revision`, and `title`; the other fields guide draft generation and fact checks.
+
+`authorNarrative` is optional. When present, `source` must be `user_confirmed`, `originalText` must remain verbatim in the private Campaign artifact, and `preserve` identifies wording or meaning that adaptations may compress but not contradict. The receipt builder emits `Author narrative SHA-256` without copying the private text into the receipt.
 
 ## Pack input
 
@@ -81,3 +89,5 @@ Every platform draft must make the following reviewable:
 - stable Drive asset IDs, never expiring signed URLs;
 - claims or fields still requiring user confirmation;
 - final manual publish checklist.
+
+Each platform draft must also include a compact source ledger classifying claims as `author-confirmed`, `repository-verified`, or `editorial-inference`. Editorial inferences must not appear as unqualified factual claims.

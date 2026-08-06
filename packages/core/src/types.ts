@@ -4,9 +4,18 @@ export type CampaignStage = 'draft' | 'prepared' | 'recorded' | 'published' | 'm
 
 export type PlatformId = 'bilibili' | 'douyin' | 'x'
 
-export type PublicationStatus = 'planned' | 'ready' | 'published' | 'failed'
+export type PublicationStatus = 'planned' | 'ready' | 'approved' | 'publishing' | 'published' | 'failed'
 
-export type ReceiptKind = 'campaign_created' | 'campaign_updated' | 'platform_feedback' | 'publication_recorded' | 'skill_run'
+export type ReceiptKind
+  = | 'asset_attached'
+    | 'campaign_created'
+    | 'campaign_updated'
+    | 'notification'
+    | 'platform_feedback'
+    | 'publication_approved'
+    | 'publication_pack_prepared'
+    | 'publication_recorded'
+    | 'skill_run'
 
 export type ReceiptStatus = 'failed' | 'requires_action' | 'succeeded'
 
@@ -20,8 +29,36 @@ export interface AssetReference {
   sha256?: string
 }
 
+export interface PublicationPack {
+  artifactRef?: string
+  assetIds: string[]
+  body: string
+  contentHash: string
+  coverProjectRef?: string
+  coverText?: string
+  ctaUrl?: string
+  preparedAt: string
+  sourceRevision: number
+  summary: string
+  tags: string[]
+  title: string
+}
+
+export interface PublicationApproval {
+  approvalId: string
+  assetHashes: Record<string, string>
+  approvedAt: string
+  approvedBy: string
+  campaignRevision: number
+  expiresAt: string
+  packHash: string
+  platform: PlatformId
+}
+
 export interface Publication {
+  approval?: PublicationApproval
   contentId?: string
+  pack?: PublicationPack
   platform: PlatformId
   publishedAt?: string
   status: PublicationStatus
@@ -51,6 +88,7 @@ export interface ReceiptOutput {
 
 export interface StudioReceipt {
   campaignId: string
+  coverGeneration?: CampaignCoverReceipt
   createdAt: string
   id: string
   kind: ReceiptKind
@@ -59,6 +97,33 @@ export interface StudioReceipt {
   skillId?: string
   status: ReceiptStatus
   summary: string
+}
+
+export interface CampaignCoverOutput {
+  asset: AssetReference
+  auditRef: string
+  height: number
+  platform: PlatformId
+  templateId: string
+  width: number
+}
+
+export interface CampaignCoverReceipt {
+  schemaVersion: 1
+  kind: 'campaign-cover-generation'
+  campaignId: string
+  generator: {
+    id: 'everything-generator/cover-generator'
+    version: string
+  }
+  manifestRef: string
+  outputs: CampaignCoverOutput[]
+  projectRef: string
+  sourceRevision: number
+  warnings: Array<{
+    message: string
+    platform?: PlatformId
+  }>
 }
 
 export type StudioStorageDriver = 'cloudbase' | 'memory'

@@ -1,0 +1,81 @@
+import type { Campaign } from './types'
+import { describe, expect, it } from 'vitest'
+import { invalidatePublicationApprovals, isPublicationApprovedForPublish } from './publications'
+
+function createApprovedCampaign(): Campaign {
+  return {
+    assets: [],
+    createdAt: '2026-08-05T00:00:00.000Z',
+    id: 'ak-ui-launch',
+    nextAction: 'Publish approved content',
+    projectUrl: 'https://github.com/YunYouJun/ak-ui',
+    publications: [
+      {
+        approval: {
+          approvalId: 'approval-1',
+          assetHashes: {},
+          approvedAt: '2026-08-05T01:00:00.000Z',
+          approvedBy: 'yunyoujun',
+          campaignRevision: 4,
+          expiresAt: '2026-08-05T02:00:00.000Z',
+          packHash: 'a'.repeat(64),
+          platform: 'x',
+        },
+        pack: {
+          assetIds: [],
+          body: 'ak-ui is back.',
+          contentHash: 'a'.repeat(64),
+          preparedAt: '2026-08-05T00:30:00.000Z',
+          sourceRevision: 3,
+          summary: 'X launch post',
+          tags: ['opensource'],
+          title: 'ak-ui is back',
+        },
+        platform: 'x',
+        status: 'approved',
+      },
+    ],
+    revision: 4,
+    stage: 'recorded',
+    summary: 'Arknights-inspired CSS interface modules.',
+    targetPlatforms: ['x'],
+    title: 'ak-ui launch',
+    updatedAt: '2026-08-05T01:00:00.000Z',
+  }
+}
+
+describe('publication approval gate', () => {
+  it('allows an unchanged, unexpired approved publication', () => {
+    const campaign = createApprovedCampaign()
+
+    expect(isPublicationApprovedForPublish(campaign, 'x', new Date('2026-08-05T01:30:00.000Z'))).toEqual({ approved: true })
+  })
+
+  it('rejects approval after the campaign revision changes', () => {
+    const campaign = { ...createApprovedCampaign(), revision: 5 }
+
+    expect(isPublicationApprovedForPublish(campaign, 'x', new Date('2026-08-05T01:30:00.000Z'))).toEqual({
+      approved: false,
+      reason: 'campaign_changed',
+    })
+  })
+
+  it('removes approvals and returns prepared packs to review', () => {
+    const campaign = createApprovedCampaign()
+    const [publication] = invalidatePublicationApprovals(campaign.publications)
+
+    expect(publication).not.toHaveProperty('approval')
+    expect(publication).toMatchObject({ platform: 'x', status: 'ready' })
+  })
+
+  it('rejects an approval that does not cover the exact pack asset set', () => {
+    const campaign = createApprovedCampaign()
+    const publication = campaign.publications[0]!
+    publication.pack!.assetIds = ['drive-ak-ui-video']
+
+    expect(isPublicationApprovedForPublish(campaign, 'x', new Date('2026-08-05T01:30:00.000Z'))).toEqual({
+      approved: false,
+      reason: 'asset_changed',
+    })
+  })
+})

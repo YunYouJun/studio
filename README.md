@@ -25,6 +25,7 @@ pnpm dev
 
 ```dotenv
 NUXT_PUBLIC_APP_ORIGIN=http://localhost:3000
+NUXT_PUBLIC_COVER_EDITOR_ORIGIN=https://dao.yunle.fun
 NUXT_STUDIO_DEV_AUTH=true
 NUXT_STUDIO_STORAGE_DRIVER=memory
 ```
@@ -52,3 +53,5 @@ pnpm build
 ## Production runtime
 
 生产环境由 Studio BFF 使用 `CLOUDBASE_APIKEY` 访问 `studio_campaigns` 与 `studio_receipts`；浏览器不会拿到该密钥，也不会直接读写数据库。完整变量、集合索引和权限说明见 [`docs/architecture/cloud-sync.md`](./docs/architecture/cloud-sync.md)，EdgeOne Git 部署步骤见 [`docs/operations/edgeone-makers.md`](./docs/operations/edgeone-makers.md)。
+
+需要在发布包准备完成时发送飞书审批卡片，可额外配置服务端变量 `NUXT_STUDIO_FEISHU_BOT_WEBHOOK_URL`。卡片只跳转到 Studio，人工批准仍由 Studio 会话完成；配置与安全边界见 [`docs/operations/feishu-bot.md`](./docs/operations/feishu-bot.md)。

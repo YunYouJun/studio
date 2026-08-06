@@ -12,7 +12,7 @@ defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(defineProps<Props>(), {
   align: 'start',
-  sideOffset: 8,
+  sideOffset: 4,
 })
 </script>
 

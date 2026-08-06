@@ -1,0 +1,189 @@
+import type {
+  AssetReference,
+  Campaign,
+  CampaignCoverReceipt,
+  PlatformId,
+  Publication,
+} from '@yunyoujun/studio-core'
+import type { PublicationPackInput } from './studio-factories'
+import { randomUUID } from 'node:crypto'
+import { invalidatePublicationApprovals } from '@yunyoujun/studio-core'
+import { createError } from 'h3'
+import { createPublicationApproval, createPublicationPack } from './studio-factories'
+
+function assertRevision(campaign: Campaign, expectedRevision: number): void {
+  if (campaign.revision !== expectedRevision) {
+    throw createError({
+      statusCode: 409,
+      statusMessage: 'Campaign changed in another session',
+    })
+  }
+}
+
+function findPublicationIndex(campaign: Campaign, platform: PlatformId): number {
+  const index = campaign.publications.findIndex(publication => publication.platform === platform)
+  if (index === -1)
+    throw createError({ statusCode: 404, statusMessage: 'Publication target was not found' })
+  return index
+}
+
+function getAssetHashes(campaign: Campaign, assetIds: string[]): Record<string, string> {
+  if (new Set(assetIds).size !== assetIds.length)
+    throw createError({ statusCode: 400, statusMessage: 'Publication assets must be unique' })
+
+  return Object.fromEntries(assetIds.map((assetId) => {
+    const asset = campaign.assets.find(candidate => candidate.assetId === assetId)
+    if (!asset)
+      throw createError({ statusCode: 400, statusMessage: `Asset ${assetId} is not attached to this campaign` })
+    if (!asset.sha256)
+      throw createError({ statusCode: 400, statusMessage: `Asset ${assetId} has no immutable SHA-256` })
+    return [assetId, asset.sha256.toLowerCase()]
+  }))
+}
+
+export function attachCampaignAsset(
+  campaign: Campaign,
+  expectedRevision: number,
+  asset: AssetReference,
+): Pick<Campaign, 'assets' | 'publications'> {
+  assertRevision(campaign, expectedRevision)
+  if (!asset.sha256)
+    throw createError({ statusCode: 400, statusMessage: 'Asset SHA-256 is required' })
+  if (campaign.assets.some(candidate => candidate.assetId === asset.assetId))
+    throw createError({ statusCode: 409, statusMessage: 'Asset is already attached to this campaign' })
+
+  return {
+    assets: [...campaign.assets, { ...asset, sha256: asset.sha256?.toLowerCase() }],
+    publications: invalidatePublicationApprovals(campaign.publications),
+  }
+}
+
+export function prepareCampaignPublication(
+  campaign: Campaign,
+  expectedRevision: number,
+  platform: PlatformId,
+  input: PublicationPackInput,
+  now = new Date(),
+): Pick<Campaign, 'nextAction' | 'publications'> {
+  assertRevision(campaign, expectedRevision)
+  const index = findPublicationIndex(campaign, platform)
+  getAssetHashes(campaign, input.assetIds)
+
+  const publications = [...campaign.publications]
+  const current = publications[index] as Publication
+  const { approval: _approval, ...unapproved } = current
+  publications[index] = {
+    ...unapproved,
+    pack: createPublicationPack(input, campaign.revision, now),
+    status: 'ready',
+  }
+
+  return {
+    nextAction: '核对平台发布包，并完成一次明确的人工批准',
+    publications,
+  }
+}
+
+export function importCampaignCovers(
+  campaign: Campaign,
+  expectedRevision: number,
+  receipt: CampaignCoverReceipt,
+  now = new Date(),
+): Pick<Campaign, 'assets' | 'nextAction' | 'publications'> {
+  assertRevision(campaign, expectedRevision)
+  if (receipt.campaignId !== campaign.id)
+    throw createError({ statusCode: 400, statusMessage: 'Cover receipt belongs to another campaign' })
+  if (receipt.sourceRevision !== campaign.revision)
+    throw createError({ statusCode: 409, statusMessage: 'Cover receipt was generated from another campaign revision' })
+
+  const outputPlatforms = receipt.outputs.map(output => output.platform)
+  if (new Set(outputPlatforms).size !== outputPlatforms.length)
+    throw createError({ statusCode: 400, statusMessage: 'Cover receipt platforms must be unique' })
+  const outputAssetIds = receipt.outputs.map(output => output.asset.assetId)
+  if (new Set(outputAssetIds).size !== outputAssetIds.length)
+    throw createError({ statusCode: 400, statusMessage: 'Cover receipt assets must be unique' })
+
+  const assets = [...campaign.assets]
+  const publications = invalidatePublicationApprovals(campaign.publications)
+
+  for (const output of receipt.outputs) {
+    if (output.asset.kind !== 'cover' || !output.asset.sha256)
+      throw createError({ statusCode: 400, statusMessage: 'Generated cover assets must include a SHA-256' })
+    if (assets.some(asset => asset.assetId === output.asset.assetId))
+      throw createError({ statusCode: 409, statusMessage: `Asset ${output.asset.assetId} is already attached to this campaign` })
+
+    const publicationIndex = publications.findIndex(publication => publication.platform === output.platform)
+    if (publicationIndex === -1)
+      throw createError({ statusCode: 400, statusMessage: `${output.platform} is not a campaign publication target` })
+    const publication = publications[publicationIndex]
+    if (!publication?.pack)
+      throw createError({ statusCode: 409, statusMessage: `${output.platform} publication pack must be prepared before generating covers` })
+
+    assets.push({ ...output.asset, sha256: output.asset.sha256.toLowerCase() })
+    publications[publicationIndex] = {
+      ...publication,
+      pack: createPublicationPack({
+        artifactRef: receipt.manifestRef,
+        assetIds: [...new Set([...publication.pack.assetIds, output.asset.assetId])],
+        body: publication.pack.body,
+        coverProjectRef: receipt.projectRef,
+        ...(publication.pack.coverText ? { coverText: publication.pack.coverText } : {}),
+        ...(publication.pack.ctaUrl ? { ctaUrl: publication.pack.ctaUrl } : {}),
+        summary: publication.pack.summary,
+        tags: publication.pack.tags,
+        title: publication.pack.title,
+      }, campaign.revision, now),
+      status: 'ready',
+    }
+  }
+
+  return {
+    assets,
+    nextAction: '核对各平台封面与审计报告，并完成一次明确的人工批准',
+    publications,
+  }
+}
+
+export function approveCampaignPublications(
+  campaign: Campaign,
+  expectedRevision: number,
+  platforms: PlatformId[],
+  approvedBy: string,
+  options: { now?: Date, ttlMs?: number } = {},
+): Pick<Campaign, 'nextAction' | 'publications'> {
+  assertRevision(campaign, expectedRevision)
+  const approvalId = `approval-${randomUUID()}`
+  const campaignRevision = campaign.revision + 1
+  const selected = new Set(platforms)
+  const unapprovedPublications = invalidatePublicationApprovals(campaign.publications)
+
+  const publications = unapprovedPublications.map((publication) => {
+    if (!selected.has(publication.platform))
+      return publication
+    if (!publication.pack)
+      throw createError({ statusCode: 400, statusMessage: `${publication.platform} publication pack is not ready` })
+    if (publication.status !== 'ready' && publication.status !== 'approved')
+      throw createError({ statusCode: 409, statusMessage: `${publication.platform} publication cannot be approved from ${publication.status}` })
+
+    return {
+      ...publication,
+      approval: createPublicationApproval({
+        approvedBy,
+        assetHashes: getAssetHashes(campaign, publication.pack.assetIds),
+        campaignRevision,
+        packHash: publication.pack.contentHash,
+        platform: publication.platform,
+      }, {
+        approvalId,
+        now: options.now,
+        ttlMs: options.ttlMs,
+      }),
+      status: 'approved' as const,
+    }
+  })
+
+  return {
+    nextAction: '在批准有效期内执行发布；任何内容变更都必须重新批准',
+    publications,
+  }
+}

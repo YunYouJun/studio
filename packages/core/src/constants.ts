@@ -23,8 +23,10 @@ export const PLATFORM_LABELS: Record<PlatformId, string> = {
 }
 
 export const PUBLICATION_STATUS_LABELS: Record<PublicationStatus, string> = {
+  approved: '已批准',
   failed: '需要处理',
   planned: '待准备',
   published: '已登记',
-  ready: '待发布',
+  publishing: '发布中',
+  ready: '待审批',
 }

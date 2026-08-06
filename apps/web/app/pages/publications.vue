@@ -1,22 +1,17 @@
 <script setup lang="ts">
-import {
-  createWorkbenchSnapshot,
-  PLATFORM_LABELS,
-  PUBLICATION_STATUS_LABELS,
-} from '@yunyoujun/studio-core'
-import { useSeoMeta } from '#imports'
+import type { WorkbenchSnapshot } from '@yunyoujun/studio-core'
+import { useFetch, useSeoMeta } from '#imports'
+import PublicationWorkspace from '../components/publications/PublicationWorkspace.vue'
+import { Button } from '../components/ui/button'
 
 useSeoMeta({
-  title: '发布管理',
-  description: '准备多平台发布包，并登记发布链接和复盘状态。',
+  title: '发布审批',
+  description: '准备多平台发布包，完成人工批准，并登记发布结果。',
 })
 
-const snapshot = createWorkbenchSnapshot()
-const publications = snapshot.campaigns.flatMap(campaign => campaign.publications.map(publication => ({
-  ...publication,
-  campaignId: campaign.id,
-  campaignTitle: campaign.title,
-})))
+const { data, error, refresh, status } = await useFetch<WorkbenchSnapshot>('/api/workbench', {
+  key: 'studio-publications-workbench',
+})
 </script>
 
 <template>
@@ -24,53 +19,42 @@ const publications = snapshot.campaigns.flatMap(campaign => campaign.publication
     <header class="publications-hero">
       <div>
         <p class="utility-label">
-          Multi-platform desk
+          Approval-gated publishing
         </p>
-        <h1>一份事实素材，<br><em>多份发布表达。</em></h1>
+        <h1>AI 准备内容，<br><em>你决定是否发布。</em></h1>
       </div>
       <p>
-        自动化只负责生成草稿和检查项。账号授权、最终发布与链接确认仍由你完成，避免误发和平台风控。
+        每个平台发布包都固定标题、正文、封面文案、素材引用和哈希。只有你明确批准后，未来的自动发布 Adapter 才能执行。
       </p>
     </header>
 
-    <section class="publication-board">
-      <div class="publication-board-head">
-        <span>内容项目</span>
-        <span>平台</span>
-        <span>状态</span>
-        <span>发布结果</span>
-      </div>
-      <article v-for="publication in publications" :key="`${publication.campaignId}-${publication.platform}`" class="publication-row">
-        <div>
-          <strong>{{ publication.campaignTitle }}</strong>
-          <span>{{ publication.campaignId }}</span>
-        </div>
-        <span class="platform-badge">{{ PLATFORM_LABELS[publication.platform] }}</span>
-        <span class="publication-state" :data-status="publication.status">
-          {{ PUBLICATION_STATUS_LABELS[publication.status] }}
-        </span>
-        <a v-if="publication.url" class="publication-link focus-ring" :href="publication.url" rel="noreferrer" target="_blank">
-          打开发布页 ↗
-        </a>
-        <span v-else class="publication-empty">发布后登记 URL</span>
-      </article>
-    </section>
+    <div v-if="error" class="control-error" role="alert">
+      <strong>发布审批工作台读取失败</strong>
+      <p>{{ error.message }}</p>
+      <Button variant="outline" @click="refresh">
+        重试
+      </Button>
+    </div>
+    <div v-else-if="status === 'pending' && !data" class="control-loading">
+      <span />正在同步发布包与批准状态…
+    </div>
+    <PublicationWorkspace v-else-if="data" :campaigns="data.campaigns" @changed="refresh" />
 
     <section class="receipt-rule">
       <div>
-        <span class="utility-label">Manual approval</span>
-        <strong>发布前</strong>
-        <p>确认标题、正文、封面、标签、跳转链接和可见范围。</p>
+        <span class="utility-label">Prepare</span>
+        <strong>固定内容</strong>
+        <p>标题、正文、标签、CTA 与素材共同生成不可变内容哈希。</p>
       </div>
       <div>
-        <span class="utility-label">Publication receipt</span>
-        <strong>发布后</strong>
-        <p>登记平台 URL、发布时间和平台内容 ID，形成不可混淆的回执。</p>
+        <span class="utility-label">Approve</span>
+        <strong>人工确认</strong>
+        <p>批准记录绑定用户、平台、Campaign revision，并在 30 分钟后过期。</p>
       </div>
       <div>
-        <span class="utility-label">Review window</span>
-        <strong>24h / 7d</strong>
-        <p>分别采集首轮反馈和长尾表现，再决定是否继续投入该选题。</p>
+        <span class="utility-label">Publish adapter</span>
+        <strong>受控执行</strong>
+        <p>平台 Adapter 只能消费仍有效的批准；失败必须写回可审计回执。</p>
       </div>
     </section>
   </div>

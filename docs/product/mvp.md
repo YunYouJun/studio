@@ -37,6 +37,8 @@ Prove one complete content loop for a developer project update before adding int
 - [x] Add a repository-local recipe for Bilibili, Douyin and X publication packs
 - [x] Persist structured invocation receipts
 - [x] Require human approval before writing publication state
+- [x] Persist exact publication packs with content hashes and revision-bound approval
+- [x] Send optional Feishu Card notifications that return to the Studio approval desk
 
 ## Phase 4 — publish and learn
 

@@ -10,17 +10,28 @@ Turn one verified content project into platform-specific drafts while keeping a 
 ## Workflow
 
 1. Read `references/contracts.md` before generating or recording a pack.
-2. Establish the content project ID, revision, source URL, target platforms, audience, linked Drive asset references, and desired call-to-action URL.
-3. Verify every factual claim against the supplied repository, documentation, demo, or user-confirmed notes. Mark unknown facts as questions; never fill gaps with plausible claims.
-4. Create a shared fact core, then adapt its expression per platform:
+2. Establish the content project ID, revision, source URL, target platforms, audience, linked Drive asset references, desired call-to-action URL, and optional `authorNarrative`.
+3. Preserve `authorNarrative.originalText` verbatim as a private source record. Separate author-confirmed lived experience from repository-verified project facts; never convert an editorial inference into a fact.
+4. Verify every factual claim against the supplied repository, documentation, demo, or user-confirmed notes. Mark unknown facts as questions; never fill gaps with plausible claims.
+5. Create a shared fact core and source ledger, then adapt its expression per platform:
    - Bilibili: explanatory title, context-rich description, chapter or demo cues when applicable.
    - Douyin: immediate hook, short spoken structure, concise caption, strong first-frame cover text.
    - X: compact build note or thread outline with a direct source link.
-5. Produce for each platform: title candidates, body/caption, tags, cover text, CTA link, asset references, and a pre-publish checklist.
-6. Stop at `requires_action` until the user has reviewed claims, title, body, cover, tags, link, visibility, and selected account. Do not treat draft generation as publication.
-7. When persisting output, write under `.studio/publish/<campaign-id>/<timestamp>/`; do not place campaign-specific drafts in public docs.
-8. Build the Studio receipt with `scripts/build-receipt.mjs`. If Studio is reachable and the user asked to record the run, submit the generated payload to `POST /api/campaigns/<campaign-id>/receipts`; otherwise return the payload for later import.
-9. After the user publishes manually, record each final URL through Studio's publication workflow. Do not infer a URL or mark a platform published from a prepared draft.
+6. Produce for each platform: title candidates, body/caption, tags, cover text, CTA link, asset references, source ledger, and a pre-publish checklist.
+7. Stop at `requires_action` until the user has reviewed claims, title, body, cover, tags, link, visibility, and selected account. Do not treat draft generation as publication.
+8. When persisting output, write under `.studio/publish/<campaign-id>/<timestamp>/`; do not place campaign-specific drafts in public docs.
+9. Build the Studio receipt with `scripts/build-receipt.mjs`. The builder adds a SHA-256 of the verbatim author narrative when present, so later approval can identify the exact source draft. If Studio is reachable and the user asked to record the run, submit the generated payload to `POST /api/campaigns/<campaign-id>/receipts`; otherwise return the payload for later import.
+10. After the user publishes manually, record each final URL through Studio's publication workflow. Do not infer a URL or mark a platform published from a prepared draft.
+
+## Author Narrative Boundary
+
+Use `authorNarrative` when the creator supplies a personal draft, memory, thesis, or desired voice. Follow [`references/author-narrative.md`](references/author-narrative.md):
+
+- retain the original text verbatim and hash it in the receipt;
+- treat personal timeline and motivation as `author-confirmed`, without pretending a repository proves them;
+- preserve explicitly locked wording or meaning;
+- reconcile, rather than silently overwrite, tensions between personal memory and repository dates;
+- make generated platform copy traceable back to the source ledger.
 
 ## Current Information
 

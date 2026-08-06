@@ -1,0 +1,57 @@
+import type { Campaign, PlatformId, Publication } from './types'
+
+export interface PublicationApprovalCheck {
+  approved: boolean
+  reason?: 'approval_expired' | 'approval_mismatch' | 'approval_missing' | 'asset_changed' | 'campaign_changed' | 'pack_changed' | 'pack_missing' | 'status_invalid'
+}
+
+export function findPublication(campaign: Campaign, platform: PlatformId): Publication | undefined {
+  return campaign.publications.find(publication => publication.platform === platform)
+}
+
+export function isPublicationApprovedForPublish(
+  campaign: Campaign,
+  platform: PlatformId,
+  now = new Date(),
+): PublicationApprovalCheck {
+  const publication = findPublication(campaign, platform)
+  if (!publication?.pack)
+    return { approved: false, reason: 'pack_missing' }
+  if (!publication.approval)
+    return { approved: false, reason: 'approval_missing' }
+  if (publication.approval.platform !== platform)
+    return { approved: false, reason: 'approval_mismatch' }
+  if (publication.status !== 'approved' && publication.status !== 'publishing')
+    return { approved: false, reason: 'status_invalid' }
+  if (publication.approval.campaignRevision !== campaign.revision)
+    return { approved: false, reason: 'campaign_changed' }
+  if (publication.approval.packHash !== publication.pack.contentHash)
+    return { approved: false, reason: 'pack_changed' }
+  const approvedAssetIds = Object.keys(publication.approval.assetHashes).sort()
+  const packAssetIds = [...new Set(publication.pack.assetIds)].sort()
+  const assetsMatch = approvedAssetIds.length === packAssetIds.length
+    && approvedAssetIds.every((assetId, index) => assetId === packAssetIds[index])
+    && Object.entries(publication.approval.assetHashes).every(([assetId, sha256]) => {
+      const asset = campaign.assets.find(candidate => candidate.assetId === assetId)
+      return asset?.sha256?.toLowerCase() === sha256.toLowerCase()
+    })
+  if (!assetsMatch)
+    return { approved: false, reason: 'asset_changed' }
+  if (Date.parse(publication.approval.expiresAt) <= now.getTime())
+    return { approved: false, reason: 'approval_expired' }
+
+  return { approved: true }
+}
+
+export function invalidatePublicationApprovals(publications: Publication[]): Publication[] {
+  return publications.map((publication) => {
+    if (!publication.approval)
+      return publication
+
+    const { approval: _approval, ...rest } = publication
+    return {
+      ...rest,
+      status: publication.pack ? 'ready' : 'planned',
+    }
+  })
+}

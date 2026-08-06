@@ -1831,33 +1831,40 @@ button.nav-link {
   z-index: 60;
   top: 0;
   display: flex;
-  min-height: 58px;
+  min-height: 42px;
   align-items: center;
-  gap: 12px;
-  padding: 8px clamp(14px, 2.4vw, 34px);
-  border-bottom: 1px solid var(--line);
-  background: rgb(8 17 15 / 0.96);
-  box-shadow: 0 10px 30px rgb(0 0 0 / 0.16);
+  gap: 4px;
+  padding: 4px clamp(8px, 1.4vw, 18px);
+  border-bottom: 1px solid #263a32;
+  background: rgb(12 23 20 / 0.98);
 }
 
 .topbar-brand {
-  min-width: 166px;
+  min-width: 138px;
   flex: none;
+  gap: 8px;
 }
 
 .topbar-brand .brand-mark {
-  width: 28px;
-  height: 28px;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 3px;
+  background: #172b24;
+  box-shadow: inset 0 0 0 1px #29443a;
+  transform: none;
 }
 
 .topbar-brand .brand-mark::before {
-  width: 34px;
-  height: 10px;
+  display: none;
 }
 
 .topbar-brand .brand-mark span {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+  background: var(--signal);
+  box-shadow: none;
 }
 
 .topbar-brand .brand-meta {
@@ -1869,22 +1876,22 @@ button.nav-link {
 
 .topbar-brand .utility-label {
   color: #6f887d !important;
-  font-size: 0.48rem;
+  font-size: 0.43rem;
 }
 
 .topbar-brand .brand-name {
-  font-size: 0.84rem;
+  font-size: 0.76rem;
 }
 
 .ui-menubar {
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: #0b1713;
+  gap: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
 .studio-command-menu {
@@ -1893,19 +1900,19 @@ button.nav-link {
 
 .ui-menubar-trigger {
   display: inline-flex;
-  min-height: 30px;
+  min-height: 28px;
   align-items: center;
-  gap: 6px;
-  padding: 0 10px;
+  gap: 5px;
+  padding: 0 9px;
   border: 0;
-  border-radius: 4px;
-  color: #859b91;
+  border-radius: 3px;
+  color: #a9b8b1;
   background: transparent;
   cursor: default;
-  font-family: 'IBM Plex Mono', 'PingFang SC', monospace;
-  font-size: 0.62rem;
-  font-weight: 600;
-  letter-spacing: 0.025em;
+  font-family: 'IBM Plex Sans', 'PingFang SC', sans-serif;
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
   outline: none;
   user-select: none;
 }
@@ -1914,31 +1921,36 @@ button.nav-link {
 .ui-menubar-trigger[data-highlighted],
 .ui-menubar-trigger[data-state='open'] {
   color: var(--ink);
-  background: rgb(var(--interactive-rgb) / 0.075);
+  background: #1a2e27;
 }
 
 .ui-menubar-trigger.is-current {
-  color: var(--signal);
-  box-shadow: inset 0 -2px 0 var(--signal);
+  color: #dce7e1;
+  background: #172821;
+}
+
+.ui-menubar-trigger:focus-visible {
+  outline: 1px solid #587267;
+  outline-offset: -1px;
 }
 
 .ui-menubar-content {
   z-index: 110;
-  min-width: 220px;
+  min-width: 210px;
   overflow: hidden;
-  padding: 5px;
-  border: 1px solid var(--line-strong);
-  border-radius: 6px;
+  padding: 4px;
+  border: 1px solid #2b4339;
+  border-radius: 3px;
   color: var(--ink);
-  background: #0c1915;
-  box-shadow: 0 20px 54px rgb(0 0 0 / 0.48);
+  background: #10201b;
+  box-shadow: 0 9px 24px rgb(0 0 0 / 0.34);
   transform-origin: var(--reka-menubar-content-transform-origin);
-  animation: menubar-enter 130ms ease-out;
+  animation: menubar-enter 90ms ease-out;
 }
 
 .ui-menubar-label {
   display: block;
-  padding: 7px 9px 6px;
+  padding: 6px 8px 5px;
   color: #63796e;
   font-family: 'IBM Plex Mono', monospace;
   font-size: 0.5rem;
@@ -1950,12 +1962,12 @@ button.nav-link {
 .ui-menubar-item {
   position: relative;
   display: flex;
-  min-height: 34px;
+  min-height: 30px;
   align-items: center;
-  gap: 9px;
-  padding: 0 9px;
-  border-radius: 4px;
-  color: #9aafa5;
+  gap: 8px;
+  padding: 0 8px;
+  border-radius: 2px;
+  color: #a7b8b0;
   cursor: default;
   font-family: 'IBM Plex Mono', 'PingFang SC', monospace;
   font-size: 0.65rem;
@@ -1965,7 +1977,7 @@ button.nav-link {
 
 .ui-menubar-item[data-highlighted] {
   color: var(--ink);
-  background: rgb(var(--interactive-rgb) / 0.085);
+  background: #1d332b;
 }
 
 .ui-menubar-item[data-current] {
@@ -1999,20 +2011,24 @@ button.nav-link {
 
 .ui-menubar-separator {
   height: 1px;
-  margin: 5px 3px;
-  background: var(--line);
+  margin: 4px;
+  background: #294038;
 }
 
 .topbar-session {
   display: flex;
-  min-height: 30px;
+  min-height: 28px;
   align-items: center;
   gap: 6px;
   padding: 0 9px;
-  color: var(--success);
+  color: #71877d;
   font-family: 'IBM Plex Mono', monospace;
   font-size: 0.5rem;
   letter-spacing: 0.08em;
+}
+
+.topbar-session svg {
+  color: var(--success);
 }
 
 .studio-account-menu {
@@ -2076,8 +2092,8 @@ button.nav-link {
 }
 
 @keyframes menubar-enter {
-  from { opacity: 0; transform: translateY(-4px) scale(0.985); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from { opacity: 0; transform: translateY(-2px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .studio-sidebar {
@@ -3369,6 +3385,372 @@ button.nav-link {
   50% { opacity: 1; }
 }
 
+.asset-workspace {
+  display: grid;
+  gap: 24px;
+  padding-top: 28px;
+}
+
+.asset-reference-form {
+  display: grid;
+  gap: 16px;
+  padding: 24px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background:
+    linear-gradient(120deg, rgb(var(--interactive-rgb) / 0.04), transparent 45%),
+    var(--surface);
+}
+
+.asset-reference-form header {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-bottom: 2px;
+}
+
+.asset-reference-form h2,
+.asset-reference-form p {
+  margin: 0;
+}
+
+.asset-reference-form h2 {
+  margin-top: 5px;
+  font-family: 'IBM Plex Mono', 'PingFang SC', monospace;
+  font-size: 1rem;
+}
+
+.asset-form-icon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 1px solid var(--signal);
+  border-radius: 6px;
+  color: var(--signal);
+  background: rgb(var(--interactive-rgb) / 0.07);
+}
+
+.asset-reference-form > label,
+.asset-form-grid > label,
+.publication-pack-grid > label {
+  display: grid;
+  gap: 7px;
+}
+
+.asset-reference-form label > span,
+.publication-pack-grid label > span,
+.pack-assets legend {
+  color: #7f958a;
+  font-family: 'IBM Plex Mono', 'PingFang SC', monospace;
+  font-size: 0.58rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.asset-form-grid,
+.publication-pack-grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.asset-reference-form .ui-button {
+  justify-self: start;
+}
+
+.asset-board {
+  padding-top: 32px;
+}
+
+.integration-warning {
+  align-items: center;
+  border-color: rgb(var(--warning-rgb) / 0.34);
+  color: var(--ink);
+  background: rgb(var(--warning-rgb) / 0.055);
+}
+
+.integration-warning > div {
+  min-width: 0;
+  flex: 1;
+}
+
+.integration-warning p {
+  color: var(--ink-soft);
+}
+
+.publication-workspace {
+  display: grid;
+  gap: 20px;
+}
+
+.publication-workspace-head {
+  display: grid;
+  align-items: end;
+  gap: 24px;
+  padding: 20px 22px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  grid-template-columns: minmax(280px, 0.8fr) minmax(0, 1.2fr);
+}
+
+.publication-workspace-head > div {
+  display: grid;
+  gap: 8px;
+}
+
+.publication-workspace-head strong {
+  font-size: 0.82rem;
+  line-height: 1.55;
+}
+
+.publication-workspace-head a {
+  width: fit-content;
+  color: var(--signal);
+  font-size: 0.64rem;
+}
+
+.publication-approval-grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.publication-approval-card {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  min-height: 330px;
+  padding: 20px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background:
+    linear-gradient(150deg, rgb(var(--interactive-rgb) / 0.035), transparent 38%),
+    var(--surface);
+}
+
+.publication-approval-card[data-status='approved'],
+.publication-approval-card[data-status='publishing'] {
+  border-color: rgb(var(--interactive-rgb) / 0.58);
+  box-shadow: inset 0 2px 0 var(--signal);
+}
+
+.publication-approval-card[data-status='published'] {
+  border-color: rgb(var(--success-rgb) / 0.55);
+}
+
+.publication-approval-card > header,
+.publication-approval-card > header > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+}
+
+.publication-pack-preview h3,
+.publication-pack-preview p {
+  margin: 0;
+}
+
+.publication-pack-preview h3 {
+  margin-top: 12px;
+  font-family: 'IBM Plex Mono', 'PingFang SC', monospace;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.publication-pack-preview p {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-top: 9px;
+  color: var(--ink-soft);
+  font-size: 0.72rem;
+  line-height: 1.65;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+.publication-pack-preview small {
+  display: block;
+  margin-top: 13px;
+  color: #6f887c;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.56rem;
+  line-height: 1.5;
+}
+
+.publication-pack-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 12px;
+}
+
+.publication-pack-tags span {
+  color: var(--signal);
+  font-size: 0.61rem;
+}
+
+.publication-pack-empty {
+  display: grid;
+  min-height: 160px;
+  place-content: center;
+  color: #6f887c;
+  text-align: center;
+}
+
+.publication-pack-empty p {
+  max-width: 220px;
+  margin: 10px 0 0;
+  font-size: 0.68rem;
+  line-height: 1.6;
+}
+
+.approval-seal {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px;
+  border: 1px solid rgb(var(--interactive-rgb) / 0.25);
+  border-radius: 6px;
+  color: var(--signal);
+  background: rgb(var(--interactive-rgb) / 0.05);
+}
+
+.approval-seal strong,
+.approval-seal span {
+  display: block;
+}
+
+.approval-seal strong {
+  font-size: 0.67rem;
+}
+
+.approval-seal span {
+  margin-top: 3px;
+  color: var(--ink-soft);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.52rem;
+}
+
+.publication-approval-card > .ui-button,
+.publication-approval-card > .publication-link {
+  align-self: end;
+  margin-top: auto;
+}
+
+.publication-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--signal);
+}
+
+.approval-action-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 16px 18px;
+  border: 1px solid var(--line-strong);
+  border-left: 3px solid var(--signal);
+  border-radius: 6px;
+  background: #0c1814;
+}
+
+.approval-action-bar > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--signal);
+}
+
+.approval-action-bar p,
+.approval-action-bar strong,
+.approval-action-bar span {
+  display: block;
+  margin: 0;
+}
+
+.approval-action-bar strong {
+  color: var(--ink);
+  font-size: 0.72rem;
+}
+
+.approval-action-bar span {
+  margin-top: 4px;
+  color: var(--ink-soft);
+  font-size: 0.61rem;
+}
+
+.publication-pack-dialog {
+  width: min(780px, calc(100vw - 32px));
+}
+
+.publication-pack-form {
+  max-height: min(72vh, 760px);
+  overflow: auto;
+  padding-right: 4px;
+}
+
+.pack-assets {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 13px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.pack-assets legend {
+  padding: 0 5px;
+}
+
+.pack-assets > label {
+  display: grid;
+  align-items: center;
+  gap: 9px;
+  padding: 8px;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.02);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.pack-assets p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.68rem;
+}
+
+.pack-assets code {
+  color: #6f887c;
+  font-size: 0.57rem;
+}
+
+@media (max-width: 980px) {
+  .publication-approval-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .publication-approval-card {
+    min-height: 0;
+  }
+}
+
+@media (max-width: 720px) {
+  .asset-form-grid,
+  .publication-pack-grid,
+  .publication-workspace-head {
+    grid-template-columns: 1fr;
+  }
+
+  .approval-action-bar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
+
 @media (max-width: 1260px) {
   .control-grid {
     grid-template-columns: 230px minmax(480px, 1fr);
@@ -3445,12 +3827,12 @@ button.nav-link {
 
 @media (max-width: 720px) {
   .studio-topbar {
-    gap: 8px;
-    padding: 8px 10px;
+    gap: 2px;
+    padding: 4px 6px;
   }
 
   .topbar-brand {
-    min-width: 32px;
+    min-width: 26px;
   }
 
   .topbar-brand .brand-meta,

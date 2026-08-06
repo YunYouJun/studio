@@ -1,0 +1,89 @@
+<script setup lang="ts">
+import type { Campaign, Publication } from '@yunyoujun/studio-core'
+import { ArrowUpRight, CheckCircle2, FilePenLine, ShieldCheck } from '@lucide/vue'
+import { PLATFORM_LABELS, PUBLICATION_STATUS_LABELS } from '@yunyoujun/studio-core'
+import { computed } from '#imports'
+import { Badge } from '../ui/badge'
+import { Button } from '../ui/button'
+import { Checkbox } from '../ui/checkbox'
+import PublicationCoverActions from './PublicationCoverActions.vue'
+
+interface Props {
+  campaign: Campaign
+  coverEditorOrigin: string
+  publication: Publication
+  selected: boolean
+}
+
+interface Emits {
+  prepare: []
+  select: [selected: boolean]
+}
+
+const props = defineProps<Props>()
+const emit = defineEmits<Emits>()
+
+const canSelect = computed(() => props.publication.status === 'ready' && Boolean(props.publication.pack))
+const approvalExpiry = computed(() => {
+  if (!props.publication.approval)
+    return ''
+  return new Intl.DateTimeFormat('zh-CN', {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Asia/Shanghai',
+  }).format(new Date(props.publication.approval.expiresAt))
+})
+</script>
+
+<template>
+  <article class="publication-approval-card" :data-status="props.publication.status">
+    <header>
+      <div>
+        <span class="platform-badge">{{ PLATFORM_LABELS[props.publication.platform] }}</span>
+        <Badge :variant="props.publication.status === 'published' ? 'success' : props.publication.status === 'approved' ? 'signal' : props.publication.status === 'failed' ? 'warning' : 'muted'">
+          {{ PUBLICATION_STATUS_LABELS[props.publication.status] }}
+        </Badge>
+      </div>
+      <Checkbox
+        v-if="canSelect"
+        :model-value="props.selected"
+        :aria-label="`选择批准 ${PLATFORM_LABELS[props.publication.platform]}`"
+        @update:model-value="value => emit('select', value === true)"
+      />
+    </header>
+
+    <div v-if="props.publication.pack" class="publication-pack-preview">
+      <span class="utility-label">Pack / {{ props.publication.pack.contentHash.slice(0, 10) }}</span>
+      <h3>{{ props.publication.pack.title }}</h3>
+      <p>{{ props.publication.pack.summary }}</p>
+      <div class="publication-pack-tags">
+        <span v-for="tag in props.publication.pack.tags" :key="tag">#{{ tag }}</span>
+      </div>
+      <small>绑定 {{ props.publication.pack.assetIds.length }} 项素材 · 来源 REV {{ props.publication.pack.sourceRevision }} · 当前 REV {{ props.campaign.revision }}</small>
+    </div>
+    <div v-else class="publication-pack-empty">
+      <FilePenLine :size="22" />
+      <p>尚未准备平台标题、正文、封面文案与素材绑定。</p>
+    </div>
+
+    <div v-if="props.publication.approval" class="approval-seal">
+      <ShieldCheck :size="18" />
+      <div>
+        <strong>人工批准已记录</strong>
+        <span>{{ props.publication.approval.approvalId.slice(0, 22) }} · {{ approvalExpiry }} 到期</span>
+      </div>
+    </div>
+
+    <PublicationCoverActions
+      :editor-origin="props.coverEditorOrigin"
+      :project-ref="props.publication.pack?.coverProjectRef"
+    />
+
+    <a v-if="props.publication.url" class="publication-link" :href="props.publication.url" rel="noreferrer" target="_blank">
+      查看已发布内容 <ArrowUpRight :size="15" />
+    </a>
+    <Button v-else size="sm" :variant="props.publication.pack ? 'outline' : 'default'" @click="emit('prepare')">
+      <CheckCircle2 :size="15" />{{ props.publication.pack ? '检查并更新发布包' : '准备发布包' }}
+    </Button>
+  </article>
+</template>

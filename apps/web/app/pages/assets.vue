@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { createWorkbenchSnapshot } from '@yunyoujun/studio-core'
-import { useRuntimeConfig, useSeoMeta } from '#imports'
+import type { WorkbenchSnapshot } from '@yunyoujun/studio-core'
+import { useFetch, useRuntimeConfig, useSeoMeta } from '#imports'
+import AssetWorkspace from '../components/assets/AssetWorkspace.vue'
+import { Button } from '../components/ui/button'
 
 useSeoMeta({
   title: '素材引用',
@@ -8,12 +10,10 @@ useSeoMeta({
 })
 
 const config = useRuntimeConfig()
-const snapshot = createWorkbenchSnapshot()
-const assets = snapshot.campaigns.flatMap(campaign => campaign.assets.map(asset => ({
-  ...asset,
-  campaignTitle: campaign.title,
-})))
 const driveOrigin = String(config.public.driveOrigin)
+const { data, error, refresh, status } = await useFetch<WorkbenchSnapshot>('/api/workbench', {
+  key: 'studio-assets-workbench',
+})
 </script>
 
 <template>
@@ -23,13 +23,13 @@ const driveOrigin = String(config.public.driveOrigin)
         <p class="utility-label">
           Drive asset gateway
         </p>
-        <h1>素材留在 Drive，<br><em>Studio 只记引用。</em></h1>
+        <h1>素材留在 Drive，<br><em>Studio 固定引用。</em></h1>
       </div>
       <div class="integration-summary">
         <span class="state-light" />
         <div>
-          <strong>安全边界已确定</strong>
-          <p>Drive 管理私有 COS、签名 URL 和素材生命周期；Studio 只保存 asset ID 与 SHA-256。</p>
+          <strong>审批前固定素材事实</strong>
+          <p>Drive 管理私有 COS 与素材生命周期；Studio 只保存 asset ID、类型和不可变 SHA-256。</p>
         </div>
       </div>
     </header>
@@ -37,60 +37,44 @@ const driveOrigin = String(config.public.driveOrigin)
     <section class="integration-flow" aria-label="素材流转边界">
       <div>
         <span>01</span>
-        <strong>Studio</strong>
-        <p>发起选择请求，不接触 COS 密钥。</p>
+        <strong>Drive</strong>
+        <p>上传成片和封面，取得稳定素材标识。</p>
       </div>
       <i aria-hidden="true">→</i>
       <div>
         <span>02</span>
-        <strong>Drive</strong>
-        <p>鉴权、选择素材，并返回稳定引用。</p>
+        <strong>Studio</strong>
+        <p>登记 asset ID 与 SHA-256，绑定 Campaign revision。</p>
       </div>
       <i aria-hidden="true">→</i>
       <div>
         <span>03</span>
-        <strong>Private COS</strong>
-        <p>保存原始字节，只签发短期访问能力。</p>
+        <strong>Approval</strong>
+        <p>内容或素材变化后，已有批准自动失效。</p>
       </div>
     </section>
 
-    <section class="asset-board">
-      <div class="section-heading">
-        <div>
-          <p class="utility-label">
-            References / {{ String(assets.length).padStart(2, '0') }}
-          </p>
-          <h2>已关联素材</h2>
-        </div>
-        <a class="text-action focus-ring" :href="driveOrigin" rel="noreferrer" target="_blank">
-          打开 Drive <span aria-hidden="true">↗</span>
-        </a>
-      </div>
-
-      <div v-if="assets.length" class="asset-list">
-        <article v-for="asset in assets" :key="asset.assetId" class="asset-row">
-          <span class="asset-kind">{{ asset.kind }}</span>
-          <div>
-            <strong>{{ asset.label }}</strong>
-            <p>{{ asset.campaignTitle }}</p>
-          </div>
-          <code>{{ asset.assetId }}</code>
-          <span class="asset-integrity" :class="{ ready: asset.sha256 }">
-            {{ asset.sha256 ? 'SHA-256 已固定' : '等待 Picker 回填哈希' }}
-          </span>
-        </article>
-      </div>
-      <p v-else class="empty-state">
-        还没有素材引用。先在 Drive 完成上传，再从内容项目中选择。
-      </p>
-    </section>
+    <div v-if="error" class="control-error" role="alert">
+      <strong>素材工作台读取失败</strong>
+      <p>{{ error.message }}</p>
+      <Button variant="outline" @click="refresh">
+        重试
+      </Button>
+    </div>
+    <div v-else-if="status === 'pending' && !data" class="control-loading">
+      <span />正在同步素材引用…
+    </div>
+    <AssetWorkspace v-else-if="data" :campaigns="data.campaigns" @changed="refresh" />
 
     <section class="integration-warning">
       <span aria-hidden="true">!</span>
       <div>
-        <strong>当前接线状态</strong>
-        <p><code>@yunlefun/assets</code> 图片契约已对齐；Drive 的 Picker 页面与服务端 <code>/api/v1/library/assets</code> 上线后，再启用站内选择按钮。视频仍需先在 Drive 上传，等契约扩展后再接入选择器；此处不会临时绕过边界直连 COS。</p>
+        <strong>Picker 接入前的安全落地</strong>
+        <p>当前可手工登记 Drive 返回的稳定引用；不会要求 COS 密钥或保存长期签名 URL。Picker 上线后只需替换录入界面，审批与领域模型无需改动。</p>
       </div>
+      <a class="text-action focus-ring" :href="driveOrigin" rel="noreferrer" target="_blank">
+        打开 Drive <span aria-hidden="true">↗</span>
+      </a>
     </section>
   </div>
 </template>

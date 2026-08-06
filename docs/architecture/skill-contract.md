@@ -76,3 +76,15 @@ POST /api/campaigns/:campaignId/receipts
 ```
 
 The platform remains the durable workflow view; the skill remains a bounded execution recipe. This avoids building a generic workflow engine before real campaigns reveal a need for one.
+
+## Multi-platform cover integration
+
+`$studio-campaign-covers` runs after platform packs are prepared and before human approval. It delegates deterministic rendering to Everything Generator, uploads the resulting `cover.json`, manifest, PNG files and audit reports to Drive/COS, then sends one versioned receipt to:
+
+```text
+POST /api/campaigns/:campaignId/covers/import
+```
+
+The import is atomic: Studio verifies the Campaign revision, attaches integrity-pinned cover assets, records `projectRef` on the matching publication packs, invalidates older approvals and writes one Skill receipt. The browser link to Everything Generator includes `projectRef`; HTTP(S) references can load automatically, while private or custom references remain available through manual `cover.json` import.
+
+The initial platform intersection is Bilibili and Douyin. X remains `requires_action` until Everything Generator has an explicit X cover preset; adapters must not substitute another platform ratio.

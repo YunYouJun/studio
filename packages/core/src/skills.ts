@@ -29,6 +29,15 @@ export const skillRecipes: SkillRecipe[] = [
     availability: 'ready',
   },
   {
+    id: 'generate-platform-covers',
+    title: '生成多平台封面',
+    description: '调用 Everything Generator 的固定模板渲染与审计能力，上传平台封面，并向 Studio 返回带 SHA-256 的版本化回执。',
+    trigger: '各平台发布包已经准备、尚未人工批准时',
+    inputs: ['Campaign revision', '平台封面文案', '背景素材引用'],
+    outputs: ['封面项目引用', '平台封面资产与哈希', '审计报告与导入回执'],
+    availability: 'ready',
+  },
+  {
     id: 'record-publication',
     title: '登记发布结果',
     description: '保存发布链接与时间，安排 24 小时和 7 天后的指标采集与复盘提醒。',

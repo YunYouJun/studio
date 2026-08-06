@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { createHash } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import process from 'node:process'
@@ -33,6 +34,13 @@ function validateCampaign(campaign) {
   assertNonEmptyString(campaign.title, 'campaign.title')
   if (!Number.isInteger(campaign.revision) || campaign.revision < 1)
     throw new Error('campaign.revision must be a positive integer')
+  if (campaign.authorNarrative !== undefined) {
+    if (!campaign.authorNarrative || typeof campaign.authorNarrative !== 'object' || Array.isArray(campaign.authorNarrative))
+      throw new Error('campaign.authorNarrative must be an object')
+    if (campaign.authorNarrative.source !== 'user_confirmed')
+      throw new Error('campaign.authorNarrative.source must be user_confirmed')
+    assertNonEmptyString(campaign.authorNarrative.originalText, 'campaign.authorNarrative.originalText')
+  }
 }
 
 function validatePack(pack) {
@@ -81,6 +89,12 @@ async function main() {
         label: 'Campaign revision',
         value: String(campaign.revision),
       },
+      ...(campaign.authorNarrative?.originalText
+        ? [{
+            label: 'Author narrative SHA-256',
+            value: createHash('sha256').update(campaign.authorNarrative.originalText).digest('hex'),
+          }]
+        : []),
       ...(pack.outputs ?? []),
     ],
   }

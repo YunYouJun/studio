@@ -1,8 +1,16 @@
+import {
+  getMissingPublicationPackFields,
+  PLATFORM_IDS,
+  PUBLICATION_FORMATS,
+  RECEIPT_ARTIFACT_KINDS,
+  RECEIPT_STATUSES,
+} from '@yunyoujun/studio-core'
 import { z } from 'zod'
 
-export const platformSchema = z.enum(['bilibili', 'douyin', 'x'])
+export const platformSchema = z.enum(PLATFORM_IDS)
 export const campaignStageSchema = z.enum(['draft', 'prepared', 'recorded', 'published', 'measuring'])
 export const publicationStatusSchema = z.enum(['planned', 'ready', 'approved', 'publishing', 'published', 'failed'])
+export const publicationFormatSchema = z.enum(PUBLICATION_FORMATS)
 
 export const assetReferenceSchema = z.object({
   assetId: z.string().trim().min(1).max(160),
@@ -19,7 +27,9 @@ export const publicationPackSchema = z.object({
   contentHash: z.string().regex(/^[a-f\d]{64}$/i),
   coverProjectRef: z.string().trim().min(1).max(2048).optional(),
   coverText: z.string().trim().min(1).max(160).optional(),
+  ctaText: z.string().trim().min(1).max(240).optional(),
   ctaUrl: z.url().max(2048).optional(),
+  format: publicationFormatSchema.optional(),
   preparedAt: z.iso.datetime({ offset: true }),
   sourceRevision: z.number().int().positive(),
   summary: z.string().trim().min(1).max(600),
@@ -46,6 +56,17 @@ export const publicationSchema = z.object({
   publishedAt: z.iso.datetime({ offset: true }).optional(),
   status: publicationStatusSchema,
   url: z.url().max(2048).optional(),
+}).superRefine((value, context) => {
+  if (!value.pack)
+    return
+
+  for (const field of getMissingPublicationPackFields(value.platform, value.pack)) {
+    context.addIssue({
+      code: 'custom',
+      message: `Xiaohongshu publication pack requires ${field}`,
+      path: ['pack', field],
+    })
+  }
 })
 
 export const campaignSchema = z.object({
@@ -58,7 +79,7 @@ export const campaignSchema = z.object({
   revision: z.number().int().positive(),
   stage: campaignStageSchema,
   summary: z.string().trim().min(1).max(600),
-  targetPlatforms: z.array(platformSchema).min(1).max(3),
+  targetPlatforms: z.array(platformSchema).min(1).max(PLATFORM_IDS.length),
   title: z.string().trim().min(1).max(160),
   updatedAt: z.iso.datetime({ offset: true }),
 })
@@ -67,7 +88,7 @@ export const createCampaignSchema = z.object({
   nextAction: z.string().trim().min(1).max(240),
   projectUrl: z.url().max(2048),
   summary: z.string().trim().min(1).max(600),
-  targetPlatforms: z.array(platformSchema).min(1).max(3),
+  targetPlatforms: z.array(platformSchema).min(1).max(PLATFORM_IDS.length),
   title: z.string().trim().min(1).max(160),
 })
 
@@ -90,8 +111,10 @@ export const preparePublicationPackSchema = z.object({
   body: z.string().trim().min(1).max(10000),
   coverProjectRef: z.string().trim().min(1).max(2048).optional(),
   coverText: z.string().trim().min(1).max(160).optional(),
+  ctaText: z.string().trim().min(1).max(240).optional(),
   ctaUrl: z.url().max(2048).optional(),
   expectedRevision: z.number().int().positive(),
+  format: publicationFormatSchema.optional(),
   summary: z.string().trim().min(1).max(600),
   tags: z.array(z.string().trim().min(1).max(80)).max(20).default([]),
   title: z.string().trim().min(1).max(240),
@@ -99,13 +122,14 @@ export const preparePublicationPackSchema = z.object({
 
 export const approvePublicationsSchema = z.object({
   expectedRevision: z.number().int().positive(),
-  platforms: z.array(platformSchema).min(1).max(3),
+  platforms: z.array(platformSchema).min(1).max(PLATFORM_IDS.length),
 }).refine(value => new Set(value.platforms).size === value.platforms.length, {
   message: 'Publication platforms must be unique',
 })
 
 export const publicationReceiptSchema = z.object({
   contentId: z.string().trim().max(160).optional(),
+  expectedRevision: z.number().int().positive(),
   publishedAt: z.iso.datetime({ offset: true }),
   url: z.url().max(2048),
 })
@@ -120,12 +144,32 @@ export const receiptOutputSchema = z.object({
   value: z.string().trim().min(1).max(600),
 })
 
+export const receiptArtifactSchema = z.object({
+  kind: z.enum(RECEIPT_ARTIFACT_KINDS),
+  platform: platformSchema.optional(),
+  ref: z.string().trim().min(1).max(2048),
+})
+
 export const skillReceiptSchema = z.object({
+  artifacts: z.array(receiptArtifactSchema).max(40),
+  campaignId: z.string().trim().min(1).max(96),
+  invocationId: z.string().trim().min(1).max(160),
   outputs: z.array(receiptOutputSchema).max(20).default([]),
   requiresApproval: z.boolean().default(true),
+  retryable: z.boolean(),
+  retryGuidance: z.string().trim().min(1).max(600).optional(),
   skillId: z.string().trim().min(1).max(120),
-  status: z.enum(['failed', 'requires_action', 'succeeded']),
+  status: z.enum(RECEIPT_STATUSES),
   summary: z.string().trim().min(1).max(600),
+  warnings: z.array(z.string().trim().min(1).max(600)).max(20),
+}).superRefine((value, context) => {
+  if (value.retryable && !value.retryGuidance) {
+    context.addIssue({
+      code: 'custom',
+      message: 'Retry guidance is required when retryable is true',
+      path: ['retryGuidance'],
+    })
+  }
 })
 
 const campaignCoverOutputSchema = z.object({

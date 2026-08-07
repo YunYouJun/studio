@@ -16,7 +16,14 @@ planned -> ready -> human publish -> published -> 24h review -> 7d review
 - `published`: the human-confirmed platform URL and timestamp have been recorded.
 - `failed`: a rejected upload, moderation problem or incomplete receipt needs attention.
 
-The initial platform set is Bilibili, Douyin and X. Add another platform only after at least two campaigns reveal a repeatable variant format or metric need.
+The supported platform set is Bilibili, Douyin, Xiaohongshu and X. Xiaohongshu entered as an owner-approved experiment with an explicit note/video-note pack contract; keep it out of the default selection until two real campaigns confirm the format and metric needs. Future platforms still require either repeated campaign evidence or an explicit owner decision accompanied by a platform contract and tests.
+
+| Platform | Repeatable variant contract |
+| --- | --- |
+| Bilibili | explanatory title, context-rich description, optional chapter/demo cues |
+| Douyin | immediate hook, short spoken or shot structure, concise caption, first-frame copy |
+| Xiaohongshu | durable `note` or `video-note` format, natural search title, first-image copy, ordered media plan, scannable body, topics and interaction CTA |
+| X | compact build note or thread outline with a direct source link |
 
 ## Publication receipt
 
@@ -42,7 +49,7 @@ No skill may mark content as published without a platform URL or a platform-nati
 2. Advance one stage at a time in the control panel. The server checks the campaign revision before accepting the change.
 3. Run `$publish-content` with the campaign JSON. Review the generated pack before using it.
 4. POST the skill receipt to `/api/campaigns/:id/receipts`; this records artifacts but does not mark any platform as published.
-5. Publish manually, then register the canonical platform URL and native content ID in the publication panel.
+5. Publish manually, then register the canonical platform URL and native content ID in the publication panel. Studio rejects this transition unless the exact pack, asset hashes and Campaign revision still have an unexpired human approval.
 6. Record operational friction through “记录流程问题”. Treat repeated receipts as product backlog evidence.
 
 Campaign-specific drafts and internal observations remain in CloudBase receipts or Drive. Only a sanitized, reusable conclusion should be copied to `YunYouJun/docs`; do not create one documentation file per routine platform post.

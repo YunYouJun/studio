@@ -1,8 +1,17 @@
+import type {
+  PLATFORM_IDS,
+  PUBLICATION_FORMATS,
+  RECEIPT_ARTIFACT_KINDS,
+  RECEIPT_STATUSES,
+} from './constants'
+
 export type AssetKind = 'cover' | 'image' | 'video'
 
 export type CampaignStage = 'draft' | 'prepared' | 'recorded' | 'published' | 'measuring'
 
-export type PlatformId = 'bilibili' | 'douyin' | 'x'
+export type PlatformId = (typeof PLATFORM_IDS)[number]
+
+export type PublicationFormat = (typeof PUBLICATION_FORMATS)[number]
 
 export type PublicationStatus = 'planned' | 'ready' | 'approved' | 'publishing' | 'published' | 'failed'
 
@@ -17,7 +26,9 @@ export type ReceiptKind
     | 'publication_recorded'
     | 'skill_run'
 
-export type ReceiptStatus = 'failed' | 'requires_action' | 'succeeded'
+export type ReceiptArtifactKind = (typeof RECEIPT_ARTIFACT_KINDS)[number]
+
+export type ReceiptStatus = (typeof RECEIPT_STATUSES)[number]
 
 export type SkillAvailability = 'planned' | 'ready'
 
@@ -36,7 +47,9 @@ export interface PublicationPack {
   contentHash: string
   coverProjectRef?: string
   coverText?: string
+  ctaText?: string
   ctaUrl?: string
+  format?: PublicationFormat
   preparedAt: string
   sourceRevision: number
   summary: string
@@ -86,17 +99,28 @@ export interface ReceiptOutput {
   value: string
 }
 
+export interface ReceiptArtifact {
+  kind: ReceiptArtifactKind
+  platform?: PlatformId
+  ref: string
+}
+
 export interface StudioReceipt {
+  artifacts: ReceiptArtifact[]
   campaignId: string
   coverGeneration?: CampaignCoverReceipt
   createdAt: string
   id: string
+  invocationId?: string
   kind: ReceiptKind
   outputs: ReceiptOutput[]
   requiresApproval: boolean
+  retryable: boolean
+  retryGuidance?: string
   skillId?: string
   status: ReceiptStatus
   summary: string
+  warnings: string[]
 }
 
 export interface CampaignCoverOutput {

@@ -3,8 +3,9 @@ import {
   SsoIdentityProofError,
   verifySsoIdentityProof,
 } from '@yunlefun/sso/server'
-import { createError, getHeader } from 'h3'
+import { createError, getHeader, getRequestURL } from 'h3'
 import { useRuntimeConfig } from '#imports'
+import { resolveStudioRequestOrigin } from '../../config/studio-runtime'
 import {
   isStudioAllowedUser,
   parseStudioAllowedUserIds,
@@ -39,7 +40,11 @@ export async function requireStudioUser(event: H3Event): Promise<StudioUser> {
 
 export function assertStudioSameOrigin(event: H3Event): void {
   const config = useRuntimeConfig(event)
-  const expectedOrigin = String(config.public.appOrigin || '')
+  const expectedOrigin = resolveStudioRequestOrigin({
+    configuredOrigin: String(config.public.appOrigin || ''),
+    devAuthEnabled: String(config.studioDevAuth) === 'true',
+    requestOrigin: getRequestURL(event).origin,
+  })
   const requestOrigin = getHeader(event, 'origin')
 
   if (!expectedOrigin || requestOrigin !== expectedOrigin) {

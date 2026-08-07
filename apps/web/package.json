@@ -9,6 +9,7 @@
     "generate": "nuxt generate",
     "prepare": "nuxt prepare",
     "preview": "nuxt preview",
+    "smoke:production": "node scripts/smoke-server.mjs",
     "start": "node .output/server/index.mjs",
     "typecheck": "nuxt typecheck"
   },
@@ -21,6 +22,7 @@
     "clsx": "catalog:frontend",
     "h3": "catalog:platform",
     "nuxt-auth-utils": "catalog:platform",
+    "ofetch": "catalog:platform",
     "reka-ui": "catalog:frontend",
     "tailwind-merge": "catalog:frontend",
     "vue": "catalog:frontend",
@@ -28,10 +30,12 @@
     "zod": "catalog:platform"
   },
   "devDependencies": {
+    "@iconify-json/simple-icons": "catalog:build",
     "@nuxt/eslint": "catalog:build",
     "@types/ws": "catalog:dev",
     "@unocss/nuxt": "catalog:build",
     "nuxt": "catalog:build",
+    "oxc-parser": "catalog:build",
     "typescript": "catalog:dev",
     "unocss": "catalog:build",
     "vue-tsc": "catalog:build"

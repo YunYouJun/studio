@@ -16,11 +16,14 @@ export default defineEventHandler(async (event) => {
   const { repository } = getStudioRepository(event)
   if (!await repository.getCampaign(user.uid, campaignId))
     throw createError({ statusCode: 404, statusMessage: 'Campaign was not found' })
+  if (input.campaignId !== campaignId)
+    throw createError({ statusCode: 400, statusMessage: 'Receipt belongs to another campaign' })
+  const { campaignId: _receiptCampaignId, ...receiptInput } = input
 
   const receipt = await repository.createReceipt(user.uid, createStudioReceipt({
     campaignId,
     kind: 'skill_run',
-    ...input,
+    ...receiptInput,
   }))
 
   return { receipt }

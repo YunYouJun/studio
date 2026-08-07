@@ -10,9 +10,11 @@ Create a Git-integrated Makers project from `YunYouJun/studio` with these settin
 | production branch | `main` |
 | root directory | `apps/web` |
 | framework | Nuxt |
-| Node.js | `22.17.1` |
+| Node.js | `24.11.0` |
 | install command | `pnpm install --frozen-lockfile --force` |
 | build command | `NODE_OPTIONS=--experimental-require-module pnpm run build` |
+
+Node.js `24.11.0` is pre-installed by EdgeOne Makers and satisfies Nuxt 4.5's declared runtime range. Keep `.nvmrc`, `package.json`, CI and `edgeone.json` on the same exact release line so local, review and deployment builds do not drift.
 
 This must be a Git project. Do not create a direct-upload project and do not run `edgeone makers deploy` for routine releases. A successful push to `main` is the production deployment trigger.
 
@@ -54,7 +56,8 @@ If DNS must be rolled back, restore the previous record before removing the Make
 ## Release checklist
 
 1. Run `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build`.
-2. Commit with Conventional Commits and push `main`.
-3. Confirm the Git deployment uses the expected commit SHA.
-4. Verify `/login`, `/icon.svg`, authenticated `/`, campaign creation, `/assets` and `/publications`.
-5. Record the deployment URL and publication-operating changes in the campaign receipt.
+2. Confirm the `edgeone-runtime` CI job builds and starts the production server on Node `24.11.0`, then passes the authentication/BFF smoke test.
+3. Commit with Conventional Commits and push `main`.
+4. Confirm the Git deployment uses the expected commit SHA.
+5. Verify `/login`, `/icon.svg`, authenticated `/`, campaign creation, `/assets` and `/publications`.
+6. Record the deployment URL and publication-operating changes in the campaign receipt.

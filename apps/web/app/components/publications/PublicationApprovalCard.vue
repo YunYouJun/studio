@@ -3,6 +3,7 @@ import type { Campaign, Publication } from '@yunyoujun/studio-core'
 import { ArrowUpRight, CheckCircle2, FilePenLine, ShieldCheck } from '@lucide/vue'
 import { PLATFORM_LABELS, PUBLICATION_STATUS_LABELS } from '@yunyoujun/studio-core'
 import { computed } from '#imports'
+import PlatformLabel from '../PlatformLabel.vue'
 import { Badge } from '../ui/badge'
 import { Button } from '../ui/button'
 import { Checkbox } from '../ui/checkbox'
@@ -39,7 +40,7 @@ const approvalExpiry = computed(() => {
   <article class="publication-approval-card" :data-status="props.publication.status">
     <header>
       <div>
-        <span class="platform-badge">{{ PLATFORM_LABELS[props.publication.platform] }}</span>
+        <span class="platform-badge"><PlatformLabel :platform="props.publication.platform" /></span>
         <Badge :variant="props.publication.status === 'published' ? 'success' : props.publication.status === 'approved' ? 'signal' : props.publication.status === 'failed' ? 'warning' : 'muted'">
           {{ PUBLICATION_STATUS_LABELS[props.publication.status] }}
         </Badge>

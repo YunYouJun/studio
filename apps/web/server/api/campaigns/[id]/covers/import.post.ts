@@ -38,8 +38,16 @@ export default defineEventHandler(async (event) => {
     ? input.receipt.projectRef
     : undefined
   const receipt = await repository.createReceipt(user.uid, createStudioReceipt({
+    artifacts: [
+      { kind: 'manifest', ref: input.receipt.manifestRef },
+      ...input.receipt.outputs.flatMap(output => [
+        { kind: 'media' as const, platform: output.platform, ref: output.asset.assetId },
+        { kind: 'audit' as const, platform: output.platform, ref: output.auditRef },
+      ]),
+    ],
     campaignId,
     coverGeneration: input.receipt,
+    invocationId: `generate-platform-covers:${campaignId}:r${input.receipt.sourceRevision}`,
     kind: 'skill_run',
     outputs: [
       {
@@ -53,9 +61,11 @@ export default defineEventHandler(async (event) => {
       })),
     ],
     requiresApproval: true,
+    retryable: false,
     skillId: 'generate-platform-covers',
     status: 'requires_action',
     summary: `${platformNames}封面已生成并绑定，等待人工核对`,
+    warnings: input.receipt.warnings.map(warning => warning.message),
   }))
 
   return { campaign, receipt }

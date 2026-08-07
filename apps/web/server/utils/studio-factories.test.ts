@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createCampaign, createStudioReceipt } from './studio-factories'
+import { createCampaign, createPublicationPack, createStudioReceipt } from './studio-factories'
 
 describe('studio factories', () => {
   it('creates a campaign with one publication per selected platform', () => {
@@ -7,7 +7,7 @@ describe('studio factories', () => {
       nextAction: 'Record the demo',
       projectUrl: 'https://github.com/YunYouJun/studio',
       summary: 'A creator operations workbench.',
-      targetPlatforms: ['bilibili', 'douyin'],
+      targetPlatforms: ['bilibili', 'douyin', 'xiaohongshu'],
       title: 'Studio launch',
     })
 
@@ -15,21 +15,51 @@ describe('studio factories', () => {
     expect(campaign.publications).toEqual([
       { platform: 'bilibili', status: 'planned' },
       { platform: 'douyin', status: 'planned' },
+      { platform: 'xiaohongshu', status: 'planned' },
     ])
     expect(campaign.revision).toBe(1)
   })
 
   it('marks generated skill output as approval-gated', () => {
     const receipt = createStudioReceipt({
+      artifacts: [{ kind: 'copy', ref: 'drive://packs/campaign-1/x.md' }],
       campaignId: 'campaign-1',
+      invocationId: 'invoke-1',
       kind: 'skill_run',
       requiresApproval: true,
+      retryable: false,
       skillId: 'publish-content',
       status: 'requires_action',
       summary: 'Draft package generated',
+      warnings: [],
     })
 
     expect(receipt.requiresApproval).toBe(true)
+    expect(receipt).toMatchObject({ invocationId: 'invoke-1', retryable: false, warnings: [] })
     expect(receipt.id).toMatch(/^receipt-/)
+  })
+
+  it('hashes Xiaohongshu format, CTA and media order into the durable pack', () => {
+    const input = {
+      assetIds: ['cover-first', 'detail-second'],
+      body: 'A reviewable note body.',
+      coverText: 'First image copy',
+      ctaText: 'Which detail should I explain next?',
+      format: 'note' as const,
+      summary: 'Review the selected note variant',
+      tags: ['creator-tools'],
+      title: 'A searchable Xiaohongshu title',
+    }
+    const pack = createPublicationPack(input, 3, new Date('2026-08-07T00:00:00.000Z'))
+    const reordered = createPublicationPack({
+      ...input,
+      assetIds: [...input.assetIds].reverse(),
+    }, 3, new Date('2026-08-07T00:00:00.000Z'))
+
+    expect(pack).toMatchObject({
+      ctaText: input.ctaText,
+      format: 'note',
+    })
+    expect(pack.contentHash).not.toBe(reordered.contentHash)
   })
 })

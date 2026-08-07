@@ -21,16 +21,13 @@ pnpm install
 pnpm dev
 ```
 
-本地默认使用内存存储。需要跳过生产 SSO 做界面联调时，在 `apps/web/.env` 中设置：
+本地默认使用内存存储。需要跳过生产 SSO 做界面联调时，在 `apps/web/.env` 中显式启用仅限回环地址的开发会话：
 
 ```dotenv
-NUXT_PUBLIC_APP_ORIGIN=http://localhost:3000
-NUXT_PUBLIC_COVER_EDITOR_ORIGIN=https://dao.yunle.fun
 NUXT_STUDIO_DEV_AUTH=true
-NUXT_STUDIO_STORAGE_DRIVER=memory
 ```
 
-启动后访问 `/api/session/dev-login` 建立仅本机可用的开发会话。该入口在生产构建中固定返回 404，生产环境也会拒绝使用内存存储。
+启动后进入登录页会自动建立开发会话。该入口在生产构建和非 localhost 请求中固定返回 404，生产环境也会拒绝使用内存存储。开发模式会跟随 Nuxt 实际使用的 localhost 端口完成同源校验。需要在本地测试真实 SSO 时，保持 `NUXT_STUDIO_DEV_AUTH=false`，并让 `NUXT_PUBLIC_APP_ORIGIN` 与浏览器中的 Origin 完全一致。
 
 完整检查：
 

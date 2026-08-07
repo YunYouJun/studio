@@ -1,5 +1,29 @@
 import type { Campaign, PlatformId, Publication } from './types'
 
+export type RequiredPlatformPackField = 'assetIds' | 'coverText' | 'ctaText' | 'format' | 'tags'
+
+export function getMissingPublicationPackFields(
+  platform: PlatformId,
+  pack: {
+    assetIds: readonly string[]
+    coverText?: string
+    ctaText?: string
+    format?: string
+    tags: readonly string[]
+  },
+): RequiredPlatformPackField[] {
+  if (platform !== 'xiaohongshu')
+    return []
+
+  return [
+    !pack.format && 'format',
+    !pack.coverText && 'coverText',
+    !pack.ctaText && 'ctaText',
+    pack.tags.length === 0 && 'tags',
+    pack.assetIds.length === 0 && 'assetIds',
+  ].filter((field): field is RequiredPlatformPackField => Boolean(field))
+}
+
 export interface PublicationApprovalCheck {
   approved: boolean
   reason?: 'approval_expired' | 'approval_mismatch' | 'approval_missing' | 'asset_changed' | 'campaign_changed' | 'pack_changed' | 'pack_missing' | 'status_invalid'

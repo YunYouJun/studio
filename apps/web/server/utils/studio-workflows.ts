@@ -7,7 +7,7 @@ import type {
 } from '@yunyoujun/studio-core'
 import type { PublicationPackInput } from './studio-factories'
 import { randomUUID } from 'node:crypto'
-import { invalidatePublicationApprovals } from '@yunyoujun/studio-core'
+import { getMissingPublicationPackFields, invalidatePublicationApprovals, isPublicationApprovedForPublish } from '@yunyoujun/studio-core'
 import { createError } from 'h3'
 import { createPublicationApproval, createPublicationPack } from './studio-factories'
 
@@ -41,6 +41,17 @@ function getAssetHashes(campaign: Campaign, assetIds: string[]): Record<string, 
   }))
 }
 
+function assertPlatformPackRequirements(platform: PlatformId, input: PublicationPackInput): void {
+  const missingFields = getMissingPublicationPackFields(platform, input)
+
+  if (missingFields.length > 0) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: `Xiaohongshu publication pack is missing: ${missingFields.join(', ')}`,
+    })
+  }
+}
+
 export function attachCampaignAsset(
   campaign: Campaign,
   expectedRevision: number,
@@ -67,6 +78,7 @@ export function prepareCampaignPublication(
 ): Pick<Campaign, 'nextAction' | 'publications'> {
   assertRevision(campaign, expectedRevision)
   const index = findPublicationIndex(campaign, platform)
+  assertPlatformPackRequirements(platform, input)
   getAssetHashes(campaign, input.assetIds)
 
   const publications = [...campaign.publications]
@@ -128,7 +140,9 @@ export function importCampaignCovers(
         body: publication.pack.body,
         coverProjectRef: receipt.projectRef,
         ...(publication.pack.coverText ? { coverText: publication.pack.coverText } : {}),
+        ...(publication.pack.ctaText ? { ctaText: publication.pack.ctaText } : {}),
         ...(publication.pack.ctaUrl ? { ctaUrl: publication.pack.ctaUrl } : {}),
+        ...(publication.pack.format ? { format: publication.pack.format } : {}),
         summary: publication.pack.summary,
         tags: publication.pack.tags,
         title: publication.pack.title,
@@ -185,5 +199,41 @@ export function approveCampaignPublications(
   return {
     nextAction: '在批准有效期内执行发布；任何内容变更都必须重新批准',
     publications,
+  }
+}
+
+export function recordCampaignPublication(
+  campaign: Campaign,
+  expectedRevision: number,
+  platform: PlatformId,
+  input: { contentId?: string, publishedAt: string, url: string },
+  now = new Date(),
+): Pick<Campaign, 'nextAction' | 'publications' | 'stage'> {
+  assertRevision(campaign, expectedRevision)
+  const index = findPublicationIndex(campaign, platform)
+  const current = campaign.publications[index] as Publication
+
+  if (current.status !== 'published') {
+    const approval = isPublicationApprovedForPublish(campaign, platform, now)
+    if (!approval.approved) {
+      throw createError({
+        statusCode: 409,
+        statusMessage: `Publication approval is not valid: ${approval.reason}`,
+      })
+    }
+  }
+
+  const publications = [...campaign.publications]
+  publications[index] = {
+    ...current,
+    ...input,
+    status: 'published',
+  }
+  const allPublished = publications.every(publication => publication.status === 'published')
+
+  return {
+    nextAction: allPublished ? '安排 24 小时首轮反馈采集' : '继续完成剩余平台发布并登记链接',
+    publications,
+    stage: allPublished ? 'published' : campaign.stage,
   }
 }

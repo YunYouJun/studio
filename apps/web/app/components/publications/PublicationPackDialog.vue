@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import type { Campaign, PlatformId } from '@yunyoujun/studio-core'
+import type { Campaign, PlatformId, PublicationFormat } from '@yunyoujun/studio-core'
 import { FileText, Save } from '@lucide/vue'
-import { PLATFORM_LABELS } from '@yunyoujun/studio-core'
-import { $fetch, computed, shallowRef, watch } from '#imports'
+import { $fetch } from 'ofetch'
+import { computed, shallowRef, watch } from '#imports'
 import { useWorkbenchMutation } from '../../composables/useWorkbenchMutation'
+import { PLATFORM_PACK_HINTS } from '../../constants/platforms'
+import PlatformLabel from '../PlatformLabel.vue'
 import { Button } from '../ui/button'
 import { Checkbox } from '../ui/checkbox'
 import {
@@ -35,13 +37,16 @@ const body = shallowRef('')
 const summary = shallowRef('')
 const coverText = shallowRef('')
 const coverProjectRef = shallowRef('')
+const ctaText = shallowRef('')
 const ctaUrl = shallowRef('')
+const format = shallowRef<PublicationFormat | ''>('')
 const artifactRef = shallowRef('')
 const tags = shallowRef('')
 const assetIds = shallowRef<string[]>([])
 const { errorMessage, pending, run } = useWorkbenchMutation()
 
 const publication = computed(() => props.campaign.publications.find(candidate => candidate.platform === props.platform))
+const isXiaohongshu = computed(() => props.platform === 'xiaohongshu')
 
 watch([open, publication], ([isOpen, current]) => {
   if (!isOpen)
@@ -51,7 +56,9 @@ watch([open, publication], ([isOpen, current]) => {
   summary.value = current?.pack?.summary ?? ''
   coverText.value = current?.pack?.coverText ?? ''
   coverProjectRef.value = current?.pack?.coverProjectRef ?? ''
+  ctaText.value = current?.pack?.ctaText ?? ''
   ctaUrl.value = current?.pack?.ctaUrl ?? ''
+  format.value = current?.pack?.format ?? ''
   artifactRef.value = current?.pack?.artifactRef ?? ''
   tags.value = current?.pack?.tags.join(', ') ?? ''
   assetIds.value = current?.pack?.assetIds ?? []
@@ -64,6 +71,11 @@ function setAsset(assetId: string, enabled: boolean): void {
     assetIds.value = assetIds.value.filter(candidate => candidate !== assetId)
 }
 
+function selectedAssetOrder(assetId: string): number | undefined {
+  const index = assetIds.value.indexOf(assetId)
+  return index === -1 ? undefined : index + 1
+}
+
 async function submit(): Promise<void> {
   const result = await run(() => $fetch(`/api/campaigns/${props.campaign.id}/publications/${props.platform}/pack`, {
     body: {
@@ -72,8 +84,10 @@ async function submit(): Promise<void> {
       body: body.value,
       ...(coverText.value ? { coverText: coverText.value } : {}),
       ...(coverProjectRef.value ? { coverProjectRef: coverProjectRef.value } : {}),
+      ...(ctaText.value ? { ctaText: ctaText.value } : {}),
       ...(ctaUrl.value ? { ctaUrl: ctaUrl.value } : {}),
       expectedRevision: props.campaign.revision,
+      ...(format.value ? { format: format.value } : {}),
       summary: summary.value,
       tags: tags.value.split(',').map(tag => tag.trim()).filter(Boolean),
       title: title.value,
@@ -93,8 +107,8 @@ async function submit(): Promise<void> {
     <DialogContent class="publication-pack-dialog">
       <DialogHeader>
         <span class="dialog-signal"><FileText :size="17" /></span>
-        <DialogTitle>准备 {{ PLATFORM_LABELS[props.platform] }} 发布包</DialogTitle>
-        <DialogDescription>保存后内容会生成 SHA-256；任何再次编辑都会撤销既有批准。</DialogDescription>
+        <DialogTitle>准备 <PlatformLabel :platform="props.platform" /> 发布包</DialogTitle>
+        <DialogDescription>{{ PLATFORM_PACK_HINTS[props.platform] }} 保存后内容会生成 SHA-256；任何再次编辑都会撤销既有批准。</DialogDescription>
       </DialogHeader>
 
       <form class="studio-form publication-pack-form" @submit.prevent="submit">
@@ -111,13 +125,25 @@ async function submit(): Promise<void> {
           <Textarea v-model="summary" required maxlength="600" rows="3" placeholder="说明这版表达、素材与仍需确认的事项" />
         </label>
         <div class="publication-pack-grid">
+          <label v-if="isXiaohongshu">
+            <span>笔记形式</span>
+            <select v-model="format" class="ui-select focus-ring" required>
+              <option disabled value="">请选择</option>
+              <option value="note">图文笔记</option>
+              <option value="video-note">视频笔记</option>
+            </select>
+          </label>
           <label>
-            <span>封面文案（可选）</span>
-            <Input v-model="coverText" maxlength="160" />
+            <span>封面文案{{ isXiaohongshu ? '' : '（可选）' }}</span>
+            <Input v-model="coverText" :required="isXiaohongshu" maxlength="160" />
           </label>
           <label>
             <span>封面项目引用（可选）</span>
             <Input v-model="coverProjectRef" maxlength="2048" placeholder="https://…/cover.json 或 drive://…" />
+          </label>
+          <label>
+            <span>互动 CTA{{ isXiaohongshu ? '' : '（可选）' }}</span>
+            <Input v-model="ctaText" :required="isXiaohongshu" maxlength="240" placeholder="例如：你最想先看到哪个功能？" />
           </label>
           <label>
             <span>CTA URL（可选）</span>
@@ -125,7 +151,7 @@ async function submit(): Promise<void> {
           </label>
           <label>
             <span>标签，逗号分隔</span>
-            <Input v-model="tags" placeholder="开源, CSS, Vue" />
+            <Input v-model="tags" :required="isXiaohongshu" placeholder="开源, CSS, Vue" />
           </label>
           <label>
             <span>外部产物引用（可选）</span>
@@ -135,7 +161,13 @@ async function submit(): Promise<void> {
 
         <fieldset class="pack-assets">
           <legend>绑定素材</legend>
-          <p v-if="!props.campaign.assets.length">
+          <p v-if="isXiaohongshu && props.campaign.assets.length">
+            按勾选顺序写入发布包；第 1 项作为小红书首图或视频封面候选。
+          </p>
+          <p v-if="isXiaohongshu && !props.campaign.assets.length">
+            小红书发布包至少需要一项已固定 SHA-256 的首图或视频素材。
+          </p>
+          <p v-else-if="!props.campaign.assets.length">
             当前项目没有素材；纯文本平台可以继续保存。
           </p>
           <label v-for="asset in props.campaign.assets" :key="asset.assetId">
@@ -143,7 +175,7 @@ async function submit(): Promise<void> {
               :model-value="assetIds.includes(asset.assetId)"
               @update:model-value="value => setAsset(asset.assetId, value === true)"
             />
-            <span>{{ asset.label }} · {{ asset.kind }}</span>
+            <span><template v-if="selectedAssetOrder(asset.assetId)">{{ selectedAssetOrder(asset.assetId) }}. </template>{{ asset.label }} · {{ asset.kind }}</span>
             <code>{{ asset.sha256?.slice(0, 12) }}…</code>
           </label>
         </fieldset>
@@ -155,7 +187,7 @@ async function submit(): Promise<void> {
           <Button type="button" variant="ghost" @click="open = false">
             取消
           </Button>
-          <Button type="submit" :disabled="pending">
+          <Button type="submit" :disabled="pending || (isXiaohongshu && assetIds.length === 0)">
             <Save :size="16" />{{ pending ? '正在固定内容' : '保存并请求审批' }}
           </Button>
         </DialogFooter>

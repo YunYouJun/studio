@@ -39,6 +39,15 @@ function stripOwner<T extends { ownerUid: string }>(document: T): Omit<T, 'owner
   return value
 }
 
+function normalizeStudioReceipt(receipt: StudioReceipt): StudioReceipt {
+  return {
+    ...receipt,
+    artifacts: receipt.artifacts ?? [],
+    retryable: receipt.retryable ?? false,
+    warnings: receipt.warnings ?? [],
+  }
+}
+
 function getStorageDriver(event: H3Event): StudioStorageDriver {
   const config = useRuntimeConfig(event)
   const driver = String(config.studioStorageDriver || '')
@@ -88,7 +97,7 @@ function createMemoryRepository(): StudioRepository {
     },
     async listReceipts(ownerUid, limit = 30) {
       const receipts = await storage.getItem<StudioReceipt[]>(receiptsKey(ownerUid)) ?? []
-      return receipts.slice(0, limit)
+      return receipts.slice(0, limit).map(normalizeStudioReceipt)
     },
     async updateCampaign(ownerUid, campaignId, expectedRevision, update) {
       const campaigns = await storage.getItem<Campaign[]>(campaignsKey(ownerUid)) ?? []
@@ -175,6 +184,7 @@ function createCloudbaseRepository(event: H3Event): StudioRepository {
         .limit(limit)
         .get()
       return result.data.map((document: unknown) => stripOwner(document as StoredReceipt))
+        .map(normalizeStudioReceipt)
     },
     async updateCampaign(ownerUid, campaignId, expectedRevision, update) {
       const database = await databasePromise

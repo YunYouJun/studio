@@ -3,7 +3,9 @@ import type {
   CampaignCoverReceipt,
   PlatformId,
   PublicationApproval,
+  PublicationFormat,
   PublicationPack,
+  ReceiptArtifact,
   ReceiptKind,
   ReceiptOutput,
   ReceiptStatus,
@@ -17,7 +19,9 @@ export interface PublicationPackInput {
   body: string
   coverProjectRef?: string
   coverText?: string
+  ctaText?: string
   ctaUrl?: string
+  format?: PublicationFormat
   summary: string
   tags: string[]
   title: string
@@ -31,16 +35,33 @@ interface CampaignInput {
   title: string
 }
 
-interface ReceiptInput {
+interface ReceiptInputBase {
   campaignId: string
   coverGeneration?: CampaignCoverReceipt
-  kind: ReceiptKind
   outputs?: ReceiptOutput[]
   requiresApproval?: boolean
+  retryGuidance?: string
   skillId?: string
   status?: ReceiptStatus
   summary: string
 }
+
+type ReceiptInput = ReceiptInputBase & (
+  | {
+    artifacts: ReceiptArtifact[]
+    invocationId: string
+    kind: 'skill_run'
+    retryable: boolean
+    warnings: string[]
+  }
+  | {
+    artifacts?: ReceiptArtifact[]
+    invocationId?: never
+    kind: Exclude<ReceiptKind, 'skill_run'>
+    retryable?: boolean
+    warnings?: string[]
+  }
+)
 
 function createReadableId(title: string): string {
   const prefix = title
@@ -68,16 +89,21 @@ export function createCampaign(input: CampaignInput): Campaign {
 
 export function createStudioReceipt(input: ReceiptInput): StudioReceipt {
   return {
+    artifacts: input.artifacts ?? [],
     campaignId: input.campaignId,
     ...(input.coverGeneration ? { coverGeneration: input.coverGeneration } : {}),
     createdAt: new Date().toISOString(),
     id: `receipt-${randomUUID()}`,
+    ...(input.invocationId ? { invocationId: input.invocationId } : {}),
     kind: input.kind,
     outputs: input.outputs ?? [],
     requiresApproval: input.requiresApproval ?? false,
+    retryable: input.retryable ?? false,
+    ...(input.retryGuidance ? { retryGuidance: input.retryGuidance } : {}),
     ...(input.skillId ? { skillId: input.skillId } : {}),
     status: input.status ?? 'succeeded',
     summary: input.summary,
+    warnings: input.warnings ?? [],
   }
 }
 
@@ -92,7 +118,9 @@ export function createPublicationPack(
     body: input.body,
     coverProjectRef: input.coverProjectRef ?? null,
     coverText: input.coverText ?? null,
+    ctaText: input.ctaText ?? null,
     ctaUrl: input.ctaUrl ?? null,
+    format: input.format ?? null,
     summary: input.summary,
     tags: input.tags,
     title: input.title,

@@ -1,11 +1,18 @@
 import { createRequire } from 'node:module'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
+import { resolveStudioRuntimeDefaults } from './config/studio-runtime'
 
 const studioRequire = createRequire(import.meta.url)
 const cloudbaseServerEntry = fileURLToPath(import.meta.resolve('@cloudbase/js-sdk'))
 const websocketServerEntry = fileURLToPath(import.meta.resolve('ws'))
 const websocketCommonJsEntry = studioRequire.resolve('ws')
+const studioRuntime = resolveStudioRuntimeDefaults({
+  appOrigin: process.env.NUXT_PUBLIC_APP_ORIGIN,
+  devAuth: process.env.NUXT_STUDIO_DEV_AUTH,
+  nodeEnvironment: process.env.NODE_ENV,
+  sessionPassword: process.env.NUXT_SESSION_PASSWORD,
+})
 
 export default defineNuxtConfig({
   modules: [
@@ -43,7 +50,7 @@ export default defineNuxtConfig({
 
   runtimeConfig: {
     studioCloudbaseEnvId: process.env.NUXT_STUDIO_CLOUDBASE_ENV_ID ?? process.env.NUXT_PUBLIC_CLOUDBASE_ENV_ID ?? '',
-    studioDevAuth: process.env.NUXT_STUDIO_DEV_AUTH ?? 'false',
+    studioDevAuth: String(studioRuntime.devAuthEnabled),
     studioFeishuBotWebhookUrl: process.env.NUXT_STUDIO_FEISHU_BOT_WEBHOOK_URL ?? '',
     studioStorageDriver: process.env.NUXT_STUDIO_STORAGE_DRIVER ?? (process.env.NODE_ENV === 'production' ? 'cloudbase' : 'memory'),
     studioAllowedUserIds: process.env.NUXT_STUDIO_ALLOWED_USER_IDS ?? '',
@@ -51,16 +58,16 @@ export default defineNuxtConfig({
     studioSsoIssuer: process.env.NUXT_STUDIO_SSO_ISSUER ?? 'https://www.yunle.fun',
     studioSsoJwksUrl: process.env.NUXT_STUDIO_SSO_JWKS_URL ?? 'https://api.yunle.fun/sso-ticket',
     session: {
-      password: process.env.NUXT_SESSION_PASSWORD ?? '',
+      password: studioRuntime.sessionPassword,
       maxAge: 60 * 60 * 24 * 14,
       cookie: {
         httpOnly: true,
         sameSite: 'lax',
-        secure: process.env.NODE_ENV === 'production',
+        secure: studioRuntime.production,
       },
     },
     public: {
-      appOrigin: process.env.NUXT_PUBLIC_APP_ORIGIN ?? 'https://studio.yunyoujun.cn',
+      appOrigin: studioRuntime.appOrigin,
       cloudbaseEnvId: process.env.NUXT_PUBLIC_CLOUDBASE_ENV_ID ?? '',
       coverEditorOrigin: process.env.NUXT_PUBLIC_COVER_EDITOR_ORIGIN ?? 'https://dao.yunle.fun',
       driveOrigin: process.env.NUXT_PUBLIC_DRIVE_ORIGIN ?? 'https://drive.yunle.fun',
@@ -68,6 +75,7 @@ export default defineNuxtConfig({
       ssoExchangeUrl: process.env.NUXT_PUBLIC_SSO_EXCHANGE_URL ?? 'https://api.yunle.fun/sso-ticket',
       ssoOrigin: process.env.NUXT_PUBLIC_SSO_ORIGIN ?? 'https://www.yunle.fun',
       ssoRedirectUri: process.env.NUXT_PUBLIC_SSO_REDIRECT_URI ?? 'https://studio.yunyoujun.cn/',
+      studioDevAuthEnabled: studioRuntime.devAuthEnabled,
     },
   },
 
@@ -83,7 +91,7 @@ export default defineNuxtConfig({
 
   nitro: {
     experimental: {
-      legacyExternals: process.env.NODE_ENV === 'production',
+      legacyExternals: studioRuntime.production,
     },
     externals: {
       external: [
@@ -93,6 +101,7 @@ export default defineNuxtConfig({
       inline: [
         'fnv1a-64',
         'object-identity',
+        'perfect-debounce',
       ],
       traceInclude: [cloudbaseServerEntry, websocketServerEntry, websocketCommonJsEntry],
     },

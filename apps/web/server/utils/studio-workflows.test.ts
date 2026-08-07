@@ -5,6 +5,7 @@ import {
   attachCampaignAsset,
   importCampaignCovers,
   prepareCampaignPublication,
+  recordCampaignPublication,
 } from './studio-workflows'
 
 function createCampaign(): Campaign {
@@ -31,6 +32,26 @@ function createCampaign(): Campaign {
 }
 
 describe('studio publication workflow', () => {
+  function createPreparedXiaohongshuCampaign(): Campaign {
+    const campaign = {
+      ...createCampaign(),
+      publications: [{ platform: 'xiaohongshu' as const, status: 'planned' as const }],
+      targetPlatforms: ['xiaohongshu' as const],
+    }
+    const prepared = prepareCampaignPublication(campaign, 3, 'xiaohongshu', {
+      assetIds: ['drive-ak-ui-video'],
+      body: '一套可审计的创作者发布工作流。',
+      coverText: '我把发布流程做成了工作台',
+      ctaText: '你最想先看到哪个工作流？',
+      format: 'video-note',
+      summary: '核对首帧、正文事实和互动问题',
+      tags: ['独立开发', '创作工具'],
+      title: '我为自己的内容发布做了一个工作台',
+    }, new Date('2026-08-05T00:30:00.000Z'))
+
+    return { ...campaign, publications: prepared.publications, revision: 4 }
+  }
+
   it('prepares an immutable pack from attached assets', () => {
     const update = prepareCampaignPublication(createCampaign(), 3, 'x', {
       artifactRef: 'drive://ak-ui/x-pack.json',
@@ -85,6 +106,74 @@ describe('studio publication workflow', () => {
       label: 'Cover',
       provider: 'drive',
     })).toThrow('Asset SHA-256 is required')
+  })
+
+  it('rejects an incomplete Xiaohongshu pack before it becomes ready', () => {
+    const campaign = {
+      ...createCampaign(),
+      publications: [{ platform: 'xiaohongshu' as const, status: 'planned' as const }],
+      targetPlatforms: ['xiaohongshu' as const],
+    }
+
+    expect(() => prepareCampaignPublication(campaign, 3, 'xiaohongshu', {
+      assetIds: [],
+      body: 'Incomplete note body',
+      summary: 'Incomplete pack',
+      tags: [],
+      title: 'Incomplete note',
+    })).toThrow('Xiaohongshu publication pack is missing: format, coverText, ctaText, tags, assetIds')
+  })
+
+  it('records an approved Xiaohongshu publication and advances the campaign', () => {
+    const prepared = createPreparedXiaohongshuCampaign()
+    const approved = approveCampaignPublications(prepared, 4, ['xiaohongshu'], 'yunyoujun', {
+      now: new Date('2026-08-05T01:00:00.000Z'),
+    })
+    const campaign = { ...prepared, publications: approved.publications, revision: 5 }
+
+    const update = recordCampaignPublication(campaign, 5, 'xiaohongshu', {
+      contentId: 'note-123',
+      publishedAt: '2026-08-05T01:10:00.000Z',
+      url: 'https://www.xiaohongshu.com/explore/note-123',
+    }, new Date('2026-08-05T01:10:00.000Z'))
+
+    expect(update).toMatchObject({
+      nextAction: '安排 24 小时首轮反馈采集',
+      publications: [{
+        contentId: 'note-123',
+        platform: 'xiaohongshu',
+        status: 'published',
+        url: 'https://www.xiaohongshu.com/explore/note-123',
+      }],
+      stage: 'published',
+    })
+  })
+
+  it('rejects publication recording without a current approval', () => {
+    const campaign = createPreparedXiaohongshuCampaign()
+
+    expect(() => recordCampaignPublication(campaign, 4, 'xiaohongshu', {
+      publishedAt: '2026-08-05T01:10:00.000Z',
+      url: 'https://www.xiaohongshu.com/explore/note-123',
+    }, new Date('2026-08-05T01:10:00.000Z'))).toThrow('Publication approval is not valid: approval_missing')
+  })
+
+  it('rejects publication recording after approval expires or the campaign changes', () => {
+    const prepared = createPreparedXiaohongshuCampaign()
+    const approved = approveCampaignPublications(prepared, 4, ['xiaohongshu'], 'yunyoujun', {
+      now: new Date('2026-08-05T01:00:00.000Z'),
+      ttlMs: 15 * 60 * 1000,
+    })
+    const campaign = { ...prepared, publications: approved.publications, revision: 5 }
+    const receipt = {
+      publishedAt: '2026-08-05T01:20:00.000Z',
+      url: 'https://www.xiaohongshu.com/explore/note-123',
+    }
+
+    expect(() => recordCampaignPublication(campaign, 5, 'xiaohongshu', receipt, new Date('2026-08-05T01:20:00.000Z')))
+      .toThrow('Publication approval is not valid: approval_expired')
+    expect(() => recordCampaignPublication({ ...campaign, revision: 6 }, 6, 'xiaohongshu', receipt, new Date('2026-08-05T01:10:00.000Z')))
+      .toThrow('Publication approval is not valid: campaign_changed')
   })
 
   it('invalidates older approvals when a new approval changes the campaign revision', () => {

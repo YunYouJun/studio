@@ -61,7 +61,7 @@ Until then, another repository would add discovery, dependency and release overh
 
 ## First implementation: `$publish-content`
 
-The repository-local skill lives in `skills/publish-content`. It accepts a campaign JSON file, generates reviewable Bilibili, Douyin and X variants, and writes a deterministic receipt with:
+The repository-local skill lives in `skills/publish-content`. It accepts a campaign JSON file, generates reviewable Bilibili, Douyin, Xiaohongshu and X variants, and writes a deterministic receipt with:
 
 - the campaign and invocation IDs;
 - artifact paths or Drive references;
@@ -87,4 +87,4 @@ POST /api/campaigns/:campaignId/covers/import
 
 The import is atomic: Studio verifies the Campaign revision, attaches integrity-pinned cover assets, records `projectRef` on the matching publication packs, invalidates older approvals and writes one Skill receipt. The browser link to Everything Generator includes `projectRef`; HTTP(S) references can load automatically, while private or custom references remain available through manual `cover.json` import.
 
-The initial platform intersection is Bilibili and Douyin. X remains `requires_action` until Everything Generator has an explicit X cover preset; adapters must not substitute another platform ratio.
+The deterministic cover-generator intersection is Bilibili and Douyin. X and Xiaohongshu remain `requires_action` for generated covers until Everything Generator has explicit presets; adapters must not substitute another platform ratio. Their publication packs can still bind an integrity-pinned cover or first-image asset and proceed through Studio's manual approval and publication receipt flow.

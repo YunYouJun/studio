@@ -1,5 +1,5 @@
 {
   "buildCommand": "NODE_OPTIONS=--experimental-require-module pnpm run build",
   "installCommand": "pnpm install --frozen-lockfile --force",
-  "nodeVersion": "22.17.1"
+  "nodeVersion": "24.11.0"
 }

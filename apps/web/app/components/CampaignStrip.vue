@@ -4,8 +4,8 @@ import {
   CAMPAIGN_STAGE_LABELS,
   CAMPAIGN_STAGES,
   getCampaignProgress,
-  PLATFORM_LABELS,
 } from '@yunyoujun/studio-core'
+import PlatformLabel from './PlatformLabel.vue'
 import StatusPill from './StatusPill.vue'
 
 interface Props {
@@ -52,7 +52,7 @@ function hasReachedStage(stageIndex: number): boolean {
       <div class="strip-foot">
         <div class="platform-list" aria-label="目标平台">
           <span v-for="platform in props.campaign.targetPlatforms" :key="platform">
-            {{ PLATFORM_LABELS[platform] }}
+            <PlatformLabel :platform="platform" />
           </span>
         </div>
         <span class="updated-at">

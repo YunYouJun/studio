@@ -1,4 +1,4 @@
-import type { CampaignStage, PlatformId, PublicationStatus } from './types'
+import type { CampaignStage, PublicationStatus } from './types'
 
 export const CAMPAIGN_STAGES: CampaignStage[] = [
   'draft',
@@ -16,9 +16,18 @@ export const CAMPAIGN_STAGE_LABELS: Record<CampaignStage, string> = {
   measuring: '复盘中',
 }
 
-export const PLATFORM_LABELS: Record<PlatformId, string> = {
+export const PLATFORM_IDS = ['bilibili', 'douyin', 'xiaohongshu', 'x'] as const
+
+export const PUBLICATION_FORMATS = ['note', 'video-note'] as const
+
+export const RECEIPT_ARTIFACT_KINDS = ['audit', 'copy', 'manifest', 'media'] as const
+
+export const RECEIPT_STATUSES = ['failed', 'requires_action', 'succeeded'] as const
+
+export const PLATFORM_LABELS: Record<(typeof PLATFORM_IDS)[number], string> = {
   bilibili: '哔哩哔哩',
   douyin: '抖音',
+  xiaohongshu: '小红书',
   x: 'X',
 }
 

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { AssetKind, Campaign } from '@yunyoujun/studio-core'
 import { Link2, Plus } from '@lucide/vue'
-import { $fetch, shallowRef, watch } from '#imports'
+import { $fetch } from 'ofetch'
+import { shallowRef, watch } from '#imports'
 import { useWorkbenchMutation } from '../../composables/useWorkbenchMutation'
 import { Button } from '../ui/button'
 import { Input } from '../ui/input'

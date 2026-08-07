@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import type { PlatformId } from '@yunyoujun/studio-core'
 import { Plus, RadioTower } from '@lucide/vue'
-import { PLATFORM_LABELS } from '@yunyoujun/studio-core'
-import { $fetch, shallowRef } from '#imports'
+import { PLATFORM_IDS } from '@yunyoujun/studio-core'
+import { $fetch } from 'ofetch'
+import { shallowRef } from '#imports'
 import { getApiErrorMessage } from '../utils/api-errors'
+import PlatformLabel from './PlatformLabel.vue'
 import { Button } from './ui/button'
 import { Checkbox } from './ui/checkbox'
 import {
@@ -36,7 +38,7 @@ const nextAction = shallowRef('确定内容角度并生成 45 秒分镜')
 const targetPlatforms = shallowRef<PlatformId[]>(['bilibili', 'douyin'])
 const pending = shallowRef(false)
 const errorMessage = shallowRef('')
-const platformOptions: PlatformId[] = ['bilibili', 'douyin', 'x']
+const platformOptions = PLATFORM_IDS
 
 function setPlatform(platform: PlatformId, enabled: boolean): void {
   if (enabled && !targetPlatforms.value.includes(platform))
@@ -112,7 +114,7 @@ async function submit(): Promise<void> {
               :model-value="targetPlatforms.includes(platform)"
               @update:model-value="value => setPlatform(platform, value === true)"
             />
-            <span>{{ PLATFORM_LABELS[platform] }}</span>
+            <PlatformLabel :platform="platform" />
           </label>
         </fieldset>
 

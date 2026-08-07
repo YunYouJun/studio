@@ -1,6 +1,6 @@
 ---
 name: publish-content
-description: Prepare reviewable multi-platform creator publish packs and Studio-compatible execution receipts. Use when adapting one verified project story for Bilibili, Douyin, or X; generating titles, copy, tags, cover text, calls to action, and checks; or recording a completed publish-content run. Do not use to post automatically, store account credentials, upload media bytes, or invent project claims.
+description: Prepare reviewable multi-platform creator publish packs and Studio-compatible execution receipts. Use when adapting one verified project story for Bilibili, Douyin, Xiaohongshu, or X; generating titles, copy, tags, cover text, calls to action, and checks; or recording a completed publish-content run. Do not use to post automatically, store account credentials, upload media bytes, or invent project claims.
 ---
 
 # Publish Content
@@ -16,12 +16,14 @@ Turn one verified content project into platform-specific drafts while keeping a 
 5. Create a shared fact core and source ledger, then adapt its expression per platform:
    - Bilibili: explanatory title, context-rich description, chapter or demo cues when applicable.
    - Douyin: immediate hook, short spoken structure, concise caption, strong first-frame cover text.
+   - Xiaohongshu: natural search-oriented title, first-image hook, scannable note body, ordered image/video plan, topics, and an interaction CTA. Follow [`references/xiaohongshu-pack.md`](references/xiaohongshu-pack.md).
    - X: compact build note or thread outline with a direct source link.
 6. Produce for each platform: title candidates, body/caption, tags, cover text, CTA link, asset references, source ledger, and a pre-publish checklist.
 7. Stop at `requires_action` until the user has reviewed claims, title, body, cover, tags, link, visibility, and selected account. Do not treat draft generation as publication.
 8. When persisting output, write under `.studio/publish/<campaign-id>/<timestamp>/`; do not place campaign-specific drafts in public docs.
-9. Build the Studio receipt with `scripts/build-receipt.mjs`. The builder adds a SHA-256 of the verbatim author narrative when present, so later approval can identify the exact source draft. If Studio is reachable and the user asked to record the run, submit the generated payload to `POST /api/campaigns/<campaign-id>/receipts`; otherwise return the payload for later import.
-10. After the user publishes manually, record each final URL through Studio's publication workflow. Do not infer a URL or mark a platform published from a prepared draft.
+9. After the user selects the final variant, map it to Studio's `PublicationPack` request as defined in `references/contracts.md`. If Studio is reachable and the user asked to record prepared packs, PUT each target to `/api/campaigns/<campaign-id>/publications/<platform>/pack`; refresh the Campaign revision after every write. This marks the pack `ready`, never approved or published.
+10. Give every run a stable `invocationId`, list durable copy/media/audit references in `artifacts`, and include sanitized `warnings`, `retryable`, and retry guidance when applicable. Build the Studio receipt with `scripts/build-receipt.mjs`. The builder adds the Campaign ID and a SHA-256 of the verbatim author narrative when present, so later approval can identify the exact source draft. If Studio is reachable and the user asked to record the run, submit the generated payload to `POST /api/campaigns/<campaign-id>/receipts`; otherwise return the payload for later import.
+11. After the user publishes manually, record each final URL through Studio's publication workflow. Do not infer a URL or mark a platform published from a prepared draft.
 
 ## Author Narrative Boundary
 

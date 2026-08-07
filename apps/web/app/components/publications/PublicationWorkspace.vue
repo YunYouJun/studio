@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { Campaign, PlatformId } from '@yunyoujun/studio-core'
 import { ShieldCheck } from '@lucide/vue'
-import { $fetch, computed, shallowRef, useRoute, useRuntimeConfig, watch } from '#imports'
+import { $fetch } from 'ofetch'
+import { computed, shallowRef, useRoute, useRuntimeConfig, watch } from '#imports'
 import { useWorkbenchMutation } from '../../composables/useWorkbenchMutation'
 import { Button } from '../ui/button'
 import PublicationApprovalCard from './PublicationApprovalCard.vue'

@@ -34,7 +34,7 @@ Prove one complete content loop for a developer project update before adding int
 ## Phase 3 — first skills
 
 - [x] Prepare a storyboard from live GitHub project context
-- [x] Add a repository-local recipe for Bilibili, Douyin and X publication packs
+- [x] Add a repository-local recipe for Bilibili, Douyin, Xiaohongshu and X publication packs
 - [x] Persist structured invocation receipts
 - [x] Require human approval before writing publication state
 - [x] Persist exact publication packs with content hashes and revision-bound approval
@@ -65,4 +65,4 @@ The automated portion stops at the approval boundary. Missing media and publicat
 
 ## Dogfooding rule
 
-Do not expand the platform from assumptions. Run the first real campaign end to end, record friction as a `platform_feedback` receipt, and only promote a repeated problem after two campaigns. The dashboard, data model and `$publish-content` skill should evolve from those receipts.
+Do not expand the platform from assumptions. Run an experimental platform through two real campaigns, record friction as a `platform_feedback` receipt, and only promote it into the default selection after its format and metric needs repeat. An explicit owner request may start the experiment only when its adapter contract, approval boundary and tests land together. The dashboard, data model and `$publish-content` skill should evolve from those receipts.

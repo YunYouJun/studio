@@ -3,6 +3,7 @@ import type {
   Campaign,
   CampaignStage,
   PlatformId,
+  Publication,
   StudioReceipt,
 } from '@yunyoujun/studio-core'
 import {
@@ -18,11 +19,13 @@ import {
   CAMPAIGN_STAGE_LABELS,
   CAMPAIGN_STAGES,
   getCampaignProgress,
-  PLATFORM_LABELS,
+  isPublicationApprovedForPublish,
   PUBLICATION_STATUS_LABELS,
 } from '@yunyoujun/studio-core'
-import { $fetch, computed, shallowRef, watch } from '#imports'
+import { $fetch } from 'ofetch'
+import { computed, shallowRef, watch } from '#imports'
 import { getApiErrorMessage } from '../utils/api-errors'
+import PlatformLabel from './PlatformLabel.vue'
 import { Badge } from './ui/badge'
 import { Button } from './ui/button'
 import {
@@ -97,10 +100,17 @@ async function saveProgress(): Promise<void> {
 
 function openPublication(platform: PlatformId): void {
   const publication = props.campaign.publications.find(item => item.platform === platform)
+  if (!publication || !canRecordPublication(publication))
+    return
   selectedPlatform.value = platform
   publicationUrl.value = publication?.url ?? ''
   publicationContentId.value = publication?.contentId ?? ''
   publicationDialogOpen.value = true
+}
+
+function canRecordPublication(publication: Publication): boolean {
+  return publication.status === 'published'
+    || isPublicationApprovedForPublish(props.campaign, publication.platform).approved
 }
 
 async function savePublication(): Promise<void> {
@@ -110,6 +120,7 @@ async function savePublication(): Promise<void> {
     await $fetch(`/api/campaigns/${props.campaign.id}/publications/${selectedPlatform.value}`, {
       body: {
         ...(publicationContentId.value ? { contentId: publicationContentId.value } : {}),
+        expectedRevision: props.campaign.revision,
         publishedAt: new Date().toISOString(),
         url: publicationUrl.value,
       },
@@ -223,7 +234,7 @@ async function saveFeedback(): Promise<void> {
         <div class="publication-grid">
           <article v-for="publication in props.campaign.publications" :key="publication.platform">
             <div>
-              <span>{{ PLATFORM_LABELS[publication.platform] }}</span>
+              <PlatformLabel :platform="publication.platform" />
               <Badge :variant="publication.status === 'published' ? 'success' : publication.status === 'ready' ? 'signal' : publication.status === 'failed' ? 'warning' : 'muted'">
                 {{ PUBLICATION_STATUS_LABELS[publication.status] }}
               </Badge>
@@ -232,10 +243,13 @@ async function saveFeedback(): Promise<void> {
               <Link2 :size="15" />
               {{ publication.url }}
             </a>
-            <p v-else>
-              发布完成后，在这里登记平台 URL 与内容 ID。
+            <p v-else-if="canRecordPublication(publication)">
+              人工发布完成后，在这里登记平台 URL 与内容 ID。
             </p>
-            <Button size="sm" :variant="publication.url ? 'outline' : 'default'" @click="openPublication(publication.platform)">
+            <p v-else>
+              需要有效的人工批准后才能登记发布结果。
+            </p>
+            <Button :disabled="!canRecordPublication(publication)" size="sm" :variant="publication.url ? 'outline' : 'default'" @click="openPublication(publication.platform)">
               <CheckCircle2 :size="15" />
               {{ publication.url ? '更新回执' : '登记发布' }}
             </Button>
@@ -280,7 +294,7 @@ async function saveFeedback(): Promise<void> {
   <Dialog v-model:open="publicationDialogOpen">
     <DialogContent>
       <DialogHeader>
-        <DialogTitle>登记 {{ PLATFORM_LABELS[selectedPlatform] }} 发布结果</DialogTitle>
+        <DialogTitle>登记 <PlatformLabel :platform="selectedPlatform" /> 发布结果</DialogTitle>
         <DialogDescription>URL 是发布回执的主锚点；Studio 不保存平台账号凭据。</DialogDescription>
       </DialogHeader>
       <form class="studio-form" @submit.prevent="savePublication">

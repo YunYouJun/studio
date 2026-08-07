@@ -4,7 +4,7 @@
   "title": "Studio creator operations launch",
   "projectUrl": "https://github.com/YunYouJun/studio",
   "summary": "A private creator operations workbench.",
-  "targetPlatforms": ["bilibili", "douyin"],
+  "targetPlatforms": ["bilibili", "douyin", "xiaohongshu", "x"],
   "authorNarrative": {
     "source": "user_confirmed",
     "originalText": "I built Studio to make creator operations reviewable.",

@@ -20,6 +20,12 @@ const errorMessage = shallowRef('')
 const isStarting = shallowRef(false)
 
 onMounted(() => {
+  if (config.public.studioDevAuthEnabled) {
+    isStarting.value = true
+    window.location.replace('/api/session/dev-login')
+    return
+  }
+
   errorMessage.value = window.sessionStorage.getItem(STUDIO_LOGIN_ERROR_KEY) ?? ''
 })
 

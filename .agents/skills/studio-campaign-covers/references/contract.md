@@ -4,7 +4,7 @@
 
 - Run after every requested platform has a prepared `PublicationPack` and before human approval.
 - The currently supported Studio-to-generator platform mapping is `bilibili -> bilibili` and `douyin -> douyin`.
-- Stop with `requires_action` for `x` until Everything Generator has an explicit X preset. Never substitute another platform ratio.
+- Stop with `requires_action` for `x` or `xiaohongshu` until Everything Generator has an explicit preset. Never substitute another platform ratio. A Xiaohongshu pack may instead bind an already prepared, integrity-pinned first-image asset and continue through Studio's manual approval flow without invoking this Skill.
 - Use the exact Campaign revision as both `expectedRevision` and `receipt.sourceRevision`.
 
 ## Generator invocation

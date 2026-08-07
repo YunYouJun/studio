@@ -5,6 +5,7 @@ minimumReleaseAge: 1440
 minimumReleaseAgeExclude:
   - '@yunlefun/sso'
 shellEmulator: true
+strictPeerDependencies: true
 trustPolicy: no-downgrade
 trustPolicyExclude:
   - semver@6.3.1
@@ -13,20 +14,31 @@ packages:
   - apps/*
   - packages/*
 
+update:
+  ignoreDeps:
+    # Keep Node types on the active-LTS line used by CI.
+    - '@types/node'
+    # 2.x is still a release candidate.
+    - h3
+    # typescript-eslint currently supports TypeScript <6.1.
+    - typescript
+
 catalogs:
   build:
-    '@nuxt/eslint': ^1.15.2
-    '@unocss/eslint-plugin': ^66.6.7
-    '@unocss/nuxt': ^66.6.7
-    nuxt: ^4.4.2
-    unocss: ^66.6.7
-    vue-tsc: ^3.2.6
+    '@iconify-json/simple-icons': ^1.2.93
+    '@nuxt/eslint': ^1.17.0
+    '@unocss/eslint-plugin': ^66.7.5
+    '@unocss/nuxt': ^66.7.5
+    nuxt: ^4.5.2
+    oxc-parser: ^0.143.0
+    unocss: ^66.7.5
+    vue-tsc: ^3.3.9
   dev:
-    '@antfu/eslint-config': ^9.1.0
-    '@types/node': ^24.13.2
+    '@antfu/eslint-config': ^9.3.0
+    '@types/node': ^24.13.3
     '@types/ws': ^8.18.1
-    eslint: ^10.6.0
-    lint-staged: ^17.0.8
+    eslint: ^10.8.0
+    lint-staged: ^17.3.0
     simple-git-hooks: ^2.13.1
     typescript: ^5.9.3
   frontend:
@@ -35,16 +47,25 @@ catalogs:
     clsx: ^2.1.1
     reka-ui: ^2.10.1
     tailwind-merge: ^3.6.0
-    vue: ^3.5.39
+    vue: ^3.5.41
   platform:
-    '@cloudbase/js-sdk': ^3.6.2
-    '@yunlefun/sso': ^0.6.0
+    '@cloudbase/js-sdk': ^3.7.1
+    '@yunlefun/sso': ^0.6.2
     h3: ^1.15.11
-    nuxt-auth-utils: ^0.5.29
-    ws: ^8.21.0
+    nuxt-auth-utils: ^0.5.30
+    ofetch: ^1.5.1
+    ws: ^8.21.2
     zod: ^4.4.3
   testing:
-    vitest: ^4.1.9
+    vitest: ^4.1.10
+
+ignoredOptionalDependencies:
+  # Native macOS/Linux bindings are used; the WASI package currently references an unpublished dependency.
+  - '@rolldown/binding-wasm32-wasi'
+peerDependencyRules:
+  allowedVersions:
+    # 0.0.22 declares cac 7 support, but no-downgrade keeps the trusted 0.0.19 artifact.
+    '@bomb.sh/tab@0.0.19>cac': '7'
 
 allowBuilds:
   core-js-pure: true

@@ -30,3 +30,24 @@ The live Picker integration will use `@yunlefun/assets` after that package and t
 5. Preview, download and publication each request a new short-lived access capability from Drive.
 
 This preserves the current host-isolated SSO model and avoids a shared `.yunle.fun` cookie.
+
+## Public asset publication
+
+Studio treats the YunLeFun UID as observable operational metadata, not as a secret or authorization factor. The BFF
+derives it from the verified SSO session and the Drive asset owner; callers cannot choose another UID in a publish
+request.
+
+Drive keeps the private source as the canonical binary and creates a verified immutable copy at:
+
+```text
+published/users/{uid}/projects/{driveSpaceId}/assets/{assetId}/{sha256}.{extension}
+```
+
+The public and private stores share the same logical user/project/asset hierarchy, but never the same mutable object
+key. Publishing is server-side copy → target HEAD/SHA-256 verification → publication receipt. Studio stores the stable
+asset ID and returned public URL only. Private review links continue to use revocable Drive shares and short-lived
+signed URLs; they are not promoted into public URLs.
+
+The initial personal deployment may use the existing public CloudBase storage under `published/`, with anonymous read
+and browser write disabled. A dedicated public bucket and delivery domain become preferable once multi-user traffic,
+moderation, takedown, or cost isolation requires a separate boundary.

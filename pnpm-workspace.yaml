@@ -35,7 +35,7 @@ catalogs:
     vue-tsc: ^3.3.9
   dev:
     '@antfu/eslint-config': ^9.3.0
-    '@types/node': ^24.13.3
+    '@types/node': ^26.2.0
     '@types/ws': ^8.18.1
     eslint: ^10.8.0
     lint-staged: ^17.3.0

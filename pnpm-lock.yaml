@@ -54,8 +54,8 @@ catalogs:
       version: 5.9.3
   frontend:
     '@lucide/vue':
-      specifier: ^1.28.0
-      version: 1.28.0
+      specifier: ^1.30.0
+      version: 1.31.0
     class-variance-authority:
       specifier: ^0.7.1
       version: 0.7.1
@@ -134,7 +134,7 @@ importers:
         version: 3.7.1
       '@lucide/vue':
         specifier: catalog:frontend
-        version: 1.28.0(vue@3.5.41(typescript@5.9.3))
+        version: 1.31.0(vue@3.5.41(typescript@5.9.3))
       '@yunlefun/sso':
         specifier: catalog:platform
         version: 0.6.2
@@ -841,8 +841,8 @@ packages:
   '@kwsites/promise-deferred@1.1.1':
     resolution: {integrity: sha512-GaHYm+c0O9MjZRu0ongGBRbinu8gVAMd2UZjji6jVmqKtZluZnptXGWhz1E8j8D2HJ3f/yMxKAUC0b+57wncIw==}
 
-  '@lucide/vue@1.28.0':
-    resolution: {integrity: sha512-cO89UyNM/0i2Srdi04nFWeEOQkqzDZlM2ehtWyBhcMpRTJDKpMZPCGAVlmVBgBgr5HaeL5L6FsU8RHsOdwXtKw==}
+  '@lucide/vue@1.31.0':
+    resolution: {integrity: sha512-NtjEHhcAa7umPh40wrRmlESJqNGdnpc7LziBKFnW3fmlrW0g2xMCDpdWU7WeEHRSl3xOpxbqiFTLKxoK3CoVCg==}
     peerDependencies:
       vue: '>=3.0.1'
 
@@ -6271,7 +6271,7 @@ snapshots:
 
   '@kwsites/promise-deferred@1.1.1': {}
 
-  '@lucide/vue@1.28.0(vue@3.5.41(typescript@5.9.3))':
+  '@lucide/vue@1.31.0(vue@3.5.41(typescript@5.9.3))':
     dependencies:
       vue: 3.5.41(typescript@5.9.3)
 

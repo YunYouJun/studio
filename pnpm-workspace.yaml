@@ -42,7 +42,7 @@ catalogs:
     simple-git-hooks: ^2.13.1
     typescript: ^5.9.3
   frontend:
-    '@lucide/vue': ^1.28.0
+    '@lucide/vue': ^1.30.0
     class-variance-authority: ^0.7.1
     clsx: ^2.1.1
     reka-ui: ^2.10.1

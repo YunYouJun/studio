@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import type { WorkbenchSnapshot } from '@yunyoujun/studio-core'
+import type { Campaign, WorkbenchSnapshot } from '@yunyoujun/studio-core'
 import { Cloud, Plus, RefreshCw, Rows3 } from '@lucide/vue'
 import { CAMPAIGN_STAGE_LABELS } from '@yunyoujun/studio-core'
 import { $fetch } from 'ofetch'
-import { computed, shallowRef, useFetch, useSeoMeta, watch } from '#imports'
+import { computed, navigateTo, shallowRef, useFetch, useRoute, useSeoMeta, watch } from '#imports'
 import CampaignWorkspace from '../components/CampaignWorkspace.vue'
 import CreateCampaignDialog from '../components/CreateCampaignDialog.vue'
 import ReceiptFeed from '../components/ReceiptFeed.vue'
@@ -19,14 +19,26 @@ useSeoMeta({
 const { data, error, refresh, status } = await useFetch<WorkbenchSnapshot>('/api/workbench', {
   key: 'studio-workbench',
 })
-const selectedCampaignId = shallowRef(data.value?.campaigns[0]?.id ?? '')
-const createDialogOpen = shallowRef(false)
+const route = useRoute()
+const requestedCampaignId = typeof route.query.campaign === 'string' ? route.query.campaign : ''
+const initialSeriesId = computed(() => typeof route.query.series === 'string' ? route.query.series : '')
+const selectedCampaignId = shallowRef(data.value?.campaigns.some(campaign => campaign.id === requestedCampaignId)
+  ? requestedCampaignId
+  : data.value?.campaigns[0]?.id ?? '')
+const createDialogOpen = shallowRef(route.query.create === '1')
 const importing = shallowRef(false)
 
 const selectedCampaign = computed(() => {
   return data.value?.campaigns.find(campaign => campaign.id === selectedCampaignId.value)
     ?? data.value?.campaigns[0]
 })
+
+function getCampaignSeriesLabel(campaign: Campaign): string {
+  if (!campaign.series)
+    return ''
+  const series = data.value?.series.find(item => item.id === campaign.series?.seriesId)
+  return series ? `${series.title} #${String(campaign.series.episodeNumber).padStart(2, '0')}` : ''
+}
 
 watch(() => data.value?.campaigns, (campaigns) => {
   if (!campaigns?.length) {
@@ -46,6 +58,12 @@ async function importDemo(): Promise<void> {
   finally {
     importing.value = false
   }
+}
+
+async function handleCampaignCreated(): Promise<void> {
+  await refresh()
+  if (route.query.create || route.query.series)
+    await navigateTo('/')
 }
 </script>
 
@@ -122,7 +140,7 @@ async function importDemo(): Promise<void> {
           <span>{{ String(index + 1).padStart(2, '0') }}</span>
           <div>
             <strong>{{ campaign.title }}</strong>
-            <p>{{ CAMPAIGN_STAGE_LABELS[campaign.stage] }} · {{ campaign.nextAction }}</p>
+            <p>{{ getCampaignSeriesLabel(campaign) || CAMPAIGN_STAGE_LABELS[campaign.stage] }} · {{ campaign.nextAction }}</p>
           </div>
         </button>
       </aside>
@@ -153,6 +171,11 @@ async function importDemo(): Promise<void> {
       </div>
     </section>
 
-    <CreateCampaignDialog v-model:open="createDialogOpen" @created="refresh" />
+    <CreateCampaignDialog
+      v-model:open="createDialogOpen"
+      :initial-series-id="initialSeriesId"
+      :series-options="data?.series ?? []"
+      @created="handleCampaignCreated"
+    />
   </div>
 </template>

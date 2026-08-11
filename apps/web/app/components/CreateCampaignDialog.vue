@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import type { PlatformId } from '@yunyoujun/studio-core'
+import type { ContentSeries, PlatformId } from '@yunyoujun/studio-core'
 import { Plus, RadioTower } from '@lucide/vue'
 import { PLATFORM_IDS } from '@yunyoujun/studio-core'
 import { $fetch } from 'ofetch'
-import { shallowRef } from '#imports'
+import { shallowRef, watch } from '#imports'
 import { getApiErrorMessage } from '../utils/api-errors'
 import PlatformLabel from './PlatformLabel.vue'
 import { Button } from './ui/button'
@@ -20,7 +20,9 @@ import { Input } from './ui/input'
 import { Textarea } from './ui/textarea'
 
 interface Props {
+  initialSeriesId?: string
   open: boolean
+  seriesOptions: ContentSeries[]
 }
 
 interface Emits {
@@ -36,9 +38,23 @@ const summary = shallowRef('')
 const projectUrl = shallowRef('')
 const nextAction = shallowRef('确定内容角度并生成 45 秒分镜')
 const targetPlatforms = shallowRef<PlatformId[]>(['bilibili', 'douyin'])
+const seriesId = shallowRef(props.initialSeriesId ?? '')
 const pending = shallowRef(false)
 const errorMessage = shallowRef('')
 const platformOptions = PLATFORM_IDS
+
+watch(() => props.open, (open) => {
+  if (!open)
+    return
+  seriesId.value = props.initialSeriesId ?? ''
+  applySeriesDefaults(seriesId.value)
+})
+
+function applySeriesDefaults(value: string): void {
+  const series = props.seriesOptions.find(item => item.id === value)
+  if (series)
+    targetPlatforms.value = [...series.defaultPlatforms]
+}
 
 function setPlatform(platform: PlatformId, enabled: boolean): void {
   if (enabled && !targetPlatforms.value.includes(platform))
@@ -59,6 +75,7 @@ async function submit(): Promise<void> {
       body: {
         nextAction: nextAction.value,
         projectUrl: projectUrl.value,
+        ...(seriesId.value ? { seriesId: seriesId.value } : {}),
         summary: summary.value,
         targetPlatforms: targetPlatforms.value,
         title: title.value,
@@ -68,8 +85,8 @@ async function submit(): Promise<void> {
     title.value = ''
     summary.value = ''
     projectUrl.value = ''
-    emit('created')
     close()
+    emit('created')
   }
   catch (error) {
     errorMessage.value = getApiErrorMessage(error)
@@ -105,6 +122,15 @@ async function submit(): Promise<void> {
         <label>
           <span>当前唯一下一步</span>
           <Input v-model="nextAction" required maxlength="240" />
+        </label>
+        <label v-if="props.seriesOptions.length">
+          <span>所属专栏（可选）</span>
+          <select v-model="seriesId" class="ui-select focus-ring" @change="applySeriesDefaults(seriesId)">
+            <option value="">独立内容项目</option>
+            <option v-for="series in props.seriesOptions" :key="series.id" :value="series.id">
+              {{ series.title }} · {{ series.tagline }}
+            </option>
+          </select>
         </label>
 
         <fieldset class="platform-fieldset">

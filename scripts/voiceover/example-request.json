@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "campaignId": "ak-ui-launch",
+  "sourceRevision": 3,
+  "provider": "minimax",
+  "model": "speech-2.8-hd",
+  "language": "Chinese",
+  "speed": 1.04,
+  "voice": {
+    "id": "replace-with-a-minimax-voice-id",
+    "kind": "preset"
+  },
+  "lines": [
+    {
+      "id": "beat-1-hook",
+      "startMs": 200,
+      "text": "这是一个，被我咕了六年的项目。"
+    },
+    {
+      "id": "beat-1-restart",
+      "startMs": 3100,
+      "text": "最近，我试着用 AI，把它重新启动了。"
+    }
+  ]
+}

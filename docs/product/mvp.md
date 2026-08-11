@@ -26,10 +26,14 @@ Prove one complete content loop for a developer project update before adding int
 ## Phase 2 — media hand-off
 
 - [x] Align Studio asset references with `assetId + sha256`
+- [x] Process local narration, screen and camera Takes without overwriting originals and emit a Drive upload handoff
 - [ ] Browse and attach an existing Drive asset after the Drive Picker ships
 - [ ] Upload recording output through Drive to COS
 - [ ] Store only provider IDs and immutable metadata in Studio
 - [ ] Preview signed media URLs without exposing COS credentials
+- [x] Import immutable original/processed Recording Take references with media-use provenance
+- [x] Require technical readiness and explicit human selection before a Take becomes an edit input
+- [x] Preserve recording workflow state without triggering automatic publication
 
 ## Phase 3 — first skills
 
@@ -48,6 +52,18 @@ Prove one complete content loop for a developer project update before adding int
 - [ ] Generate a sanitized public postmortem candidate for `YunYouJun/docs`
 
 Automatic publishing is intentionally outside the MVP. It should be evaluated only after the approval and audit model is reliable.
+
+## 小云梦工坊 — 第一阶段
+
+- [x] 将长期栏目与单期 Campaign 分离建模
+- [x] 在 Studio 中创建「小云梦工坊」并设置 B站、抖音为默认平台
+- [x] 选择 ak-ui 作为第一期项目并完成标题与分镜设计
+- [ ] 将录制清单固定为可复现的浏览器演示路径
+- [ ] 生成中文配音、词级字幕和两种比例的视频投稿包
+- [ ] 复用 Everything Generator 生成并微调平台封面
+- [ ] 通过 Drive/COS 保存私有成片，并在 Studio 完成人工批准和发布登记
+
+详细范围与验收标准见 [`小云梦工坊`](./xiaoyun-dream-workshop.md)，第一期分镜见 [`小云梦工坊 #01 — ak-ui`](./xiaoyun-dream-workshop-01-ak-ui.md)。
 
 ## First dogfood run — SMAP (2026-08-03)
 

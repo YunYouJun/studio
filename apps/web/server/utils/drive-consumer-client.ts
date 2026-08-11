@@ -1,0 +1,94 @@
+import type {
+  StudioDriveUploadIntent,
+  StudioDriveUploadRequest,
+  StudioDriveVerifiedUpload,
+} from '../../shared/drive-upload'
+import { createError } from 'h3'
+
+interface DriveProblem {
+  code?: string
+  message?: string
+  requestId?: string
+  retryable?: boolean
+  status?: number
+}
+
+/** Narrow server-only Drive consumer used by Studio's reserve/complete BFF routes. */
+export interface StudioDriveConsumerClient {
+  completeUpload: (uploadId: string, idempotencyKey: string) => Promise<StudioDriveVerifiedUpload>
+  createUpload: (input: StudioDriveUploadRequest, idempotencyKey: string) => Promise<StudioDriveUploadIntent>
+}
+
+/** Creates the transport with an injectable fetch for deterministic contract tests. */
+export function createStudioDriveConsumerClient(input: {
+  apiBase: string
+  bearerToken: string
+  delegatedUserId: string
+  fetch?: typeof globalThis.fetch
+  spaceId: string
+}): StudioDriveConsumerClient {
+  const apiBase = input.apiBase.replace(/\/$/u, '')
+  const fetch = input.fetch ?? globalThis.fetch.bind(globalThis)
+  if (!/^https:\/\//u.test(apiBase) || !/^[a-z0-9][\w.-]{0,127}\.[\w-]{32,256}$/u.test(input.bearerToken))
+    throw createError({ statusCode: 503, statusMessage: 'Studio Drive consumer is not configured' })
+  if (!/^[a-z0-9][\w.-]{0,127}$/iu.test(input.delegatedUserId) || !/^[a-z0-9][\w.-]{0,127}$/iu.test(input.spaceId))
+    throw createError({ statusCode: 403, statusMessage: 'Studio Drive scope is invalid' })
+
+  async function request<Result>(path: string, init: RequestInit): Promise<Result> {
+    let response: Response
+    try {
+      response = await fetch(`${apiBase}${path}`, {
+        ...init,
+        headers: {
+          'authorization': `Bearer ${input.bearerToken}`,
+          'content-type': 'application/json',
+          'x-drive-delegated-user-id': input.delegatedUserId,
+          ...init.headers,
+        },
+        signal: AbortSignal.timeout(15_000),
+      })
+    }
+    catch {
+      throw createError({ statusCode: 503, statusMessage: 'Drive upload control plane is unavailable' })
+    }
+    if (!response.ok)
+      throw await mapDriveFailure(response)
+    return response.json() as Promise<Result>
+  }
+
+  return {
+    completeUpload(uploadId, idempotencyKey) {
+      return request(`/uploads/${encodeURIComponent(uploadId)}/complete`, {
+        headers: { 'idempotency-key': idempotencyKey },
+        method: 'POST',
+      })
+    },
+    createUpload(upload, idempotencyKey) {
+      return request('/uploads', {
+        body: JSON.stringify({ ...upload, spaceId: input.spaceId }),
+        headers: { 'idempotency-key': idempotencyKey },
+        method: 'POST',
+      })
+    },
+  }
+}
+
+async function mapDriveFailure(response: Response) {
+  const payload = await response.json().catch(() => undefined) as unknown
+  const envelope = isRecord(payload) && isRecord(payload.error) ? payload.error : payload
+  const problem = isRecord(envelope) ? envelope as DriveProblem : {}
+  const statusCode = Number.isSafeInteger(problem.status) ? Number(problem.status) : response.status
+  return createError({
+    data: {
+      code: typeof problem.code === 'string' ? problem.code : 'DRIVE_ERROR',
+      requestId: typeof problem.requestId === 'string' ? problem.requestId : response.headers.get('x-request-id') ?? 'request-unavailable',
+      retryable: problem.retryable === true,
+    },
+    statusCode,
+    statusMessage: typeof problem.message === 'string' ? problem.message : 'Drive upload request failed',
+  })
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}

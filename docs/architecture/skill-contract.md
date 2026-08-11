@@ -88,3 +88,32 @@ POST /api/campaigns/:campaignId/covers/import
 The import is atomic: Studio verifies the Campaign revision, attaches integrity-pinned cover assets, records `projectRef` on the matching publication packs, invalidates older approvals and writes one Skill receipt. The browser link to Everything Generator includes `projectRef`; HTTP(S) references can load automatically, while private or custom references remain available through manual `cover.json` import.
 
 The deterministic cover-generator intersection is Bilibili and Douyin. X and Xiaohongshu remain `requires_action` for generated covers until Everything Generator has explicit presets; adapters must not substitute another platform ratio. Their publication packs can still bind an integrity-pinned cover or first-image asset and proceed through Studio's manual approval and publication receipt flow.
+
+## AI voiceover integration
+
+`generate-voiceover` is a bounded provider adapter, not a media store. It accepts a versioned line script and selected provider voice, writes generated audio only into the ignored `.studio` workspace, and produces provider metadata. The resulting `narration.wav` and metadata are uploaded through Drive/COS before Studio accepts:
+
+```text
+POST /api/campaigns/:campaignId/voiceovers/import
+```
+
+The import requires an integrity-pinned Drive audio asset and records provider, model, voice ID, speed, timing granularity and a digest of provider request receipts. A cloned voice additionally requires a private `consentRef`; preset voices must not claim one. Studio never receives the API key or the raw clone sample, and the import remains approval-gated until a human has listened for identity, pronunciation, pacing and unsafe resemblance.
+
+## Human recording Take integration
+
+`process-recording-take` is the seam between local media operations and durable Campaign state. The bounded executor in `scripts/recordings` can inspect, lightly denoise, explicitly trim, normalize, transcribe or proxy a recording. It keeps the local original immutable, refuses to overwrite derivatives and emits a SHA-256-pinned Drive upload handoff. Composition remains a separate HyperFrames/Remotion step after human Take selection; it is not hidden inside the per-Take processor. Every source and derivative must be registered through Drive/COS before calling:
+
+```text
+POST /api/campaigns/:campaignId/recordings/import
+```
+
+The versioned `recording-take` receipt contains the original and optional processed `assetId + sha256`, media role (`narration`, `screen` or `camera`), duration, operations, technical measurements, transcript reference, processor receipt and warnings. Mutating operations require a distinct processed asset; operation claims require a `media-use` processor receipt. Studio rejects narration backed by video, screen/camera Takes backed by audio, immutable asset conflicts and receipts generated from stale Campaign revisions.
+
+Importing a Take does not select it and does not publish. A human first compares the candidates, then explicitly selects a technically `ready` Take through:
+
+```text
+PATCH /api/campaigns/:campaignId/recordings/:takeId
+{ "expectedRevision": 4, "selected": true }
+```
+
+One Take can be selected per role. Selection changes only the next non-destructive edit input, preserves every other Take, invalidates older publication approvals and records a Campaign audit receipt. Publication remains a separate, approval-gated workflow.

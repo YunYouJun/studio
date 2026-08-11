@@ -55,20 +55,14 @@ Campaign、封面 Skill 或回执结构。
 
 ## 当前实现状态
 
-Drive 的现代 Server Core 已有并测试 `createUpload -> direct COS -> completeUpload` 应用协议。当前生产 Nuxt
-组合仍通过旧兼容服务处理 `/api/v1/uploads`，并显式拒绝 Drive 自有生产上传。下一实施切片属于 Drive：
+Drive 生产小文件路由、个人 `spc_studio`、配额、COS/CI 与精确 STS 已就绪。Studio 现已实现同源鉴权 BFF：
+长期 consumer bearer 只存在 Nitro 私有 runtime config；浏览器调用 reserve / complete，并用官方 COS SDK 把
+字节直传 exact staging key。Drive 同时校验 active application、Space grant、credential scope/expiry、delegated
+user membership、HEAD/大小/MIME 与权威 SHA-256；SRT/VTT 也按内容字节识别。
 
-1. 上传所需的最小事务型 CloudBase Repository 已实现并覆盖授权、父目录、配额、状态迁移、补偿、隔离与幂等；
-2. 官方 COS 短期能力、HEAD/CRC/版本检查、内容字节 MIME 检测、精确版本私有接收、私有下载/删除和
-   128 MiB 以下同步 SHA-256 Provider 已完成；
-3. 生产上传路由已具备显式 `NUXT_DRIVE_DIRECT_UPLOAD_ENABLED` 切换，默认关闭；未部署异步哈希 worker 时
-   ≥128 MiB 上传会 fail closed，不会永久停在处理中；
-4. 在 `@yunlefun/drive-client` 提供直传编排器；
-5. 将 Studio 封面 Skill 接为第一个真实消费者并完成生产烟测。
-
-启用路由前仍需在 CloudBase 建立与真实个人 UID 一致的 tenant、`spc_studio` owner membership 和 quota，部署
-staging cleanup worker，审查私有 COS/STS CAM 子账号，并完成一次真实小文件直传烟测。大文件上传还要求 CI
-异步 hash worker；这些条件未满足时不得只打开环境变量。该切换不使用、绑定或修改 CloudBase 自带公开存储。
+当前尚未完成的是生产 consumer secret 激活、`https://studio.yunyoujun.cn` 精确 CORS、Drive/Studio 两次 Git
+部署及真实 WAV/SRT 烟测。未配置 secret 时 Studio BFF 必须以 `503` 失败关闭。异步 hash worker 仍未部署，
+因此 Studio 首期只接受小于 128 MiB 的文件。该链路不使用、绑定或修改 CloudBase 自带公开存储。
 
 Drive 的规范决策见
 [ADR-0011](https://github.com/YunLeFun/drive/blob/main/docs/decisions/0011-studio-direct-cos-upload.md)。

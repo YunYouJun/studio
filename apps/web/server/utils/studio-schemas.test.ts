@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
   campaignSchema,
+  contentSeriesSchema,
   createCampaignSchema,
   importCampaignCoversSchema,
+  importRecordingTakeSchema,
+  importVoiceoverGenerationSchema,
   platformSchema,
   publicationPackSchema,
   skillReceiptSchema,
@@ -49,6 +52,30 @@ describe('campaign cover receipt schema', () => {
       targetPlatforms: ['xiaohongshu'],
       title: 'Studio launch',
     }).success).toBe(true)
+  })
+
+  it('accepts the seeded content series and campaign association input', () => {
+    expect(contentSeriesSchema.parse({
+      createdAt: '2026-08-10T00:00:00+08:00',
+      defaultPlatforms: ['bilibili', 'douyin'],
+      id: 'xiaoyun-dream-workshop',
+      nextAction: 'Choose the first episode',
+      revision: 1,
+      status: 'active',
+      summary: 'A recurring series for playful developer tools.',
+      tagline: 'Turn strange ideas into playful websites',
+      title: '小云梦工坊',
+      updatedAt: '2026-08-10T00:00:00+08:00',
+    })).toMatchObject({ id: 'xiaoyun-dream-workshop' })
+
+    expect(createCampaignSchema.parse({
+      nextAction: 'Record the first episode',
+      projectUrl: 'https://github.com/YunYouJun/studio',
+      seriesId: 'xiaoyun-dream-workshop',
+      summary: 'Introduce Studio as a creator operations workbench.',
+      targetPlatforms: ['bilibili', 'douyin'],
+      title: 'Studio launch',
+    })).toMatchObject({ seriesId: 'xiaoyun-dream-workshop' })
   })
 
   it('accepts the versioned generator receipt', () => {
@@ -136,6 +163,142 @@ describe('campaign cover receipt schema', () => {
           ...validInput.receipt.outputs[0],
           asset: { ...validInput.receipt.outputs[0].asset, sha256: undefined },
         }],
+      },
+    }).success).toBe(false)
+  })
+})
+
+describe('recording take receipt schema', () => {
+  const receipt = {
+    schemaVersion: 1,
+    kind: 'recording-take',
+    campaignId: 'ak-ui-launch',
+    durationMs: 70744,
+    operations: ['denoise', 'normalize', 'transcribe'],
+    original: {
+      assetId: 'drive-ak-ui-narration-raw',
+      kind: 'audio',
+      label: 'AK UI narration raw',
+      provider: 'drive',
+      sha256: 'a'.repeat(64),
+    },
+    processed: {
+      assetId: 'drive-ak-ui-narration-clean',
+      kind: 'audio',
+      label: 'AK UI narration clean',
+      provider: 'drive',
+      sha256: 'b'.repeat(64),
+    },
+    processor: {
+      id: 'media-use',
+      receipt: `media-use:sha256:${'c'.repeat(64)}`,
+      version: '1.0.0',
+    },
+    quality: {
+      channels: 1,
+      integratedLufs: -16,
+      sampleRateHz: 48000,
+      truePeakDbtp: -1.5,
+    },
+    role: 'narration',
+    sourceRevision: 3,
+    status: 'ready',
+    takeId: 'narration-take-01',
+    transcriptRef: 'drive://ak-ui/narration-take-01.transcript.json',
+    warnings: [],
+  } as const
+
+  it('accepts original and derived Drive assets with processing provenance', () => {
+    expect(importRecordingTakeSchema.safeParse({ expectedRevision: 3, receipt }).success).toBe(true)
+  })
+
+  it('rejects mutating operations without a derived asset or processor receipt', () => {
+    expect(importRecordingTakeSchema.safeParse({
+      expectedRevision: 3,
+      receipt: { ...receipt, processed: undefined, processor: undefined },
+    }).success).toBe(false)
+  })
+
+  it('rejects a ready take without a technical processor receipt', () => {
+    expect(importRecordingTakeSchema.safeParse({
+      expectedRevision: 3,
+      receipt: {
+        ...receipt,
+        operations: [],
+        processed: undefined,
+        processor: undefined,
+      },
+    }).success).toBe(false)
+  })
+
+  it('rejects narration receipts that point at video sources', () => {
+    expect(importRecordingTakeSchema.safeParse({
+      expectedRevision: 3,
+      receipt: {
+        ...receipt,
+        original: { ...receipt.original, kind: 'video' },
+        processed: { ...receipt.processed, kind: 'video' },
+      },
+    }).success).toBe(false)
+  })
+})
+
+describe('voiceover generation receipt schema', () => {
+  const receipt = {
+    schemaVersion: 1,
+    kind: 'voiceover-generation',
+    audio: {
+      assetId: 'drive-ak-ui-voiceover',
+      kind: 'audio',
+      label: 'AK UI voiceover',
+      provider: 'drive',
+      sha256: 'd'.repeat(64),
+    },
+    campaignId: 'ak-ui-launch',
+    durationMs: 4200,
+    provider: {
+      id: 'minimax',
+      model: 'speech-2.8-hd',
+      receipt: `minimax:sha256:${'e'.repeat(64)}`,
+      speed: 1.04,
+      voiceId: 'presenter-female',
+      voiceKind: 'preset',
+    },
+    sourceRevision: 3,
+    timing: {
+      granularity: 'segment',
+      words: [{ endMs: 4200, startMs: 0, text: '这是第一段旁白' }],
+    },
+    warnings: [],
+  } as const
+
+  it('accepts an integrity-pinned preset voiceover', () => {
+    const input = { expectedRevision: 3, receipt }
+    expect(importVoiceoverGenerationSchema.parse(input)).toEqual(input)
+  })
+
+  it('requires a consent receipt for cloned voices', () => {
+    expect(importVoiceoverGenerationSchema.safeParse({
+      expectedRevision: 3,
+      receipt: {
+        ...receipt,
+        provider: { ...receipt.provider, voiceKind: 'cloned' },
+      },
+    }).success).toBe(false)
+  })
+
+  it('rejects overlapping timing entries', () => {
+    expect(importVoiceoverGenerationSchema.safeParse({
+      expectedRevision: 3,
+      receipt: {
+        ...receipt,
+        timing: {
+          granularity: 'word',
+          words: [
+            { endMs: 1200, startMs: 0, text: '第一段' },
+            { endMs: 1600, startMs: 1000, text: '重叠' },
+          ],
+        },
       },
     }).success).toBe(false)
   })

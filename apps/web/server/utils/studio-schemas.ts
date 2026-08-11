@@ -6,15 +6,30 @@ import {
   RECEIPT_STATUSES,
 } from '@yunyoujun/studio-core'
 import { z } from 'zod'
+import { STUDIO_DRIVE_SMALL_FILE_MAX_BYTES } from '../../shared/drive-upload'
 
 export const platformSchema = z.enum(PLATFORM_IDS)
 export const campaignStageSchema = z.enum(['draft', 'prepared', 'recorded', 'published', 'measuring'])
+export const contentSeriesStatusSchema = z.enum(['active', 'paused', 'archived'])
 export const publicationStatusSchema = z.enum(['planned', 'ready', 'approved', 'publishing', 'published', 'failed'])
 export const publicationFormatSchema = z.enum(PUBLICATION_FORMATS)
+export const recordingOperationSchema = z.enum(['compose', 'denoise', 'normalize', 'proxy', 'transcribe', 'trim'])
+export const recordingRoleSchema = z.enum(['camera', 'narration', 'screen'])
+export const recordingTakeStatusSchema = z.enum(['captured', 'processed', 'ready'])
+
+export const studioDriveUploadRequestSchema = z.object({
+  bytes: z.number().int().positive().max(STUDIO_DRIVE_SMALL_FILE_MAX_BYTES),
+  contentType: z.string().trim().min(1).max(255).refine(value => (
+    /^(?:audio|image|video)\/[\w!#$&^.+-]+$/iu.test(value)
+    || ['application/json', 'application/x-subrip', 'text/plain', 'text/vtt'].includes(value)
+  ), 'Unsupported Studio upload content type'),
+  name: z.string().trim().min(1).max(255).refine(value => !/[\p{Cc}/\\]/u.test(value), 'Upload filename is invalid'),
+  parentId: z.string().trim().min(1).max(160).nullable().default(null),
+})
 
 export const assetReferenceSchema = z.object({
   assetId: z.string().trim().min(1).max(160),
-  kind: z.enum(['cover', 'image', 'video']),
+  kind: z.enum(['audio', 'cover', 'image', 'video']),
   label: z.string().trim().min(1).max(120),
   provider: z.literal('drive'),
   sha256: z.string().regex(/^[a-f\d]{64}$/i).optional(),
@@ -69,6 +84,83 @@ export const publicationSchema = z.object({
   }
 })
 
+export const campaignSeriesRefSchema = z.object({
+  episodeNumber: z.number().int().positive(),
+  seriesId: z.string().trim().min(1).max(96),
+})
+
+export const recordingQualitySchema = z.object({
+  channels: z.number().int().positive().max(32).optional(),
+  frameRate: z.number().positive().max(1000).optional(),
+  height: z.number().int().positive().max(16384).optional(),
+  integratedLufs: z.number().min(-100).max(10).optional(),
+  sampleRateHz: z.number().int().positive().max(768000).optional(),
+  truePeakDbtp: z.number().min(-100).max(10).optional(),
+  width: z.number().int().positive().max(16384).optional(),
+})
+
+export const recordingTakeSchema = z.object({
+  durationMs: z.number().int().positive().max(24 * 60 * 60 * 1000),
+  id: z.string().trim().min(1).max(160),
+  importedAt: z.iso.datetime({ offset: true }),
+  operations: z.array(recordingOperationSchema).max(12),
+  originalAssetId: z.string().trim().min(1).max(160),
+  processedAssetId: z.string().trim().min(1).max(160).optional(),
+  processorReceipt: z.string().trim().min(1).max(600).optional(),
+  quality: recordingQualitySchema,
+  role: recordingRoleSchema,
+  status: recordingTakeStatusSchema,
+  transcriptRef: z.string().trim().min(1).max(2048).optional(),
+  warnings: z.array(z.string().trim().min(1).max(600)).max(20),
+})
+
+export const campaignRecordingWorkflowSchema = z.object({
+  selectedByRole: z.object({
+    camera: z.string().trim().min(1).max(160).optional(),
+    narration: z.string().trim().min(1).max(160).optional(),
+    screen: z.string().trim().min(1).max(160).optional(),
+  }),
+  takes: z.array(recordingTakeSchema).max(100),
+}).superRefine((value, context) => {
+  const takeIds = new Set<string>()
+  value.takes.forEach((take, index) => {
+    if (takeIds.has(take.id)) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Recording take IDs must be unique',
+        path: ['takes', index, 'id'],
+      })
+    }
+    takeIds.add(take.id)
+  })
+
+  for (const [role, takeId] of Object.entries(value.selectedByRole)) {
+    if (!takeId)
+      continue
+    const take = value.takes.find(candidate => candidate.id === takeId)
+    if (!take || take.role !== role || take.status !== 'ready') {
+      context.addIssue({
+        code: 'custom',
+        message: 'Selected recording take must exist, match its role and be ready',
+        path: ['selectedByRole', role],
+      })
+    }
+  }
+})
+
+export const contentSeriesSchema = z.object({
+  createdAt: z.iso.datetime({ offset: true }),
+  defaultPlatforms: z.array(platformSchema).min(1).max(PLATFORM_IDS.length),
+  id: z.string().trim().min(1).max(96),
+  nextAction: z.string().trim().min(1).max(240),
+  revision: z.number().int().positive(),
+  status: contentSeriesStatusSchema,
+  summary: z.string().trim().min(1).max(600),
+  tagline: z.string().trim().min(1).max(160),
+  title: z.string().trim().min(1).max(160),
+  updatedAt: z.iso.datetime({ offset: true }),
+})
+
 export const campaignSchema = z.object({
   assets: z.array(assetReferenceSchema).max(100),
   createdAt: z.iso.datetime({ offset: true }),
@@ -76,19 +168,51 @@ export const campaignSchema = z.object({
   nextAction: z.string().trim().min(1).max(240),
   projectUrl: z.url().max(2048),
   publications: z.array(publicationSchema).max(10),
+  recording: campaignRecordingWorkflowSchema.optional(),
   revision: z.number().int().positive(),
+  series: campaignSeriesRefSchema.optional(),
   stage: campaignStageSchema,
   summary: z.string().trim().min(1).max(600),
   targetPlatforms: z.array(platformSchema).min(1).max(PLATFORM_IDS.length),
   title: z.string().trim().min(1).max(160),
   updatedAt: z.iso.datetime({ offset: true }),
+}).superRefine((value, context) => {
+  if (!value.recording)
+    return
+  const assetIds = new Set(value.assets.map(asset => asset.assetId))
+  value.recording.takes.forEach((take, index) => {
+    if (!assetIds.has(take.originalAssetId)) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Recording original asset must be attached to the campaign',
+        path: ['recording', 'takes', index, 'originalAssetId'],
+      })
+    }
+    if (take.processedAssetId && !assetIds.has(take.processedAssetId)) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Recording processed asset must be attached to the campaign',
+        path: ['recording', 'takes', index, 'processedAssetId'],
+      })
+    }
+  })
 })
 
 export const createCampaignSchema = z.object({
   nextAction: z.string().trim().min(1).max(240),
   projectUrl: z.url().max(2048),
+  seriesId: z.string().trim().min(1).max(96).optional(),
   summary: z.string().trim().min(1).max(600),
   targetPlatforms: z.array(platformSchema).min(1).max(PLATFORM_IDS.length),
+  title: z.string().trim().min(1).max(160),
+})
+
+export const createContentSeriesSchema = z.object({
+  defaultPlatforms: z.array(platformSchema).min(1).max(PLATFORM_IDS.length),
+  nextAction: z.string().trim().min(1).max(240),
+  status: contentSeriesStatusSchema.optional(),
+  summary: z.string().trim().min(1).max(600),
+  tagline: z.string().trim().min(1).max(160),
   title: z.string().trim().min(1).max(160),
 })
 
@@ -202,7 +326,178 @@ export const campaignCoverReceiptSchema = z.object({
   })).max(20),
 })
 
+export const voiceoverGenerationReceiptSchema = z.object({
+  schemaVersion: z.literal(1),
+  kind: z.literal('voiceover-generation'),
+  audio: assetReferenceSchema.extend({
+    kind: z.literal('audio'),
+    sha256: z.string().regex(/^[a-f\d]{64}$/i),
+  }),
+  campaignId: z.string().trim().min(1).max(96),
+  consentRef: z.string().trim().min(1).max(2048).optional(),
+  durationMs: z.number().int().positive().max(24 * 60 * 60 * 1000),
+  provider: z.object({
+    id: z.enum(['elevenlabs', 'minimax']),
+    model: z.string().trim().min(1).max(120),
+    receipt: z.string().trim().min(1).max(600),
+    speed: z.number().min(0.5).max(2),
+    voiceId: z.string().trim().min(1).max(256),
+    voiceKind: z.enum(['cloned', 'preset']),
+  }),
+  sourceRevision: z.number().int().positive(),
+  timing: z.object({
+    granularity: z.enum(['segment', 'word']),
+    words: z.array(z.object({
+      endMs: z.number().int().nonnegative(),
+      startMs: z.number().int().nonnegative(),
+      text: z.string().trim().min(1).max(160),
+    })).max(20000),
+  }),
+  warnings: z.array(z.string().trim().min(1).max(600)).max(20),
+}).superRefine((value, context) => {
+  if (value.provider.voiceKind === 'cloned' && !value.consentRef) {
+    context.addIssue({
+      code: 'custom',
+      message: 'A consent receipt is required for a cloned voice',
+      path: ['consentRef'],
+    })
+  }
+  if (value.provider.voiceKind === 'preset' && value.consentRef) {
+    context.addIssue({
+      code: 'custom',
+      message: 'A preset voice must not claim a cloning consent receipt',
+      path: ['consentRef'],
+    })
+  }
+  let previousEndMs = 0
+  value.timing.words.forEach((word, index) => {
+    if (word.endMs <= word.startMs) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Timing end must be after timing start',
+        path: ['timing', 'words', index, 'endMs'],
+      })
+    }
+    if (word.startMs < previousEndMs) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Timing entries must be ordered and non-overlapping',
+        path: ['timing', 'words', index, 'startMs'],
+      })
+    }
+    if (word.endMs > value.durationMs) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Timing entry exceeds audio duration',
+        path: ['timing', 'words', index, 'endMs'],
+      })
+    }
+    previousEndMs = Math.max(previousEndMs, word.endMs)
+  })
+})
+
+const recordingAssetSchema = assetReferenceSchema.extend({
+  kind: z.enum(['audio', 'video']),
+  sha256: z.string().regex(/^[a-f\d]{64}$/i),
+})
+
+export const recordingTakeReceiptSchema = z.object({
+  schemaVersion: z.literal(1),
+  kind: z.literal('recording-take'),
+  campaignId: z.string().trim().min(1).max(96),
+  durationMs: z.number().int().positive().max(24 * 60 * 60 * 1000),
+  operations: z.array(recordingOperationSchema).max(12),
+  original: recordingAssetSchema,
+  processed: recordingAssetSchema.optional(),
+  processor: z.object({
+    id: z.literal('media-use'),
+    receipt: z.string().trim().min(1).max(600),
+    version: z.string().trim().min(1).max(120),
+  }).optional(),
+  quality: recordingQualitySchema,
+  role: recordingRoleSchema,
+  sourceRevision: z.number().int().positive(),
+  status: recordingTakeStatusSchema,
+  takeId: z.string().trim().min(1).max(160),
+  transcriptRef: z.string().trim().min(1).max(2048).optional(),
+  warnings: z.array(z.string().trim().min(1).max(600)).max(20),
+}).superRefine((value, context) => {
+  const expectedKind = value.role === 'narration' ? 'audio' : 'video'
+  if (value.original.kind !== expectedKind) {
+    context.addIssue({
+      code: 'custom',
+      message: `${value.role} takes require a ${expectedKind} source`,
+      path: ['original', 'kind'],
+    })
+  }
+  if (value.processed && value.processed.kind !== value.original.kind) {
+    context.addIssue({
+      code: 'custom',
+      message: 'Processed recording must keep the source media kind',
+      path: ['processed', 'kind'],
+    })
+  }
+  if (value.processed?.assetId === value.original.assetId) {
+    context.addIssue({
+      code: 'custom',
+      message: 'Processed recording must use a distinct immutable asset',
+      path: ['processed', 'assetId'],
+    })
+  }
+  if (value.operations.length > 0 && !value.processor) {
+    context.addIssue({
+      code: 'custom',
+      message: 'Processed operations require a processor receipt',
+      path: ['processor'],
+    })
+  }
+  if (new Set(value.operations).size !== value.operations.length) {
+    context.addIssue({
+      code: 'custom',
+      message: 'Recording operations must be unique',
+      path: ['operations'],
+    })
+  }
+  if (value.status !== 'captured' && !value.processor) {
+    context.addIssue({
+      code: 'custom',
+      message: 'Technically processed or ready takes require a processor receipt',
+      path: ['processor'],
+    })
+  }
+  const mutatingOperations = value.operations.filter(operation => operation !== 'transcribe')
+  if (mutatingOperations.length > 0 && !value.processed) {
+    context.addIssue({
+      code: 'custom',
+      message: 'Mutating recording operations require a processed asset',
+      path: ['processed'],
+    })
+  }
+  if (value.status === 'captured' && (value.operations.length > 0 || value.processed)) {
+    context.addIssue({
+      code: 'custom',
+      message: 'Captured takes cannot claim processing output',
+      path: ['status'],
+    })
+  }
+})
+
 export const importCampaignCoversSchema = z.object({
   expectedRevision: z.number().int().positive(),
   receipt: campaignCoverReceiptSchema,
+})
+
+export const importVoiceoverGenerationSchema = z.object({
+  expectedRevision: z.number().int().positive(),
+  receipt: voiceoverGenerationReceiptSchema,
+})
+
+export const importRecordingTakeSchema = z.object({
+  expectedRevision: z.number().int().positive(),
+  receipt: recordingTakeReceiptSchema,
+})
+
+export const selectRecordingTakeSchema = z.object({
+  expectedRevision: z.number().int().positive(),
+  selected: z.boolean(),
 })

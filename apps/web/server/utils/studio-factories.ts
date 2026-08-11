@@ -1,6 +1,8 @@
 import type {
   Campaign,
   CampaignCoverReceipt,
+  CampaignSeriesRef,
+  ContentSeries,
   PlatformId,
   PublicationApproval,
   PublicationFormat,
@@ -9,7 +11,9 @@ import type {
   ReceiptKind,
   ReceiptOutput,
   ReceiptStatus,
+  RecordingTakeReceipt,
   StudioReceipt,
+  VoiceoverGenerationReceipt,
 } from '@yunyoujun/studio-core'
 import { createHash, randomUUID } from 'node:crypto'
 
@@ -30,23 +34,38 @@ export interface PublicationPackInput {
 interface CampaignInput {
   nextAction: string
   projectUrl: string
+  series?: CampaignSeriesRef
   summary: string
   targetPlatforms: PlatformId[]
   title: string
 }
 
-interface ReceiptInputBase {
-  campaignId: string
+export interface ContentSeriesInput {
+  defaultPlatforms: PlatformId[]
+  nextAction: string
+  status?: ContentSeries['status']
+  summary: string
+  tagline: string
+  title: string
+}
+
+interface ReceiptInputDetails {
   coverGeneration?: CampaignCoverReceipt
   outputs?: ReceiptOutput[]
+  recordingTake?: RecordingTakeReceipt
   requiresApproval?: boolean
   retryGuidance?: string
   skillId?: string
   status?: ReceiptStatus
   summary: string
+  voiceoverGeneration?: VoiceoverGenerationReceipt
 }
 
-type ReceiptInput = ReceiptInputBase & (
+type ReceiptSubject
+  = | { campaignId: string, seriesId?: never }
+    | { campaignId?: never, seriesId: string }
+
+type ReceiptInput = ReceiptInputDetails & ReceiptSubject & (
   | {
     artifacts: ReceiptArtifact[]
     invocationId: string
@@ -63,14 +82,14 @@ type ReceiptInput = ReceiptInputBase & (
   }
 )
 
-function createReadableId(title: string): string {
+function createReadableId(title: string, fallback = 'campaign'): string {
   const prefix = title
     .normalize('NFKD')
     .toLowerCase()
     .replace(/[^a-z\d]+/g, '-')
     .replace(/^-|-$/g, '')
     .slice(0, 42)
-  return `${prefix || 'campaign'}-${randomUUID().slice(0, 8)}`
+  return `${prefix || fallback}-${randomUUID().slice(0, 8)}`
 }
 
 export function createCampaign(input: CampaignInput): Campaign {
@@ -87,22 +106,36 @@ export function createCampaign(input: CampaignInput): Campaign {
   }
 }
 
+export function createContentSeries(input: ContentSeriesInput): ContentSeries {
+  const now = new Date().toISOString()
+  return {
+    ...input,
+    createdAt: now,
+    id: createReadableId(input.title, 'series'),
+    revision: 1,
+    status: input.status ?? 'active',
+    updatedAt: now,
+  }
+}
+
 export function createStudioReceipt(input: ReceiptInput): StudioReceipt {
   return {
     artifacts: input.artifacts ?? [],
-    campaignId: input.campaignId,
+    ...(input.campaignId ? { campaignId: input.campaignId } : { seriesId: input.seriesId }),
     ...(input.coverGeneration ? { coverGeneration: input.coverGeneration } : {}),
     createdAt: new Date().toISOString(),
     id: `receipt-${randomUUID()}`,
     ...(input.invocationId ? { invocationId: input.invocationId } : {}),
     kind: input.kind,
     outputs: input.outputs ?? [],
+    ...(input.recordingTake ? { recordingTake: input.recordingTake } : {}),
     requiresApproval: input.requiresApproval ?? false,
     retryable: input.retryable ?? false,
     ...(input.retryGuidance ? { retryGuidance: input.retryGuidance } : {}),
     ...(input.skillId ? { skillId: input.skillId } : {}),
     status: input.status ?? 'succeeded',
     summary: input.summary,
+    ...(input.voiceoverGeneration ? { voiceoverGeneration: input.voiceoverGeneration } : {}),
     warnings: input.warnings ?? [],
   }
 }

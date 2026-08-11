@@ -1,5 +1,6 @@
 import type { Campaign, WorkbenchMetrics, WorkbenchSnapshot } from './types'
 import { demoCampaigns } from './campaigns'
+import { defaultContentSeries } from './series'
 import { skillRecipes } from './skills'
 
 export function calculateWorkbenchMetrics(campaigns: Campaign[]): WorkbenchMetrics {
@@ -17,6 +18,7 @@ export function createWorkbenchSnapshot(): WorkbenchSnapshot {
     campaigns: demoCampaigns,
     metrics: calculateWorkbenchMetrics(demoCampaigns),
     receipts: [],
+    series: defaultContentSeries,
     skills: skillRecipes,
     sync: {
       collection: 'studio_campaigns',

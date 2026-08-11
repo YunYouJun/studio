@@ -14,9 +14,12 @@
     "lint": "eslint . --cache --concurrency=auto",
     "lint:fix": "pnpm run lint --fix",
     "prepare": "simple-git-hooks && pnpm --filter @yunyoujun/studio-web run prepare",
+    "recording:process": "node scripts/recordings/process.mjs",
+    "recording:receipt": "node scripts/recordings/build-receipt.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "pnpm -r --if-present run typecheck"
+    "typecheck": "pnpm -r --if-present run typecheck",
+    "voiceover:generate": "node scripts/voiceover/generate.mjs"
   },
   "devDependencies": {
     "@antfu/eslint-config": "catalog:dev",

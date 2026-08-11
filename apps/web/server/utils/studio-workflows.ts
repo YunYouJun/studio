@@ -2,8 +2,12 @@ import type {
   AssetReference,
   Campaign,
   CampaignCoverReceipt,
+  CampaignRecordingWorkflow,
   PlatformId,
   Publication,
+  RecordingTake,
+  RecordingTakeReceipt,
+  VoiceoverGenerationReceipt,
 } from '@yunyoujun/studio-core'
 import type { PublicationPackInput } from './studio-factories'
 import { randomUUID } from 'node:crypto'
@@ -39,6 +43,21 @@ function getAssetHashes(campaign: Campaign, assetIds: string[]): Record<string, 
       throw createError({ statusCode: 400, statusMessage: `Asset ${assetId} has no immutable SHA-256` })
     return [assetId, asset.sha256.toLowerCase()]
   }))
+}
+
+function attachOrAssertRecordingAsset(assets: AssetReference[], asset: RecordingTakeReceipt['original']): void {
+  const normalized = { ...asset, sha256: asset.sha256.toLowerCase() }
+  const existing = assets.find(candidate => candidate.assetId === normalized.assetId)
+  if (!existing) {
+    assets.push(normalized)
+    return
+  }
+  if (existing.kind !== normalized.kind || existing.provider !== normalized.provider || existing.sha256?.toLowerCase() !== normalized.sha256) {
+    throw createError({
+      statusCode: 409,
+      statusMessage: `Recording asset ${normalized.assetId} conflicts with its existing immutable reference`,
+    })
+  }
 }
 
 function assertPlatformPackRequirements(platform: PlatformId, input: PublicationPackInput): void {
@@ -155,6 +174,132 @@ export function importCampaignCovers(
     assets,
     nextAction: '核对各平台封面与审计报告，并完成一次明确的人工批准',
     publications,
+  }
+}
+
+export function importCampaignVoiceover(
+  campaign: Campaign,
+  expectedRevision: number,
+  receipt: VoiceoverGenerationReceipt,
+): Pick<Campaign, 'assets' | 'nextAction' | 'publications'> {
+  assertRevision(campaign, expectedRevision)
+  if (receipt.campaignId !== campaign.id)
+    throw createError({ statusCode: 400, statusMessage: 'Voiceover receipt belongs to another campaign' })
+  if (receipt.sourceRevision !== campaign.revision)
+    throw createError({ statusCode: 409, statusMessage: 'Voiceover receipt was generated from another campaign revision' })
+  if (receipt.audio.kind !== 'audio' || !receipt.audio.sha256)
+    throw createError({ statusCode: 400, statusMessage: 'Generated voiceover must include an audio asset with SHA-256' })
+  if (campaign.assets.some(asset => asset.assetId === receipt.audio.assetId))
+    throw createError({ statusCode: 409, statusMessage: `Asset ${receipt.audio.assetId} is already attached to this campaign` })
+  if (receipt.provider.voiceKind === 'cloned' && !receipt.consentRef)
+    throw createError({ statusCode: 400, statusMessage: 'Cloned voiceover must include a consent receipt' })
+
+  return {
+    assets: [
+      ...campaign.assets,
+      { ...receipt.audio, sha256: receipt.audio.sha256.toLowerCase() },
+    ],
+    nextAction: '试听正式旁白、核对读音与字幕时间轴，再进入成片渲染',
+    publications: invalidatePublicationApprovals(campaign.publications),
+  }
+}
+
+export function importCampaignRecordingTake(
+  campaign: Campaign,
+  expectedRevision: number,
+  receipt: RecordingTakeReceipt,
+  now = new Date(),
+): Pick<Campaign, 'assets' | 'nextAction' | 'publications' | 'recording'> {
+  assertRevision(campaign, expectedRevision)
+  if (receipt.campaignId !== campaign.id)
+    throw createError({ statusCode: 400, statusMessage: 'Recording take receipt belongs to another campaign' })
+  if (receipt.sourceRevision !== campaign.revision)
+    throw createError({ statusCode: 409, statusMessage: 'Recording take was processed from another campaign revision' })
+
+  const assets = [...campaign.assets]
+  attachOrAssertRecordingAsset(assets, receipt.original)
+  if (receipt.processed)
+    attachOrAssertRecordingAsset(assets, receipt.processed)
+
+  const recording: CampaignRecordingWorkflow = campaign.recording
+    ? { selectedByRole: { ...campaign.recording.selectedByRole }, takes: [...campaign.recording.takes] }
+    : { selectedByRole: {}, takes: [] }
+  const existingIndex = recording.takes.findIndex(take => take.id === receipt.takeId)
+  const existing = existingIndex === -1 ? undefined : recording.takes[existingIndex]
+  if (existing && (existing.role !== receipt.role || existing.originalAssetId !== receipt.original.assetId)) {
+    throw createError({ statusCode: 409, statusMessage: 'Recording take identity cannot be changed' })
+  }
+
+  const statusRank = { captured: 0, processed: 1, ready: 2 } as const
+  if (existing && statusRank[receipt.status] < statusRank[existing.status]) {
+    throw createError({ statusCode: 409, statusMessage: 'Recording take cannot move back to an earlier processing state' })
+  }
+
+  const take: RecordingTake = {
+    durationMs: receipt.durationMs,
+    id: receipt.takeId,
+    importedAt: now.toISOString(),
+    operations: receipt.operations,
+    originalAssetId: receipt.original.assetId,
+    ...(receipt.processed ? { processedAssetId: receipt.processed.assetId } : {}),
+    ...(receipt.processor ? { processorReceipt: receipt.processor.receipt } : {}),
+    quality: receipt.quality,
+    role: receipt.role,
+    status: receipt.status,
+    ...(receipt.transcriptRef ? { transcriptRef: receipt.transcriptRef } : {}),
+    warnings: receipt.warnings,
+  }
+
+  if (existingIndex === -1)
+    recording.takes.push(take)
+  else
+    recording.takes.splice(existingIndex, 1, take)
+
+  return {
+    assets,
+    nextAction: receipt.status === 'ready'
+      ? 'A/B 试听或预览录制 Take，确认后选择为当前剪辑输入'
+      : '继续完成录制 Take 的体检、无损处理与字幕转写',
+    publications: invalidatePublicationApprovals(campaign.publications),
+    recording,
+  }
+}
+
+export function setCampaignRecordingTakeSelection(
+  campaign: Campaign,
+  expectedRevision: number,
+  takeId: string,
+  selected: boolean,
+): Pick<Campaign, 'nextAction' | 'publications' | 'recording' | 'stage'> {
+  assertRevision(campaign, expectedRevision)
+  const recording = campaign.recording
+  if (!recording)
+    throw createError({ statusCode: 404, statusMessage: 'Campaign has no recording takes' })
+  const take = recording.takes.find(candidate => candidate.id === takeId)
+  if (!take)
+    throw createError({ statusCode: 404, statusMessage: 'Recording take was not found' })
+  if (selected && take.status !== 'ready')
+    throw createError({ statusCode: 409, statusMessage: 'Only a technically ready recording take can be selected' })
+  if (!selected && recording.selectedByRole[take.role] !== take.id)
+    throw createError({ statusCode: 409, statusMessage: 'Recording take is not currently selected' })
+
+  const selectedByRole = { ...recording.selectedByRole }
+  if (selected)
+    selectedByRole[take.role] = take.id
+  else
+    delete selectedByRole[take.role]
+
+  const nextAction = selected
+    ? take.role === 'narration'
+      ? '使用已选真人旁白重排字幕并渲染一版待审成片'
+      : '将已选视频 Take 纳入非破坏性剪辑并渲染预览'
+    : '重新选择一个技术检查通过的录制 Take'
+
+  return {
+    nextAction,
+    publications: invalidatePublicationApprovals(campaign.publications),
+    recording: { ...recording, selectedByRole },
+    stage: selected ? 'recorded' : campaign.stage,
   }
 }
 

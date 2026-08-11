@@ -16,6 +16,7 @@ export {
   isPublicationApprovedForPublish,
 } from './publications'
 export type { RequiredPlatformPackField } from './publications'
+export { defaultContentSeries, getNextSeriesEpisodeNumber, getSeriesCampaigns } from './series'
 export { skillRecipes } from './skills'
 export { calculateWorkbenchMetrics, createWorkbenchSnapshot } from './snapshot'
 export type {
@@ -24,7 +25,11 @@ export type {
   Campaign,
   CampaignCoverOutput,
   CampaignCoverReceipt,
+  CampaignRecordingWorkflow,
+  CampaignSeriesRef,
   CampaignStage,
+  ContentSeries,
+  ContentSeriesStatus,
   PlatformId,
   Publication,
   PublicationApproval,
@@ -36,11 +41,22 @@ export type {
   ReceiptKind,
   ReceiptOutput,
   ReceiptStatus,
+  RecordingOperation,
+  RecordingQuality,
+  RecordingRole,
+  RecordingTake,
+  RecordingTakeReceipt,
+  RecordingTakeStatus,
   SkillAvailability,
   SkillRecipe,
   StudioReceipt,
   StudioStorageDriver,
   StudioSyncState,
+  VoiceoverGenerationReceipt,
+  VoiceoverProviderId,
+  VoiceoverTimingGranularity,
+  VoiceoverVoiceKind,
+  VoiceoverWord,
   WorkbenchMetrics,
   WorkbenchSnapshot,
 } from './types'

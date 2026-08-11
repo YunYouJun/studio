@@ -1,4 +1,6 @@
-import { defineEventHandler } from 'h3'
+import type { CampaignSeriesRef } from '@yunyoujun/studio-core'
+import { getNextSeriesEpisodeNumber } from '@yunyoujun/studio-core'
+import { createError, defineEventHandler } from 'h3'
 import { assertStudioSameOrigin, requireStudioUser } from '../utils/studio-auth'
 import { createCampaign, createStudioReceipt } from '../utils/studio-factories'
 import { getStudioRepository } from '../utils/studio-repository'
@@ -10,7 +12,22 @@ export default defineEventHandler(async (event) => {
   const user = await requireStudioUser(event)
   const input = await readStudioBody(event, createCampaignSchema)
   const { repository } = getStudioRepository(event)
-  const campaign = await repository.createCampaign(user.uid, createCampaign(input))
+  const { seriesId, ...campaignInput } = input
+  let series: CampaignSeriesRef | undefined
+  if (seriesId) {
+    const existingSeries = await repository.getSeries(user.uid, seriesId)
+    if (!existingSeries)
+      throw createError({ statusCode: 404, statusMessage: 'Content series was not found' })
+    const campaigns = await repository.listCampaigns(user.uid)
+    series = {
+      episodeNumber: getNextSeriesEpisodeNumber(campaigns, seriesId),
+      seriesId,
+    }
+  }
+  const campaign = await repository.createCampaign(user.uid, createCampaign({
+    ...campaignInput,
+    ...(series ? { series } : {}),
+  }))
   const receipt = await repository.createReceipt(user.uid, createStudioReceipt({
     campaignId: campaign.id,
     kind: 'campaign_created',

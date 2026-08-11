@@ -1,6 +1,6 @@
 import type { Campaign } from './types'
 import { describe, expect, it } from 'vitest'
-import { calculateWorkbenchMetrics } from './snapshot'
+import { calculateWorkbenchMetrics, createWorkbenchSnapshot } from './snapshot'
 
 describe('calculateWorkbenchMetrics', () => {
   it('counts active campaigns, publish-ready work and recorded links', () => {
@@ -40,5 +40,14 @@ describe('calculateWorkbenchMetrics', () => {
       readyToPublish: 1,
       recordedLinks: 1,
     })
+  })
+
+  it('includes the default personal content series in preview snapshots', () => {
+    expect(createWorkbenchSnapshot().series).toEqual([
+      expect.objectContaining({
+        id: 'xiaoyun-dream-workshop',
+        title: '小云梦工坊',
+      }),
+    ])
   })
 })

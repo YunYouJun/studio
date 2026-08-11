@@ -3,6 +3,7 @@ import type { AssetKind, Campaign } from '@yunyoujun/studio-core'
 import { Link2, Plus } from '@lucide/vue'
 import { $fetch } from 'ofetch'
 import { shallowRef, watch } from '#imports'
+import { useDriveUpload } from '../../composables/useDriveUpload'
 import { useWorkbenchMutation } from '../../composables/useWorkbenchMutation'
 import { Button } from '../ui/button'
 import { Input } from '../ui/input'
@@ -23,7 +24,9 @@ const assetId = shallowRef('')
 const kind = shallowRef<AssetKind>('video')
 const label = shallowRef('')
 const sha256 = shallowRef('')
+const selectedFile = shallowRef<File>()
 const { errorMessage, pending, run } = useWorkbenchMutation()
+const driveUpload = useDriveUpload()
 
 watch(() => props.campaigns, (campaigns) => {
   if (!campaigns.some(campaign => campaign.id === campaignId.value))
@@ -32,6 +35,28 @@ watch(() => props.campaigns, (campaigns) => {
 
 function selectKind(event: Event): void {
   kind.value = (event.target as HTMLSelectElement).value as AssetKind
+}
+
+function selectFile(event: Event): void {
+  selectedFile.value = (event.target as HTMLInputElement).files?.[0]
+}
+
+async function uploadSelectedFile(): Promise<void> {
+  const file = selectedFile.value
+  if (!file)
+    return
+  const completed = await driveUpload.upload(file)
+  if (!completed)
+    return
+  assetId.value = completed.assetId
+  sha256.value = completed.sha256
+  label.value ||= file.name
+  if (file.type.startsWith('audio/'))
+    kind.value = 'audio'
+  else if (file.type.startsWith('video/'))
+    kind.value = 'video'
+  else if (file.type.startsWith('image/') && kind.value !== 'cover')
+    kind.value = 'image'
 }
 
 async function submit(): Promise<void> {
@@ -86,6 +111,7 @@ async function submit(): Promise<void> {
         <span>素材类型</span>
         <select class="ui-select focus-ring" :value="kind" @change="selectKind">
           <option value="video">视频</option>
+          <option value="audio">音频</option>
           <option value="cover">封面</option>
           <option value="image">图片</option>
         </select>
@@ -95,6 +121,22 @@ async function submit(): Promise<void> {
         <Input v-model="label" required maxlength="120" placeholder="例如：45 秒演示成片" />
       </label>
     </div>
+
+    <section class="asset-direct-upload" aria-labelledby="asset-direct-upload-title">
+      <div>
+        <span class="utility-label">Private COS direct upload</span>
+        <strong id="asset-direct-upload-title">先上传到 Drive，再自动回填引用</strong>
+        <small>文件字节直达私有 COS；Studio 服务端只转发 reserve / complete 元数据。</small>
+      </div>
+      <input type="file" accept="audio/*,image/*,video/*,.json,.srt,.vtt" @change="selectFile">
+      <Button type="button" variant="outline" :disabled="!selectedFile || driveUpload.pending.value" @click="uploadSelectedFile">
+        {{ driveUpload.pending.value ? '正在直传' : '上传并验收' }}
+      </Button>
+      <progress v-if="driveUpload.progress.value" :value="driveUpload.progress.value.percent" max="1" />
+      <p v-if="driveUpload.errorMessage.value" class="form-error" role="alert">
+        {{ driveUpload.errorMessage.value }}
+      </p>
+    </section>
 
     <label>
       <span>Drive asset ID</span>
@@ -108,7 +150,7 @@ async function submit(): Promise<void> {
     <p v-if="errorMessage" class="form-error" role="alert">
       {{ errorMessage }}
     </p>
-    <Button type="submit" :disabled="pending || !campaignId">
+    <Button type="submit" :disabled="pending || driveUpload.pending.value || !campaignId">
       <Plus :size="16" />{{ pending ? '正在同步' : '关联素材引用' }}
     </Button>
   </form>

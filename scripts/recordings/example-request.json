@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "campaignId": "ak-ui-revival",
+  "sourceRevision": 1,
+  "takeId": "narration-take-01",
+  "role": "narration",
+  "profile": "narration-clean",
+  "input": "./capture/narration-take-01.wav",
+  "label": "第一期真人旁白 Take 01",
+  "language": "zh",
+  "transcribe": false
+}

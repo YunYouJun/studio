@@ -5,9 +5,23 @@ import type {
   RECEIPT_STATUSES,
 } from './constants'
 
-export type AssetKind = 'cover' | 'image' | 'video'
+export type AssetKind = 'audio' | 'cover' | 'image' | 'video'
+
+export type VoiceoverProviderId = 'elevenlabs' | 'minimax'
+
+export type VoiceoverTimingGranularity = 'segment' | 'word'
+
+export type VoiceoverVoiceKind = 'cloned' | 'preset'
+
+export type RecordingOperation = 'compose' | 'denoise' | 'normalize' | 'proxy' | 'transcribe' | 'trim'
+
+export type RecordingRole = 'camera' | 'narration' | 'screen'
+
+export type RecordingTakeStatus = 'captured' | 'processed' | 'ready'
 
 export type CampaignStage = 'draft' | 'prepared' | 'recorded' | 'published' | 'measuring'
+
+export type ContentSeriesStatus = 'active' | 'paused' | 'archived'
 
 export type PlatformId = (typeof PLATFORM_IDS)[number]
 
@@ -24,6 +38,7 @@ export type ReceiptKind
     | 'publication_approved'
     | 'publication_pack_prepared'
     | 'publication_recorded'
+    | 'series_created'
     | 'skill_run'
 
 export type ReceiptArtifactKind = (typeof RECEIPT_ARTIFACT_KINDS)[number]
@@ -78,6 +93,11 @@ export interface Publication {
   url?: string
 }
 
+export interface CampaignSeriesRef {
+  episodeNumber: number
+  seriesId: string
+}
+
 export interface Campaign {
   assets: AssetReference[]
   createdAt: string
@@ -85,10 +105,55 @@ export interface Campaign {
   nextAction: string
   projectUrl: string
   publications: Publication[]
+  recording?: CampaignRecordingWorkflow
   revision: number
+  series?: CampaignSeriesRef
   stage: CampaignStage
   summary: string
   targetPlatforms: PlatformId[]
+  title: string
+  updatedAt: string
+}
+
+export interface RecordingQuality {
+  channels?: number
+  frameRate?: number
+  height?: number
+  integratedLufs?: number
+  sampleRateHz?: number
+  truePeakDbtp?: number
+  width?: number
+}
+
+export interface RecordingTake {
+  durationMs: number
+  id: string
+  importedAt: string
+  operations: RecordingOperation[]
+  originalAssetId: string
+  processedAssetId?: string
+  processorReceipt?: string
+  quality: RecordingQuality
+  role: RecordingRole
+  status: RecordingTakeStatus
+  transcriptRef?: string
+  warnings: string[]
+}
+
+export interface CampaignRecordingWorkflow {
+  selectedByRole: Partial<Record<RecordingRole, string>>
+  takes: RecordingTake[]
+}
+
+export interface ContentSeries {
+  createdAt: string
+  defaultPlatforms: PlatformId[]
+  id: string
+  nextAction: string
+  revision: number
+  status: ContentSeriesStatus
+  summary: string
+  tagline: string
   title: string
   updatedAt: string
 }
@@ -105,22 +170,28 @@ export interface ReceiptArtifact {
   ref: string
 }
 
-export interface StudioReceipt {
+interface StudioReceiptBase {
   artifacts: ReceiptArtifact[]
-  campaignId: string
   coverGeneration?: CampaignCoverReceipt
   createdAt: string
   id: string
   invocationId?: string
   kind: ReceiptKind
   outputs: ReceiptOutput[]
+  recordingTake?: RecordingTakeReceipt
   requiresApproval: boolean
   retryable: boolean
   retryGuidance?: string
   skillId?: string
   status: ReceiptStatus
   summary: string
+  voiceoverGeneration?: VoiceoverGenerationReceipt
   warnings: string[]
+}
+
+export interface StudioReceipt extends StudioReceiptBase {
+  campaignId?: string
+  seriesId?: string
 }
 
 export interface CampaignCoverOutput {
@@ -148,6 +219,66 @@ export interface CampaignCoverReceipt {
     message: string
     platform?: PlatformId
   }>
+}
+
+export interface VoiceoverWord {
+  endMs: number
+  startMs: number
+  text: string
+}
+
+export interface VoiceoverGenerationReceipt {
+  schemaVersion: 1
+  kind: 'voiceover-generation'
+  audio: AssetReference & {
+    kind: 'audio'
+    sha256: string
+  }
+  campaignId: string
+  consentRef?: string
+  durationMs: number
+  provider: {
+    id: VoiceoverProviderId
+    model: string
+    receipt: string
+    speed: number
+    voiceId: string
+    voiceKind: VoiceoverVoiceKind
+  }
+  sourceRevision: number
+  timing: {
+    granularity: VoiceoverTimingGranularity
+    words: VoiceoverWord[]
+  }
+  warnings: string[]
+}
+
+export interface RecordingTakeReceipt {
+  schemaVersion: 1
+  kind: 'recording-take'
+  campaignId: string
+  durationMs: number
+  operations: RecordingOperation[]
+  original: AssetReference & {
+    kind: 'audio' | 'video'
+    sha256: string
+  }
+  processed?: AssetReference & {
+    kind: 'audio' | 'video'
+    sha256: string
+  }
+  processor?: {
+    id: 'media-use'
+    receipt: string
+    version: string
+  }
+  quality: RecordingQuality
+  role: RecordingRole
+  sourceRevision: number
+  status: RecordingTakeStatus
+  takeId: string
+  transcriptRef?: string
+  warnings: string[]
 }
 
 export type StudioStorageDriver = 'cloudbase' | 'memory'
@@ -180,6 +311,7 @@ export interface WorkbenchSnapshot {
   campaigns: Campaign[]
   metrics: WorkbenchMetrics
   receipts: StudioReceipt[]
+  series: ContentSeries[]
   skills: SkillRecipe[]
   sync: StudioSyncState
 }

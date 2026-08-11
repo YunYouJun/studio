@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createCampaign, createPublicationPack, createStudioReceipt } from './studio-factories'
+import { createCampaign, createContentSeries, createPublicationPack, createStudioReceipt } from './studio-factories'
 
 describe('studio factories', () => {
   it('creates a campaign with one publication per selected platform', () => {
@@ -37,6 +37,26 @@ describe('studio factories', () => {
     expect(receipt.requiresApproval).toBe(true)
     expect(receipt).toMatchObject({ invocationId: 'invoke-1', retryable: false, warnings: [] })
     expect(receipt.id).toMatch(/^receipt-/)
+  })
+
+  it('creates a durable content series and a series-scoped receipt', () => {
+    const series = createContentSeries({
+      defaultPlatforms: ['bilibili', 'douyin'],
+      nextAction: 'Choose the first episode',
+      summary: 'A recurring series for playful developer tools.',
+      tagline: 'Turn strange ideas into playful websites',
+      title: 'Dream Workshop',
+    })
+    const receipt = createStudioReceipt({
+      kind: 'series_created',
+      seriesId: series.id,
+      summary: `Created ${series.title}`,
+    })
+
+    expect(series.id).toMatch(/^dream-workshop-/)
+    expect(series.status).toBe('active')
+    expect(receipt).toMatchObject({ kind: 'series_created', seriesId: series.id })
+    expect(receipt.campaignId).toBeUndefined()
   })
 
   it('hashes Xiaohongshu format, CTA and media order into the durable pack', () => {

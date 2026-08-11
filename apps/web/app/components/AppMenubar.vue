@@ -8,6 +8,7 @@ import {
   Clapperboard,
   ExternalLink,
   FolderOpen,
+  LibraryBig,
   LogOut,
   RadioTower,
 } from '@lucide/vue'
@@ -61,7 +62,7 @@ async function signOut(): Promise<void> {
 
     <Menubar class="studio-command-menu" aria-label="Studio 主菜单">
       <MenubarMenu>
-        <MenubarTrigger :class="{ 'is-current': isCurrent('/') }">
+        <MenubarTrigger :class="{ 'is-current': isCurrent('/', '/series') }">
           工作区
         </MenubarTrigger>
         <MenubarContent>
@@ -71,6 +72,12 @@ async function signOut(): Promise<void> {
             <span>创作控制台</span>
             <Check v-if="isCurrent('/')" class="menu-check" :size="14" />
             <MenubarShortcut>01</MenubarShortcut>
+          </MenubarItem>
+          <MenubarItem :current="isCurrent('/series')" @select="goTo('/series')">
+            <LibraryBig :size="15" />
+            <span>内容专栏</span>
+            <Check v-if="isCurrent('/series')" class="menu-check" :size="14" />
+            <MenubarShortcut>02</MenubarShortcut>
           </MenubarItem>
         </MenubarContent>
       </MenubarMenu>
@@ -85,13 +92,13 @@ async function signOut(): Promise<void> {
             <Blocks :size="15" />
             <span>Skill 用例</span>
             <Check v-if="isCurrent('/skills')" class="menu-check" :size="14" />
-            <MenubarShortcut>02</MenubarShortcut>
+            <MenubarShortcut>03</MenubarShortcut>
           </MenubarItem>
           <MenubarItem :current="isCurrent('/assets')" @select="goTo('/assets')">
             <FolderOpen :size="15" />
             <span>素材引用</span>
             <Check v-if="isCurrent('/assets')" class="menu-check" :size="14" />
-            <MenubarShortcut>03</MenubarShortcut>
+            <MenubarShortcut>04</MenubarShortcut>
           </MenubarItem>
           <MenubarSeparator />
           <MenubarItem as-child>
@@ -114,7 +121,7 @@ async function signOut(): Promise<void> {
             <Clapperboard :size="15" />
             <span>发布管理</span>
             <Check v-if="isCurrent('/publications')" class="menu-check" :size="14" />
-            <MenubarShortcut>04</MenubarShortcut>
+            <MenubarShortcut>05</MenubarShortcut>
           </MenubarItem>
         </MenubarContent>
       </MenubarMenu>

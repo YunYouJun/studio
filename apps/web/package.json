@@ -20,6 +20,7 @@
     "@yunyoujun/studio-core": "workspace:*",
     "class-variance-authority": "catalog:frontend",
     "clsx": "catalog:frontend",
+    "cos-js-sdk-v5": "catalog:platform",
     "h3": "catalog:platform",
     "nuxt-auth-utils": "catalog:platform",
     "ofetch": "catalog:platform",

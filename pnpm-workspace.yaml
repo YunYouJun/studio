@@ -51,6 +51,7 @@ catalogs:
   platform:
     '@cloudbase/js-sdk': ^3.7.1
     '@yunlefun/sso': ^0.6.2
+    cos-js-sdk-v5: ^1.10.1
     h3: ^1.15.11
     nuxt-auth-utils: ^0.5.30
     ofetch: ^1.5.1
@@ -69,6 +70,7 @@ peerDependencyRules:
 
 allowBuilds:
   core-js-pure: true
+  cos-js-sdk-v5: false
   esbuild: true
   simple-git-hooks: true
   unrs-resolver: true

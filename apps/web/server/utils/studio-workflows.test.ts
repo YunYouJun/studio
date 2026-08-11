@@ -1,11 +1,14 @@
-import type { Campaign, CampaignCoverReceipt } from '@yunyoujun/studio-core'
+import type { Campaign, CampaignCoverReceipt, RecordingTakeReceipt, VoiceoverGenerationReceipt } from '@yunyoujun/studio-core'
 import { describe, expect, it } from 'vitest'
 import {
   approveCampaignPublications,
   attachCampaignAsset,
   importCampaignCovers,
+  importCampaignRecordingTake,
+  importCampaignVoiceover,
   prepareCampaignPublication,
   recordCampaignPublication,
+  setCampaignRecordingTakeSelection,
 } from './studio-workflows'
 
 function createCampaign(): Campaign {
@@ -70,6 +73,164 @@ describe('studio publication workflow', () => {
       },
       status: 'ready',
     })
+  })
+
+  it('imports a generated voiceover without persisting provider media URLs', () => {
+    const campaign = createCampaign()
+    const receipt: VoiceoverGenerationReceipt = {
+      schemaVersion: 1,
+      kind: 'voiceover-generation',
+      audio: {
+        assetId: 'drive-ak-ui-voiceover',
+        kind: 'audio',
+        label: 'AK UI voiceover',
+        provider: 'drive',
+        sha256: 'D'.repeat(64),
+      },
+      campaignId: campaign.id,
+      durationMs: 4200,
+      provider: {
+        id: 'minimax',
+        model: 'speech-2.8-hd',
+        receipt: `minimax:sha256:${'e'.repeat(64)}`,
+        speed: 1.04,
+        voiceId: 'presenter-female',
+        voiceKind: 'preset',
+      },
+      sourceRevision: campaign.revision,
+      timing: {
+        granularity: 'segment',
+        words: [{ endMs: 4200, startMs: 0, text: '这是第一段旁白' }],
+      },
+      warnings: [],
+    }
+
+    const update = importCampaignVoiceover(campaign, campaign.revision, receipt)
+
+    expect(update.assets.at(-1)).toEqual({
+      ...receipt.audio,
+      sha256: 'd'.repeat(64),
+    })
+    expect(update.nextAction).toContain('试听正式旁白')
+  })
+
+  it('rejects cloned voiceover metadata without an authorization receipt', () => {
+    const campaign = createCampaign()
+    expect(() => importCampaignVoiceover(campaign, campaign.revision, {
+      schemaVersion: 1,
+      kind: 'voiceover-generation',
+      audio: {
+        assetId: 'drive-cloned-voiceover',
+        kind: 'audio',
+        label: 'Cloned voiceover',
+        provider: 'drive',
+        sha256: 'e'.repeat(64),
+      },
+      campaignId: campaign.id,
+      durationMs: 1000,
+      provider: {
+        id: 'elevenlabs',
+        model: 'eleven_multilingual_v2',
+        receipt: 'elevenlabs:request-1',
+        speed: 1,
+        voiceId: 'cloned-voice',
+        voiceKind: 'cloned',
+      },
+      sourceRevision: campaign.revision,
+      timing: {
+        granularity: 'word',
+        words: [{ endMs: 1000, startMs: 0, text: '测试' }],
+      },
+      warnings: [],
+    })).toThrow('Cloned voiceover must include a consent receipt')
+  })
+
+  it('imports an immutable processed recording take and selects it for editing', () => {
+    const campaign = { ...createCampaign(), stage: 'prepared' as const }
+    const receipt: RecordingTakeReceipt = {
+      schemaVersion: 1,
+      kind: 'recording-take',
+      campaignId: campaign.id,
+      durationMs: 70744,
+      operations: ['denoise', 'normalize', 'transcribe'],
+      original: {
+        assetId: 'drive-ak-ui-narration-raw',
+        kind: 'audio',
+        label: 'AK UI narration raw take',
+        provider: 'drive',
+        sha256: 'B'.repeat(64),
+      },
+      processed: {
+        assetId: 'drive-ak-ui-narration-clean',
+        kind: 'audio',
+        label: 'AK UI narration clean take',
+        provider: 'drive',
+        sha256: 'C'.repeat(64),
+      },
+      processor: {
+        id: 'media-use',
+        receipt: `media-use:sha256:${'d'.repeat(64)}`,
+        version: '1.0.0',
+      },
+      quality: {
+        channels: 1,
+        integratedLufs: -16,
+        sampleRateHz: 48000,
+        truePeakDbtp: -1.5,
+      },
+      role: 'narration',
+      sourceRevision: campaign.revision,
+      status: 'ready',
+      takeId: 'narration-take-01',
+      transcriptRef: 'drive://ak-ui/narration-take-01.transcript.json',
+      warnings: [],
+    }
+
+    const imported = importCampaignRecordingTake(campaign, campaign.revision, receipt, new Date('2026-08-11T03:00:00.000Z'))
+
+    expect(imported.assets).toEqual(expect.arrayContaining([
+      expect.objectContaining({ assetId: receipt.original.assetId, sha256: 'b'.repeat(64) }),
+      expect.objectContaining({ assetId: receipt.processed?.assetId, sha256: 'c'.repeat(64) }),
+    ]))
+    expect(imported.recording.takes).toContainEqual(expect.objectContaining({
+      id: 'narration-take-01',
+      importedAt: '2026-08-11T03:00:00.000Z',
+      processedAssetId: 'drive-ak-ui-narration-clean',
+      status: 'ready',
+    }))
+
+    const selected = setCampaignRecordingTakeSelection({
+      ...campaign,
+      ...imported,
+      revision: campaign.revision + 1,
+    }, campaign.revision + 1, receipt.takeId, true)
+
+    expect(selected.recording.selectedByRole).toEqual({ narration: receipt.takeId })
+    expect(selected.stage).toBe('recorded')
+    expect(selected.nextAction).toContain('真人旁白')
+  })
+
+  it('does not allow an unprocessed take to become the active edit input', () => {
+    const campaign: Campaign = {
+      ...createCampaign(),
+      recording: {
+        selectedByRole: {},
+        takes: [{
+          durationMs: 10000,
+          id: 'raw-take',
+          importedAt: '2026-08-11T03:00:00.000Z',
+          operations: [],
+          originalAssetId: 'drive-raw-take',
+          quality: {},
+          role: 'narration',
+          status: 'captured',
+          warnings: [],
+        }],
+      },
+    }
+
+    expect(() => setCampaignRecordingTakeSelection(campaign, campaign.revision, 'raw-take', true))
+      .toThrow('Only a technically ready recording take can be selected')
   })
 
   it('creates an expiring approval bound to the next campaign revision', () => {

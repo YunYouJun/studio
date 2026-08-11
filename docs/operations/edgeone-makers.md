@@ -33,6 +33,9 @@ NUXT_PUBLIC_SSO_REDIRECT_URI=https://studio.yunyoujun.cn/
 NUXT_SESSION_PASSWORD=<random value with at least 32 characters>
 NUXT_STUDIO_ALLOWED_USER_IDS=<owner CloudBase UID>
 NUXT_STUDIO_CLOUDBASE_ENV_ID=yunlefun-8g7ybcxc7345c490
+NUXT_STUDIO_DRIVE_API_BASE=https://drive.yunle.fun/api/v1
+NUXT_STUDIO_DRIVE_CONSUMER_CREDENTIAL=<managed Drive BFF secret>
+NUXT_STUDIO_DRIVE_SPACE_ID=spc_studio
 NUXT_STUDIO_STORAGE_DRIVER=cloudbase
 NUXT_STUDIO_SSO_CLIENT_ID=studio-web
 NUXT_STUDIO_SSO_ISSUER=https://www.yunle.fun
@@ -40,7 +43,9 @@ NUXT_STUDIO_SSO_JWKS_URL=https://api.yunle.fun/sso-ticket
 CLOUDBASE_APIKEY=<server-only CloudBase API key>
 ```
 
-Never expose `CLOUDBASE_APIKEY` with a `NUXT_PUBLIC_` prefix, and never copy Drive COS credentials into this project.
+Never expose `CLOUDBASE_APIKEY` or the Drive consumer credential with a `NUXT_PUBLIC_` prefix, and never copy Drive COS
+credentials into this project. The consumer credential authorizes only the Studio BFF; the browser receives only one
+short-lived exact-key STS response after its Studio session and same-origin checks pass.
 
 ## Domain binding
 

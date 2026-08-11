@@ -8,15 +8,17 @@ export default defineEventHandler(async (event) => {
   const user = await requireStudioUser(event)
   const config = useRuntimeConfig(event)
   const { driver, repository } = getStudioRepository(event)
-  const [campaigns, receipts] = await Promise.all([
+  const [campaigns, receipts, series] = await Promise.all([
     repository.listCampaigns(user.uid),
     repository.listReceipts(user.uid, 30),
+    repository.listSeries(user.uid),
   ])
 
   return {
     campaigns,
     metrics: calculateWorkbenchMetrics(campaigns),
     receipts,
+    series,
     skills: skillRecipes,
     sync: {
       collection: getStudioCollections().campaigns,

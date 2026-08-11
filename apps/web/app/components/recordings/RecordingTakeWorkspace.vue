@@ -1,0 +1,175 @@
+<script setup lang="ts">
+import type { Campaign, RecordingOperation, RecordingRole, RecordingTake } from '@yunyoujun/studio-core'
+import { CheckCircle2, FileAudio2, FileVideo2, SlidersHorizontal, Sparkles, Undo2 } from '@lucide/vue'
+import { $fetch } from 'ofetch'
+import { computed, shallowRef } from '#imports'
+import { getApiErrorMessage } from '../../utils/api-errors'
+import { Badge } from '../ui/badge'
+import { Button } from '../ui/button'
+
+interface Props {
+  campaign: Campaign
+}
+
+interface Emits {
+  changed: []
+}
+
+const props = defineProps<Props>()
+const emit = defineEmits<Emits>()
+
+const pendingTakeId = shallowRef('')
+const errorMessage = shallowRef('')
+const takes = computed(() => props.campaign.recording?.takes ?? [])
+
+const roleLabels: Record<RecordingRole, string> = {
+  camera: '真人出镜',
+  narration: '真人旁白',
+  screen: '网站录屏',
+}
+
+const operationLabels: Record<RecordingOperation, string> = {
+  compose: '合成',
+  denoise: '降噪',
+  normalize: '响度校正',
+  proxy: '代理转码',
+  transcribe: '字幕转写',
+  trim: '停顿剪辑',
+}
+
+function isSelected(take: RecordingTake): boolean {
+  return props.campaign.recording?.selectedByRole[take.role] === take.id
+}
+
+function formatDuration(durationMs: number): string {
+  const seconds = Math.round(durationMs / 1000)
+  const minutes = Math.floor(seconds / 60)
+  return `${minutes}:${String(seconds % 60).padStart(2, '0')}`
+}
+
+function qualitySummary(take: RecordingTake): string[] {
+  const values: string[] = []
+  if (take.quality.sampleRateHz)
+    values.push(`${take.quality.sampleRateHz / 1000} kHz`)
+  if (take.quality.channels)
+    values.push(`${take.quality.channels} ch`)
+  if (take.quality.integratedLufs !== undefined)
+    values.push(`${take.quality.integratedLufs} LUFS`)
+  if (take.quality.truePeakDbtp !== undefined)
+    values.push(`${take.quality.truePeakDbtp} dBTP`)
+  if (take.quality.width && take.quality.height)
+    values.push(`${take.quality.width}×${take.quality.height}`)
+  if (take.quality.frameRate)
+    values.push(`${take.quality.frameRate} fps`)
+  return values
+}
+
+async function setSelected(take: RecordingTake, selected: boolean): Promise<void> {
+  pendingTakeId.value = take.id
+  errorMessage.value = ''
+  try {
+    await $fetch(`/api/campaigns/${props.campaign.id}/recordings/${encodeURIComponent(take.id)}`, {
+      body: {
+        expectedRevision: props.campaign.revision,
+        selected,
+      },
+      method: 'PATCH',
+    })
+    emit('changed')
+  }
+  catch (error) {
+    errorMessage.value = getApiErrorMessage(error)
+  }
+  finally {
+    pendingTakeId.value = ''
+  }
+}
+</script>
+
+<template>
+  <div class="recording-workspace">
+    <ol class="recording-flow" aria-label="真人录制处理流程">
+      <li><span>01</span><strong>原始录制</strong><small>Drive 冻结源文件</small></li>
+      <li><span>02</span><strong>技术处理</strong><small>体检、降噪与剪辑</small></li>
+      <li><span>03</span><strong>人工选择</strong><small>A/B 试听或预览</small></li>
+      <li><span>04</span><strong>待审合成</strong><small>替换轨道，不自动发布</small></li>
+    </ol>
+
+    <div v-if="takes.length" class="recording-takes">
+      <article v-for="take in takes" :key="take.id" :class="{ selected: isSelected(take) }">
+        <header>
+          <div class="recording-take-title">
+            <FileAudio2 v-if="take.role === 'narration'" :size="18" />
+            <FileVideo2 v-else :size="18" />
+            <div>
+              <strong>{{ take.id }}</strong>
+              <span>{{ roleLabels[take.role] }} · {{ formatDuration(take.durationMs) }}</span>
+            </div>
+          </div>
+          <div class="recording-take-state">
+            <Badge :variant="take.status === 'ready' ? 'success' : take.status === 'processed' ? 'signal' : 'muted'">
+              {{ take.status === 'ready' ? '技术就绪' : take.status === 'processed' ? '等待复核' : '原始 Take' }}
+            </Badge>
+            <Badge v-if="isSelected(take)" variant="signal">
+              当前使用
+            </Badge>
+          </div>
+        </header>
+
+        <div class="recording-asset-chain">
+          <div><span>RAW</span><code>{{ take.originalAssetId }}</code></div>
+          <i aria-hidden="true">→</i>
+          <div><span>EDIT</span><code>{{ take.processedAssetId || '保留原始素材' }}</code></div>
+        </div>
+
+        <div v-if="take.operations.length" class="recording-operations">
+          <SlidersHorizontal :size="15" />
+          <span v-for="operation in take.operations" :key="operation">{{ operationLabels[operation] }}</span>
+        </div>
+
+        <div class="recording-quality">
+          <span v-for="quality in qualitySummary(take)" :key="quality">{{ quality }}</span>
+          <span v-if="take.transcriptRef">字幕时间轴已绑定</span>
+          <span v-if="take.processorReceipt">处理回执已固定</span>
+        </div>
+
+        <ul v-if="take.warnings.length" class="recording-warnings">
+          <li v-for="warning in take.warnings" :key="warning">
+            {{ warning }}
+          </li>
+        </ul>
+
+        <footer>
+          <p>{{ isSelected(take) ? '此 Take 会作为下一次非破坏性剪辑与合成的输入。' : '选择只更新工程引用，不会删除其他 Take 或触发发布。' }}</p>
+          <Button
+            v-if="isSelected(take)"
+            :disabled="pendingTakeId === take.id"
+            size="sm"
+            variant="outline"
+            @click="setSelected(take, false)"
+          >
+            <Undo2 :size="15" />取消选择
+          </Button>
+          <Button
+            v-else
+            :disabled="take.status !== 'ready' || pendingTakeId === take.id"
+            size="sm"
+            @click="setSelected(take, true)"
+          >
+            <CheckCircle2 :size="15" />选为当前 Take
+          </Button>
+        </footer>
+      </article>
+    </div>
+
+    <div v-else class="recording-empty">
+      <Sparkles :size="20" />
+      <strong>尚未导入真人录制 Take</strong>
+      <p>先把原始录音或录屏上传到 Drive，再让处理 recipe 返回带 SHA-256 的 Recording Take 回执。</p>
+    </div>
+
+    <p v-if="errorMessage" class="form-error" role="alert">
+      {{ errorMessage }}
+    </p>
+  </div>
+</template>

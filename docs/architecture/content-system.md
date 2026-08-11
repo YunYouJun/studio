@@ -4,6 +4,8 @@
 
 Studio 是私有的创作运营控制面，不是 CMS、网盘或自动发布机器人。首版只维护一个从项目动态到发布复盘的纵向闭环。
 
+长期栏目属于 Studio 的持久化运营状态。栏目保存定位与默认平台，单期 Campaign 只保存 `seriesId + episodeNumber` 引用；视频生成 skill 不拥有栏目状态。
+
 ```text
 YunYouJun/studio (private runtime)
   ├─ content campaign and workflow state

@@ -26,6 +26,7 @@ import { $fetch } from 'ofetch'
 import { computed, shallowRef, watch } from '#imports'
 import { getApiErrorMessage } from '../utils/api-errors'
 import PlatformLabel from './PlatformLabel.vue'
+import RecordingTakeWorkspace from './recordings/RecordingTakeWorkspace.vue'
 import { Badge } from './ui/badge'
 import { Button } from './ui/button'
 import {
@@ -191,6 +192,9 @@ async function saveFeedback(): Promise<void> {
         <TabsTrigger value="assets">
           素材 {{ props.campaign.assets.length }}
         </TabsTrigger>
+        <TabsTrigger value="recordings">
+          录制 {{ props.campaign.recording?.takes.length ?? 0 }}
+        </TabsTrigger>
         <TabsTrigger value="receipts">
           回执 {{ campaignReceipts.length }}
         </TabsTrigger>
@@ -270,6 +274,10 @@ async function saveFeedback(): Promise<void> {
         <div v-else class="workspace-empty">
           尚未关联 Drive 素材；录制完成后只保存 asset ID 与 SHA-256。
         </div>
+      </TabsContent>
+
+      <TabsContent value="recordings">
+        <RecordingTakeWorkspace :campaign="props.campaign" @changed="emit('changed')" />
       </TabsContent>
 
       <TabsContent value="receipts">

@@ -28,7 +28,7 @@ Prove one complete content loop for a developer project update before adding int
 - [x] Align Studio asset references with `assetId + sha256`
 - [x] Process local narration, screen and camera Takes without overwriting originals and emit a Drive upload handoff
 - [ ] Browse and attach an existing Drive asset after the Drive Picker ships
-- [ ] Upload recording output through Drive to COS
+- [x] Upload recording output through Drive to COS
 - [ ] Store only provider IDs and immutable metadata in Studio
 - [ ] Preview signed media URLs without exposing COS credentials
 - [x] Import immutable original/processed Recording Take references with media-use provenance

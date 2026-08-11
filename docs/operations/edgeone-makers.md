@@ -66,3 +66,15 @@ If DNS must be rolled back, restore the previous record before removing the Make
 4. Confirm the Git deployment uses the expected commit SHA.
 5. Verify `/login`, `/icon.svg`, authenticated `/`, campaign creation, `/assets` and `/publications`.
 6. Record the deployment URL and publication-operating changes in the campaign receipt.
+
+## 2026-08-11 Drive consumer rollout
+
+- CI run `31498185915` passed lint, strict typecheck, 71 tests, both production builds and the EdgeOne runtime smoke.
+- EdgeOne deployment `dp1m6mhbatmu` built commit `6a7dc6a` and became the production deployment.
+- The three Drive consumer variables are `Production`-only; API request `edd049e9-88eb-4345-ae36-df01e9450064`
+  read them back exactly without logging their values.
+- An authenticated owner session loaded `/assets`, displayed the direct-upload interface and produced no browser warning
+  or error logs. The BFF rejected cross-origin requests with `403` and same-origin unauthenticated requests with `401`.
+- Drive independently completed real WAV and SRT reserve/direct-COS/complete probes before Studio deployment. Browser
+  file-selection automation remains conditional on the ChatGPT Chrome extension's file-URL permission; it is not a
+  production application permission or a reason to weaken Studio/Drive authorization.

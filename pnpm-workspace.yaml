@@ -55,7 +55,7 @@ catalogs:
     h3: ^1.15.11
     nuxt-auth-utils: ^0.5.30
     ofetch: ^1.5.1
-    ws: ^8.21.2
+    ws: ^8.21.3
     zod: ^4.4.3
   testing:
     vitest: ^4.1.10

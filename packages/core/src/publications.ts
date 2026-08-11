@@ -1,4 +1,5 @@
 import type { Campaign, PlatformId, Publication } from './types'
+import { isPublicationPackCurrent } from './content'
 
 export type RequiredPlatformPackField = 'assetIds' | 'coverText' | 'ctaText' | 'format' | 'tags'
 
@@ -26,7 +27,7 @@ export function getMissingPublicationPackFields(
 
 export interface PublicationApprovalCheck {
   approved: boolean
-  reason?: 'approval_expired' | 'approval_mismatch' | 'approval_missing' | 'asset_changed' | 'campaign_changed' | 'pack_changed' | 'pack_missing' | 'status_invalid'
+  reason?: 'approval_expired' | 'approval_mismatch' | 'approval_missing' | 'asset_changed' | 'campaign_changed' | 'pack_changed' | 'pack_missing' | 'source_changed' | 'status_invalid'
 }
 
 export function findPublication(campaign: Campaign, platform: PlatformId): Publication | undefined {
@@ -41,6 +42,8 @@ export function isPublicationApprovedForPublish(
   const publication = findPublication(campaign, platform)
   if (!publication?.pack)
     return { approved: false, reason: 'pack_missing' }
+  if (!isPublicationPackCurrent(campaign, publication))
+    return { approved: false, reason: 'source_changed' }
   if (!publication.approval)
     return { approved: false, reason: 'approval_missing' }
   if (publication.approval.platform !== platform)

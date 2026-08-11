@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { createCampaign, createContentSeries, createPublicationPack, createStudioReceipt } from './studio-factories'
+import {
+  createCampaign,
+  createCampaignContentSource,
+  createContentSeries,
+  createPublicationPack,
+  createStudioReceipt,
+} from './studio-factories'
 
 describe('studio factories', () => {
   it('creates a campaign with one publication per selected platform', () => {
@@ -81,5 +87,37 @@ describe('studio factories', () => {
       format: 'note',
     })
     expect(pack.contentHash).not.toBe(reordered.contentHash)
+  })
+
+  it('binds documents, previews and reused vertical variants to one source revision', () => {
+    const content = createCampaignContentSource({
+      brief: { label: 'Brief', markdown: '# Brief' },
+      script: { label: 'Script', markdown: '# Script' },
+      storyboard: { label: 'Storyboard', markdown: '# Storyboard' },
+      variants: [{
+        aspectRatio: '9:16',
+        durationTargetMs: 60000,
+        id: 'douyin-vertical',
+        label: 'Douyin vertical',
+        notes: ['Reframe the terminal details inside the vertical safe area.'],
+        platform: 'douyin',
+        sharedBeatIds: ['hook', 'skill', 'close'],
+        sourcePreviewId: 'landscape-master',
+        strategy: 'reframe',
+      }],
+      videoPreviews: [{
+        artifactRef: 'studio://video/ak-ui/index.motion.json',
+        aspectRatio: '16:9',
+        durationMs: 79370,
+        id: 'landscape-master',
+        label: 'Landscape master',
+        status: 'preview',
+      }],
+    }, 4, new Date('2026-08-12T00:00:00.000Z'))
+
+    expect(content.sourceRevision).toBe(4)
+    expect(content.videoPreviews[0]?.sourceRevision).toBe(4)
+    expect(content.variants[0]).toMatchObject({ sourcePreviewId: 'landscape-master', sourceRevision: 4 })
+    expect(content.contentHash).toMatch(/^[a-f\d]{64}$/)
   })
 })

@@ -1,5 +1,6 @@
 import type {
   Campaign,
+  CampaignContentSource,
   CampaignCoverReceipt,
   CampaignSeriesRef,
   ContentSeries,
@@ -29,6 +30,43 @@ export interface PublicationPackInput {
   summary: string
   tags: string[]
   title: string
+}
+
+interface CampaignContentDocumentInput {
+  artifactRef?: string
+  label: string
+  markdown: string
+}
+
+interface CampaignVideoPreviewInput {
+  artifactRef: string
+  aspectRatio: '16:9' | '9:16'
+  assetId?: string
+  durationMs: number
+  id: string
+  label: string
+  previewUrl?: string
+  status: 'draft' | 'preview' | 'ready'
+}
+
+interface CampaignVideoVariantInput {
+  aspectRatio: '16:9' | '9:16'
+  durationTargetMs: number
+  id: string
+  label: string
+  notes: string[]
+  platform: PlatformId
+  sharedBeatIds: string[]
+  sourcePreviewId: string
+  strategy: 'reframe'
+}
+
+export interface CampaignContentSourceInput {
+  brief: CampaignContentDocumentInput
+  script: CampaignContentDocumentInput
+  storyboard: CampaignContentDocumentInput
+  variants: CampaignVideoVariantInput[]
+  videoPreviews: CampaignVideoPreviewInput[]
 }
 
 interface CampaignInput {
@@ -90,6 +128,56 @@ function createReadableId(title: string, fallback = 'campaign'): string {
     .replace(/^-|-$/g, '')
     .slice(0, 42)
   return `${prefix || fallback}-${randomUUID().slice(0, 8)}`
+}
+
+function hashContent(value: unknown): string {
+  return createHash('sha256').update(JSON.stringify(value)).digest('hex')
+}
+
+export function createCampaignContentSource(
+  input: CampaignContentSourceInput,
+  sourceRevision: number,
+  now = new Date(),
+): CampaignContentSource {
+  const createDocument = <Kind extends 'brief' | 'script' | 'storyboard'>(
+    kind: Kind,
+    document: CampaignContentDocumentInput,
+  ) => ({
+    ...document,
+    contentHash: hashContent({ ...document, kind }),
+    kind,
+    sourceRevision,
+  })
+  const brief = createDocument('brief', input.brief)
+  const script = createDocument('script', input.script)
+  const storyboard = createDocument('storyboard', input.storyboard)
+  const videoPreviews = input.videoPreviews.map(preview => ({
+    ...preview,
+    contentHash: hashContent(preview),
+    sourceRevision,
+  }))
+  const variants = input.variants.map(variant => ({
+    ...variant,
+    contentHash: hashContent(variant),
+    sourceRevision,
+  }))
+
+  return {
+    brief,
+    contentHash: hashContent({
+      brief: brief.contentHash,
+      script: script.contentHash,
+      storyboard: storyboard.contentHash,
+      variants: variants.map(variant => variant.contentHash),
+      videoPreviews: videoPreviews.map(preview => preview.contentHash),
+    }),
+    script,
+    sourceRevision,
+    storyboard,
+    updatedAt: now.toISOString(),
+    variants,
+    videoPreviews,
+  }
 }
 
 export function createCampaign(input: CampaignInput): Campaign {

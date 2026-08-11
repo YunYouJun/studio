@@ -35,6 +35,86 @@ export const assetReferenceSchema = z.object({
   sha256: z.string().regex(/^[a-f\d]{64}$/i).optional(),
 })
 
+const campaignSourceRevisionSchema = z.number().int().positive()
+
+const campaignContentDocumentInputSchema = z.object({
+  artifactRef: z.string().trim().min(1).max(2048).optional(),
+  label: z.string().trim().min(1).max(120),
+  markdown: z.string().trim().min(1).max(100000),
+})
+
+const campaignContentDocumentSchema = campaignContentDocumentInputSchema.extend({
+  contentHash: z.string().regex(/^[a-f\d]{64}$/i),
+  kind: z.enum(['brief', 'script', 'storyboard']),
+  sourceRevision: campaignSourceRevisionSchema,
+})
+
+const campaignVideoPreviewInputSchema = z.object({
+  artifactRef: z.string().trim().min(1).max(2048),
+  aspectRatio: z.enum(['16:9', '9:16']),
+  assetId: z.string().trim().min(1).max(160).optional(),
+  durationMs: z.number().int().positive().max(4 * 60 * 60 * 1000),
+  id: z.string().trim().min(1).max(120),
+  label: z.string().trim().min(1).max(120),
+  previewUrl: z.url().max(2048).optional(),
+  status: z.enum(['draft', 'preview', 'ready']),
+})
+
+const campaignVideoPreviewSchema = campaignVideoPreviewInputSchema.extend({
+  contentHash: z.string().regex(/^[a-f\d]{64}$/i),
+  sourceRevision: campaignSourceRevisionSchema,
+})
+
+const campaignVideoVariantInputSchema = z.object({
+  aspectRatio: z.enum(['16:9', '9:16']),
+  durationTargetMs: z.number().int().positive().max(4 * 60 * 60 * 1000),
+  id: z.string().trim().min(1).max(120),
+  label: z.string().trim().min(1).max(120),
+  notes: z.array(z.string().trim().min(1).max(600)).max(20),
+  platform: platformSchema,
+  sharedBeatIds: z.array(z.string().trim().min(1).max(120)).min(1).max(40),
+  sourcePreviewId: z.string().trim().min(1).max(120),
+  strategy: z.literal('reframe'),
+})
+
+const campaignVideoVariantSchema = campaignVideoVariantInputSchema.extend({
+  contentHash: z.string().regex(/^[a-f\d]{64}$/i),
+  sourceRevision: campaignSourceRevisionSchema,
+})
+
+export const campaignContentSourceSchema = z.object({
+  brief: campaignContentDocumentSchema.extend({ kind: z.literal('brief') }),
+  contentHash: z.string().regex(/^[a-f\d]{64}$/i),
+  script: campaignContentDocumentSchema.extend({ kind: z.literal('script') }),
+  sourceRevision: campaignSourceRevisionSchema,
+  storyboard: campaignContentDocumentSchema.extend({ kind: z.literal('storyboard') }),
+  updatedAt: z.iso.datetime({ offset: true }),
+  variants: z.array(campaignVideoVariantSchema).max(20),
+  videoPreviews: z.array(campaignVideoPreviewSchema).max(20),
+}).superRefine((value, context) => {
+  const artifacts = [value.brief, value.script, value.storyboard, ...value.videoPreviews, ...value.variants]
+  artifacts.forEach((artifact, index) => {
+    if (artifact.sourceRevision !== value.sourceRevision) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Every content artifact must bind the same source revision',
+        path: ['sourceRevision', index],
+      })
+    }
+  })
+
+  const previewIds = new Set(value.videoPreviews.map(preview => preview.id))
+  value.variants.forEach((variant, index) => {
+    if (!previewIds.has(variant.sourcePreviewId)) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Video variant must reuse an existing source preview',
+        path: ['variants', index, 'sourcePreviewId'],
+      })
+    }
+  })
+})
+
 export const publicationPackSchema = z.object({
   artifactRef: z.string().trim().min(1).max(2048).optional(),
   assetIds: z.array(z.string().trim().min(1).max(160)).max(20),
@@ -163,6 +243,7 @@ export const contentSeriesSchema = z.object({
 
 export const campaignSchema = z.object({
   assets: z.array(assetReferenceSchema).max(100),
+  content: campaignContentSourceSchema.optional(),
   createdAt: z.iso.datetime({ offset: true }),
   id: z.string().trim().min(1).max(96),
   nextAction: z.string().trim().min(1).max(240),
@@ -222,6 +303,27 @@ export const updateCampaignSchema = z.object({
   stage: campaignStageSchema.optional(),
 }).refine(value => value.nextAction !== undefined || value.stage !== undefined, {
   message: 'At least one campaign field must be updated',
+})
+
+export const updateCampaignContentSchema = z.object({
+  brief: campaignContentDocumentInputSchema,
+  expectedRevision: z.number().int().positive(),
+  expectedSourceRevision: z.number().int().nonnegative(),
+  script: campaignContentDocumentInputSchema,
+  storyboard: campaignContentDocumentInputSchema,
+  variants: z.array(campaignVideoVariantInputSchema).max(20),
+  videoPreviews: z.array(campaignVideoPreviewInputSchema).max(20),
+}).superRefine((value, context) => {
+  const previewIds = new Set(value.videoPreviews.map(preview => preview.id))
+  value.variants.forEach((variant, index) => {
+    if (!previewIds.has(variant.sourcePreviewId)) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Video variant must reuse an existing source preview',
+        path: ['variants', index, 'sourcePreviewId'],
+      })
+    }
+  })
 })
 
 export const attachAssetSchema = z.object({

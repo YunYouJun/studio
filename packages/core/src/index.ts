@@ -10,6 +10,11 @@ export {
   RECEIPT_STATUSES,
 } from './constants'
 export {
+  getCampaignSourceRevision,
+  hasAlignedCampaignContent,
+  isPublicationPackCurrent,
+} from './content'
+export {
   findPublication,
   getMissingPublicationPackFields,
   invalidatePublicationApprovals,
@@ -23,11 +28,19 @@ export type {
   AssetKind,
   AssetReference,
   Campaign,
+  CampaignContentDocument,
+  CampaignContentDocumentKind,
+  CampaignContentSource,
   CampaignCoverOutput,
   CampaignCoverReceipt,
   CampaignRecordingWorkflow,
   CampaignSeriesRef,
   CampaignStage,
+  CampaignVideoAspectRatio,
+  CampaignVideoPreview,
+  CampaignVideoPreviewStatus,
+  CampaignVideoVariant,
+  CampaignVideoVariantStrategy,
   ContentSeries,
   ContentSeriesStatus,
   PlatformId,

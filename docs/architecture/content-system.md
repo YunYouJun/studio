@@ -30,6 +30,24 @@ YunYouJun/studio (private runtime)
 
 Studio only stores an `assetId`, immutable SHA-256, provider and metadata for media. A Drive adapter resolves a short-lived download or preview URL when needed.
 
+## Campaign content source
+
+Campaign 的工作材料以一个可选的 `content` source bundle 持久化：
+
+```text
+SOURCE REV N
+  ├─ Brief markdown snapshot
+  ├─ narration script snapshot
+  ├─ storyboard snapshot
+  ├─ video preview references
+  ├─ platform reframe variants
+  └─ publication packs derived from REV N
+```
+
+`Campaign.revision` 继续负责并发控制和批准失效；`content.sourceRevision` 只描述内容血缘。Brief、脚本、分镜、视频预览和平台变体必须绑定同一个 source revision。发布包的 `sourceRevision` 与当前内容源不一致时，Studio 会将它视为过期产物并阻止批准或发布。
+
+平台变体不复制母稿。比如抖音 9:16 版本只保存来源预览、复用的 beat IDs、目标时长和安全区／节奏覆盖项；二进制视频仍由 Drive / COS 持有。
+
 The first-party asset path is deliberately indirect:
 
 ```text
@@ -54,7 +72,8 @@ This keeps public history Git-native while preventing private runtime state from
 ```text
 GitHub project URL
   -> create campaign
-  -> prepare storyboard
+  -> bind Brief / script / storyboard to one source revision
+  -> prepare landscape preview and platform reframe variants
   -> record and store in Drive
   -> prepare Bilibili / Douyin / X packs
   -> human publishes

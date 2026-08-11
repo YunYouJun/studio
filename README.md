@@ -29,6 +29,8 @@ NUXT_STUDIO_DEV_AUTH=true
 
 启动后进入登录页会自动建立开发会话。该入口在生产构建和非 localhost 请求中固定返回 404，生产环境也会拒绝使用内存存储。开发模式会跟随 Nuxt 实际使用的 localhost 端口完成同源校验。需要在本地测试真实 SSO 时，保持 `NUXT_STUDIO_DEV_AUTH=false`，并让 `NUXT_PUBLIC_APP_ORIGIN` 与浏览器中的 Origin 完全一致。
 
+本地 memory 会话与 yunlefun 账号的云端数据刻意隔离。当前仓库拥有 ak-ui 视频工作区时，可打开 `/AkUiRevival`，再点击“接入本地 ak-ui 项目”；该开发入口会读取现有 Brief、脚本和分镜，生成独立内存副本，不修改云端 Campaign。生产 Studio 使用同一路由查看 yunlefun 账号中的持久化项目。
+
 完整检查：
 
 ```bash

@@ -65,6 +65,10 @@ async function handleCampaignCreated(): Promise<void> {
   if (route.query.create || route.query.series)
     await navigateTo('/')
 }
+
+async function openAkUiCampaign(): Promise<void> {
+  await navigateTo('/campaigns/ak-ui-ai-2019-ui-7d27bff2')
+}
 </script>
 
 <template>
@@ -167,6 +171,9 @@ async function handleCampaignCreated(): Promise<void> {
         </Button>
         <Button variant="outline" :disabled="importing" @click="importDemo">
           {{ importing ? '正在导入' : '导入示例项目' }}
+        </Button>
+        <Button v-if="data.sync.driver === 'memory'" variant="outline" @click="openAkUiCampaign">
+          接入 ak-ui 工作区
         </Button>
       </div>
     </section>

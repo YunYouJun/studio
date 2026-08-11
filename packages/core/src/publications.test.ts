@@ -78,4 +78,23 @@ describe('publication approval gate', () => {
       reason: 'asset_changed',
     })
   })
+
+  it('rejects approval after the bound content source changes', () => {
+    const campaign = createApprovedCampaign()
+    campaign.content = {
+      brief: { contentHash: 'b'.repeat(64), kind: 'brief', label: 'Brief', markdown: '# Brief', sourceRevision: 4 },
+      contentHash: 'c'.repeat(64),
+      script: { contentHash: 'b'.repeat(64), kind: 'script', label: 'Script', markdown: '# Script', sourceRevision: 4 },
+      sourceRevision: 4,
+      storyboard: { contentHash: 'b'.repeat(64), kind: 'storyboard', label: 'Storyboard', markdown: '# Storyboard', sourceRevision: 4 },
+      updatedAt: '2026-08-05T01:00:00.000Z',
+      variants: [],
+      videoPreviews: [],
+    }
+
+    expect(isPublicationApprovedForPublish(campaign, 'x', new Date('2026-08-05T01:30:00.000Z'))).toEqual({
+      approved: false,
+      reason: 'source_changed',
+    })
+  })
 })

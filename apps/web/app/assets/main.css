@@ -2918,6 +2918,12 @@ button.nav-link {
   font-size: 0.55rem;
 }
 
+.workspace-project-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
 .workspace-project-link:hover {
   border-color: var(--signal);
   color: var(--signal);
@@ -4164,6 +4170,10 @@ button.nav-link {
 
   .workspace-project-link {
     width: fit-content;
+  }
+
+  .workspace-project-actions {
+    align-items: flex-start;
   }
 
   .ui-tabs-content {

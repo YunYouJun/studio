@@ -31,6 +31,7 @@ const { clear, user } = useUserSession()
 
 const displayName = computed(() => user.value?.name || user.value?.handle || 'YunYouJun')
 const driveOrigin = computed(() => String(config.public.driveOrigin))
+const workspaceCurrent = computed(() => isCurrent('/', '/series') || route.path.startsWith('/campaigns/'))
 
 function isCurrent(...paths: string[]): boolean {
   return paths.includes(route.path)
@@ -62,7 +63,7 @@ async function signOut(): Promise<void> {
 
     <Menubar class="studio-command-menu" aria-label="Studio 主菜单">
       <MenubarMenu>
-        <MenubarTrigger :class="{ 'is-current': isCurrent('/', '/series') }">
+        <MenubarTrigger :class="{ 'is-current': workspaceCurrent }">
           工作区
         </MenubarTrigger>
         <MenubarContent>

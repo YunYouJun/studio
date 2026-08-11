@@ -21,6 +21,14 @@ export type RecordingTakeStatus = 'captured' | 'processed' | 'ready'
 
 export type CampaignStage = 'draft' | 'prepared' | 'recorded' | 'published' | 'measuring'
 
+export type CampaignContentDocumentKind = 'brief' | 'script' | 'storyboard'
+
+export type CampaignVideoAspectRatio = '16:9' | '9:16'
+
+export type CampaignVideoPreviewStatus = 'draft' | 'preview' | 'ready'
+
+export type CampaignVideoVariantStrategy = 'reframe'
+
 export type ContentSeriesStatus = 'active' | 'paused' | 'archived'
 
 export type PlatformId = (typeof PLATFORM_IDS)[number]
@@ -72,6 +80,53 @@ export interface PublicationPack {
   title: string
 }
 
+export interface CampaignContentDocument {
+  artifactRef?: string
+  contentHash: string
+  kind: CampaignContentDocumentKind
+  label: string
+  markdown: string
+  sourceRevision: number
+}
+
+export interface CampaignVideoPreview {
+  artifactRef: string
+  aspectRatio: CampaignVideoAspectRatio
+  assetId?: string
+  contentHash: string
+  durationMs: number
+  id: string
+  label: string
+  previewUrl?: string
+  sourceRevision: number
+  status: CampaignVideoPreviewStatus
+}
+
+export interface CampaignVideoVariant {
+  aspectRatio: CampaignVideoAspectRatio
+  contentHash: string
+  durationTargetMs: number
+  id: string
+  label: string
+  notes: string[]
+  platform: PlatformId
+  sharedBeatIds: string[]
+  sourcePreviewId: string
+  sourceRevision: number
+  strategy: CampaignVideoVariantStrategy
+}
+
+export interface CampaignContentSource {
+  brief: CampaignContentDocument & { kind: 'brief' }
+  contentHash: string
+  script: CampaignContentDocument & { kind: 'script' }
+  sourceRevision: number
+  storyboard: CampaignContentDocument & { kind: 'storyboard' }
+  updatedAt: string
+  variants: CampaignVideoVariant[]
+  videoPreviews: CampaignVideoPreview[]
+}
+
 export interface PublicationApproval {
   approvalId: string
   assetHashes: Record<string, string>
@@ -100,6 +155,7 @@ export interface CampaignSeriesRef {
 
 export interface Campaign {
   assets: AssetReference[]
+  content?: CampaignContentSource
   createdAt: string
   id: string
   nextAction: string

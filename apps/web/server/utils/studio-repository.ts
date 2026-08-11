@@ -37,7 +37,7 @@ interface StudioRepository {
     ownerUid: string,
     campaignId: string,
     expectedRevision: number,
-    update: Partial<Pick<Campaign, 'assets' | 'nextAction' | 'publications' | 'recording' | 'stage'>>,
+    update: Partial<Pick<Campaign, 'assets' | 'content' | 'nextAction' | 'publications' | 'recording' | 'stage'>>,
   ) => Promise<Campaign>
 }
 

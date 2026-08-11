@@ -11,7 +11,13 @@ import type {
 } from '@yunyoujun/studio-core'
 import type { PublicationPackInput } from './studio-factories'
 import { randomUUID } from 'node:crypto'
-import { getMissingPublicationPackFields, invalidatePublicationApprovals, isPublicationApprovedForPublish } from '@yunyoujun/studio-core'
+import {
+  getCampaignSourceRevision,
+  getMissingPublicationPackFields,
+  invalidatePublicationApprovals,
+  isPublicationApprovedForPublish,
+  isPublicationPackCurrent,
+} from '@yunyoujun/studio-core'
 import { createError } from 'h3'
 import { createPublicationApproval, createPublicationPack } from './studio-factories'
 
@@ -105,7 +111,7 @@ export function prepareCampaignPublication(
   const { approval: _approval, ...unapproved } = current
   publications[index] = {
     ...unapproved,
-    pack: createPublicationPack(input, campaign.revision, now),
+    pack: createPublicationPack(input, getCampaignSourceRevision(campaign), now),
     status: 'ready',
   }
 
@@ -124,8 +130,8 @@ export function importCampaignCovers(
   assertRevision(campaign, expectedRevision)
   if (receipt.campaignId !== campaign.id)
     throw createError({ statusCode: 400, statusMessage: 'Cover receipt belongs to another campaign' })
-  if (receipt.sourceRevision !== campaign.revision)
-    throw createError({ statusCode: 409, statusMessage: 'Cover receipt was generated from another campaign revision' })
+  if (receipt.sourceRevision !== getCampaignSourceRevision(campaign))
+    throw createError({ statusCode: 409, statusMessage: 'Cover receipt was generated from another content source revision' })
 
   const outputPlatforms = receipt.outputs.map(output => output.platform)
   if (new Set(outputPlatforms).size !== outputPlatforms.length)
@@ -165,7 +171,7 @@ export function importCampaignCovers(
         summary: publication.pack.summary,
         tags: publication.pack.tags,
         title: publication.pack.title,
-      }, campaign.revision, now),
+      }, getCampaignSourceRevision(campaign), now),
       status: 'ready',
     }
   }
@@ -185,8 +191,8 @@ export function importCampaignVoiceover(
   assertRevision(campaign, expectedRevision)
   if (receipt.campaignId !== campaign.id)
     throw createError({ statusCode: 400, statusMessage: 'Voiceover receipt belongs to another campaign' })
-  if (receipt.sourceRevision !== campaign.revision)
-    throw createError({ statusCode: 409, statusMessage: 'Voiceover receipt was generated from another campaign revision' })
+  if (receipt.sourceRevision !== getCampaignSourceRevision(campaign))
+    throw createError({ statusCode: 409, statusMessage: 'Voiceover receipt was generated from another content source revision' })
   if (receipt.audio.kind !== 'audio' || !receipt.audio.sha256)
     throw createError({ statusCode: 400, statusMessage: 'Generated voiceover must include an audio asset with SHA-256' })
   if (campaign.assets.some(asset => asset.assetId === receipt.audio.assetId))
@@ -213,8 +219,8 @@ export function importCampaignRecordingTake(
   assertRevision(campaign, expectedRevision)
   if (receipt.campaignId !== campaign.id)
     throw createError({ statusCode: 400, statusMessage: 'Recording take receipt belongs to another campaign' })
-  if (receipt.sourceRevision !== campaign.revision)
-    throw createError({ statusCode: 409, statusMessage: 'Recording take was processed from another campaign revision' })
+  if (receipt.sourceRevision !== getCampaignSourceRevision(campaign))
+    throw createError({ statusCode: 409, statusMessage: 'Recording take was processed from another content source revision' })
 
   const assets = [...campaign.assets]
   attachOrAssertRecordingAsset(assets, receipt.original)
@@ -321,6 +327,8 @@ export function approveCampaignPublications(
       return publication
     if (!publication.pack)
       throw createError({ statusCode: 400, statusMessage: `${publication.platform} publication pack is not ready` })
+    if (!isPublicationPackCurrent(campaign, publication))
+      throw createError({ statusCode: 409, statusMessage: `${publication.platform} publication pack belongs to an older content source revision` })
     if (publication.status !== 'ready' && publication.status !== 'approved')
       throw createError({ statusCode: 409, statusMessage: `${publication.platform} publication cannot be approved from ${publication.status}` })
 

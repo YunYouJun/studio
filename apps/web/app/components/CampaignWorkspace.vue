@@ -12,6 +12,7 @@ import {
   FileVideo2,
   Link2,
   MessageSquarePlus,
+  PanelsTopLeft,
   Save,
   Sparkles,
 } from '@lucide/vue'
@@ -23,6 +24,7 @@ import {
   PUBLICATION_STATUS_LABELS,
 } from '@yunyoujun/studio-core'
 import { $fetch } from 'ofetch'
+import { NuxtLink } from '#components'
 import { computed, shallowRef, watch } from '#imports'
 import { getApiErrorMessage } from '../utils/api-errors'
 import PlatformLabel from './PlatformLabel.vue'
@@ -173,10 +175,16 @@ async function saveFeedback(): Promise<void> {
         <h2>{{ props.campaign.title }}</h2>
         <p>{{ props.campaign.summary }}</p>
       </div>
-      <a class="workspace-project-link focus-ring" :href="props.campaign.projectUrl" rel="noreferrer" target="_blank">
-        SOURCE
-        <ArrowUpRight :size="16" />
-      </a>
+      <div class="workspace-project-actions">
+        <NuxtLink class="workspace-project-link focus-ring" :to="`/campaigns/${props.campaign.id}`">
+          CONTENT
+          <PanelsTopLeft :size="15" />
+        </NuxtLink>
+        <a class="workspace-project-link focus-ring" :href="props.campaign.projectUrl" rel="noreferrer" target="_blank">
+          SOURCE
+          <ArrowUpRight :size="16" />
+        </a>
+      </div>
     </header>
 
     <div class="workspace-progress" :style="{ '--progress': `${getCampaignProgress(props.campaign.stage)}%` }" />

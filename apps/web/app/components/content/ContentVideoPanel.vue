@@ -77,7 +77,7 @@ onMounted(() => {
   border: 1px solid var(--line-strong);
   background:
     linear-gradient(125deg, transparent 46%, rgb(var(--warning-rgb) / 0.08) 46% 52%, transparent 52%),
-    #050908;
+    var(--media-background);
 }
 
 .video-stage iframe {

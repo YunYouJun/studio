@@ -2,6 +2,7 @@ import { createRequire } from 'node:module'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 import { resolveStudioRuntimeDefaults } from './config/studio-runtime'
+import { STUDIO_THEME_COLORS, STUDIO_THEME_STORAGE_KEY } from './shared/theme'
 
 const studioRequire = createRequire(import.meta.url)
 const cloudbaseServerEntry = fileURLToPath(import.meta.resolve('@cloudbase/js-sdk'))
@@ -13,6 +14,7 @@ const studioRuntime = resolveStudioRuntimeDefaults({
   nodeEnvironment: process.env.NODE_ENV,
   sessionPassword: process.env.NUXT_SESSION_PASSWORD,
 })
+const studioThemeInitScript = `(() => { try { const stored = localStorage.getItem('${STUDIO_THEME_STORAGE_KEY}'); const theme = stored === 'light' || stored === 'dark' ? stored : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; document.documentElement.dataset.theme = theme; document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '${STUDIO_THEME_COLORS.dark}' : '${STUDIO_THEME_COLORS.light}'); } catch {} })()`
 
 export default defineNuxtConfig({
   modules: [
@@ -40,8 +42,11 @@ export default defineNuxtConfig({
       },
       titleTemplate: '%s · YunYouJun Studio',
       meta: [
-        { name: 'theme-color', content: '#08110f' },
+        { name: 'theme-color', content: STUDIO_THEME_COLORS.light },
         { name: 'description', content: '云游君的私有创作运营工作台' },
+      ],
+      script: [
+        { innerHTML: studioThemeInitScript },
       ],
     },
   },

@@ -49,7 +49,7 @@ const boundPackCount = computed(() => props.campaign.publications.filter(publica
   top: 92px;
   align-self: start;
   border: 1px solid var(--line-strong);
-  background: #07100d;
+  background: var(--control-background);
 }
 
 .source-revision-rail > header {

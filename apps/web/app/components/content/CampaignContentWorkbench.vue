@@ -168,7 +168,7 @@ const props = defineProps<Props>()
   padding: 0 14px;
   border: 1px solid var(--line-strong);
   color: var(--ink-soft);
-  background: rgb(8 17 15 / 0.9);
+  background: var(--panel-background);
   grid-template-columns: auto 1fr auto 1fr auto;
   font-family: 'SFMono-Regular', Consolas, monospace;
   font-size: 0.6rem;
@@ -203,7 +203,7 @@ const props = defineProps<Props>()
   padding: 0;
   border: 1px solid var(--line-strong);
   border-radius: 0;
-  background: #07100d;
+  background: var(--control-background);
   grid-template-columns: repeat(5, 1fr);
 }
 
@@ -225,7 +225,7 @@ const props = defineProps<Props>()
 }
 
 .content-tabs :deep(.ui-tabs-trigger[data-state='active']) {
-  color: #07100d;
+  color: var(--warning-foreground);
   background: var(--warning);
   box-shadow: none;
 }

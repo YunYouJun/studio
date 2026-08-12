@@ -128,7 +128,7 @@ async function submit(): Promise<void> {
         <strong id="asset-direct-upload-title">先上传到 Drive，再自动回填引用</strong>
         <small>文件字节直达私有 COS；Studio 服务端只转发 reserve / complete 元数据。</small>
       </div>
-      <input type="file" accept="audio/*,image/*,video/*,.json,.srt,.vtt" @change="selectFile">
+      <input aria-label="选择要上传到 Drive 的素材文件" type="file" accept="audio/*,image/*,video/*,.json,.srt,.vtt" @change="selectFile">
       <Button type="button" variant="outline" :disabled="!selectedFile || driveUpload.pending.value" @click="uploadSelectedFile">
         {{ driveUpload.pending.value ? '正在直传' : '上传并验收' }}
       </Button>

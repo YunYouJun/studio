@@ -30,7 +30,7 @@ const props = defineProps<Props>()
 .content-document-panel {
   overflow: hidden;
   border: 1px solid var(--line);
-  background: rgb(8 17 15 / 0.76);
+  background: var(--panel-background);
 }
 
 .content-document-panel > header,

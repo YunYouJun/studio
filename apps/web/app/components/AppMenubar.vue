@@ -10,10 +10,13 @@ import {
   FolderOpen,
   LibraryBig,
   LogOut,
+  Moon,
   RadioTower,
+  Sun,
 } from '@lucide/vue'
 import { NuxtLink } from '#components'
 import { computed, navigateTo, useRoute, useRuntimeConfig, useUserSession } from '#imports'
+import { useStudioTheme } from '../composables/useStudioTheme'
 import {
   Menubar,
   MenubarContent,
@@ -28,6 +31,7 @@ import {
 const route = useRoute()
 const config = useRuntimeConfig()
 const { clear, user } = useUserSession()
+const { theme, toggleTheme } = useStudioTheme()
 
 const displayName = computed(() => user.value?.name || user.value?.handle || 'YunYouJun')
 const driveOrigin = computed(() => String(config.public.driveOrigin))
@@ -127,6 +131,17 @@ async function signOut(): Promise<void> {
         </MenubarContent>
       </MenubarMenu>
     </Menubar>
+
+    <button
+      class="theme-toggle focus-ring"
+      type="button"
+      :aria-label="theme === 'dark' ? '切换为浅色模式' : '切换为暗色模式'"
+      :title="theme === 'dark' ? '切换为浅色模式' : '切换为暗色模式'"
+      @click="toggleTheme"
+    >
+      <Sun v-if="theme === 'dark'" :size="15" />
+      <Moon v-else :size="15" />
+    </button>
 
     <div class="topbar-session" title="个人会话已连接">
       <RadioTower :size="13" />

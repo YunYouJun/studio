@@ -184,7 +184,7 @@ const phaseOneSteps = [
 .series-brief > div {
   padding: 20px;
   border: 1px solid var(--line);
-  background: rgb(255 255 255 / 0.018);
+  background: var(--surface-subtle);
 }
 
 .series-brief p {

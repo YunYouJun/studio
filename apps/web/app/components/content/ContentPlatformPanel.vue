@@ -101,7 +101,7 @@ const queueLabel = computed(() => props.campaign.publicationQueue
 .platform-pack {
   padding: 20px;
   border: 1px solid var(--line);
-  background: rgb(8 17 15 / 0.64);
+  background: var(--panel-background);
 }
 
 .platform-pack-head,
@@ -184,7 +184,7 @@ const queueLabel = computed(() => props.campaign.publicationQueue
   padding: 16px;
   border-left: 2px solid var(--interactive);
   color: var(--ink);
-  background: rgb(255 255 255 / 0.025);
+  background: var(--surface-subtle);
   font-family: 'IBM Plex Sans', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   font-size: 0.76rem;
   line-height: 1.75;

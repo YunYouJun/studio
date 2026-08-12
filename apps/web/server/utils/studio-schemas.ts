@@ -291,6 +291,15 @@ export const campaignSchema = z.object({
     })
 
     const publicationPlatforms = value.publications.map(publication => publication.platform)
+    publicationPlatforms.forEach((platform, index) => {
+      if (publicationPlatforms.indexOf(platform) !== index) {
+        context.addIssue({
+          code: 'custom',
+          message: 'A campaign can contain only one publication per platform',
+          path: ['publications', index, 'platform'],
+        })
+      }
+    })
     if (queuePlatforms.length !== value.targetPlatforms.length
       || queuePlatforms.some((platform, index) => value.targetPlatforms[index] !== platform)) {
       context.addIssue({
@@ -299,11 +308,10 @@ export const campaignSchema = z.object({
         path: ['publicationQueue'],
       })
     }
-    if (queuePlatforms.length !== publicationPlatforms.length
-      || queuePlatforms.some((platform, index) => publicationPlatforms[index] !== platform)) {
+    if (queuePlatforms.some((platform, index) => publicationPlatforms[index] !== platform)) {
       context.addIssue({
         code: 'custom',
-        message: 'Campaign publications must follow the publication queue order',
+        message: 'Queued campaign publications must follow the publication queue order before optional drafts',
         path: ['publications'],
       })
     }

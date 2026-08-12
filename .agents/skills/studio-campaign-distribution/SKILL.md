@@ -1,0 +1,36 @@
+---
+name: studio-campaign-distribution
+description: Prepare source-revision-bound, platform-tailored publication packs and release waves for YunYouJun Studio Campaigns across GitHub Release, X, V2EX, Weibo, WeChat Official Account, Xiaohongshu, Juejin, Douyin, and Bilibili. Use when adapting one Campaign source into channel-specific drafts, deciding required versus optional channels, reviewing content reuse, or preparing an approval-gated publication queue without publishing externally.
+---
+
+# Studio Campaign Distribution
+
+Turn one approved fact core into platform-native drafts while keeping durable state and final authority in Studio.
+
+## Workflow
+
+1. Read the Campaign, its content source, publications, assets, and existing queue. Stop if Brief, script, storyboard, or platform packs disagree on facts.
+2. Read [references/platform-contracts.md](references/platform-contracts.md) before drafting or reviewing any platform pack.
+3. Classify platforms as required queue targets or optional candidate drafts. Preserve optional drafts in the Campaign, but never let them block a required wave.
+4. Generate each platform pack from the same Campaign `sourceRevision`. Reuse facts and approved media; rewrite the hook, structure, evidence, CTA, and media plan for the platform contract.
+5. Keep GitHub Release as the canonical landing source when selected. Do not claim a tag, version, compatibility result, asset, metric, or publication URL that has not been verified.
+6. Validate the full queue in order. A later required wave remains blocked until every platform in each earlier required wave has a recorded canonical publication URL.
+7. Return reviewable artifacts and a Studio receipt with `requiresApproval: true`. Record optional drafts as such and identify missing facts, assets, links, or platform-native checks.
+8. End with human review in Studio. Do not approve, publish, or mark a publication as published.
+
+## Reuse rules
+
+- Preserve the fact core, dates, project identity, Agent Skill command, capability boundaries, and non-official disclaimer across every variant.
+- Prefer one master script and media source. Reframe for 9:16 rather than creating a second factual narrative.
+- Reuse the WeChat narrative for Xiaohongshu and Juejin only after rewriting it for visual scanning or technical proof.
+- Reuse the X hook for Weibo, but write a self-contained Chinese post and pair it with an approved image or watermark-free demo.
+- Write V2EX as a builder retrospective and feedback request, not as a press release.
+- Invalidate earlier approvals whenever content, assets, Campaign revision, or source revision changes.
+
+## Boundaries
+
+- Studio owns Campaign state, source revisions, queues, approvals, URLs, metrics, and audit receipts.
+- Drive/COS owns binary media. Persist only stable asset IDs and integrity hashes in packs.
+- This Skill owns one bounded preparation run and no durable state.
+- Platform credentials are outside this Skill. Never request or store them.
+- External publication always requires the owner’s final confirmation in Studio.

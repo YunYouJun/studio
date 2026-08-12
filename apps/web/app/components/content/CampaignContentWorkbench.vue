@@ -46,7 +46,7 @@ const props = defineProps<Props>()
     </header>
 
     <div class="source-tape" aria-label="内容源版本说明">
-      <span>ONE SOURCE / FIVE SURFACES</span>
+      <span>ONE SOURCE / PLATFORM VARIANTS</span>
       <i />
       <strong>{{ props.campaign.content.contentHash.slice(0, 16) }}</strong>
       <i />

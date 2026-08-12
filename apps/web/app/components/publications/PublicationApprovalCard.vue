@@ -55,6 +55,9 @@ const approvalExpiry = computed(() => {
         <Badge v-if="waveIndex >= 0" variant="muted">
           WAVE {{ String(waveIndex + 1).padStart(2, '0') }}
         </Badge>
+        <Badge v-else variant="muted">
+          候选渠道
+        </Badge>
         <Badge :variant="props.publication.status === 'published' ? 'success' : props.publication.status === 'approved' ? 'signal' : props.publication.status === 'failed' ? 'warning' : 'muted'">
           {{ PUBLICATION_STATUS_LABELS[props.publication.status] }}
         </Badge>

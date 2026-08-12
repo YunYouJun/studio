@@ -22,7 +22,7 @@ Turn prepared publication packs into integrity-pinned cover assets without movin
 ## Failure behavior
 
 - If no upload adapter is available, return `requires_action` with absolute local paths. Do not fabricate a successful Studio receipt.
-- If the target is X or Xiaohongshu and Everything Generator has no explicit preset, return `requires_action`. Never substitute another platform ratio; the publication pack can bind a separately prepared integrity-pinned cover or first-image asset.
+- If a target is not Bilibili or Douyin, return `requires_action` until Everything Generator has an explicit preset. Never substitute another platform ratio; the publication pack can bind a separately prepared integrity-pinned cover or first-image asset.
 - If the Campaign revision changed, do not retry against the new revision automatically; regenerate from the new publication packs.
 - If one platform fails, do not import a partial result. Preserve local outputs and identify the failing platform.
 - Never publish content or approve a publication. This Skill ends with assets waiting for human approval.

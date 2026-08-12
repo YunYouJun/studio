@@ -4,6 +4,7 @@ import { ArrowUpRight, CircleAlert, CircleCheck } from '@lucide/vue'
 import { getPublicationWaveIndex, isPublicationPackCurrent, PLATFORM_LABELS } from '@yunyoujun/studio-core'
 import { NuxtLink } from '#components'
 import { computed } from '#imports'
+import { PLATFORM_DISTRIBUTION_GUIDES } from '../../constants/platforms'
 
 interface Props {
   campaign: Campaign
@@ -20,7 +21,7 @@ const queueLabel = computed(() => props.campaign.publicationQueue
     <header>
       <div>
         <strong>平台包继承母稿事实</strong>
-        <p>平台只保存标题、正文、素材和节奏差异；source revision 不一致时必须重新生成并再次人工确认。{{ queueLabel ? ` 发布队列：${queueLabel}。` : '' }}</p>
+        <p>平台只保存表达、素材和节奏差异；必发渠道按 Wave 解锁，未入队内容是候选草稿。source revision 不一致时必须重新生成并再次人工确认。{{ queueLabel ? ` 发布队列：${queueLabel}。` : '' }}</p>
       </div>
       <NuxtLink :to="`/publications?campaign=${props.campaign.id}`">
         进入发布审批 <ArrowUpRight :size="14" />
@@ -30,7 +31,7 @@ const queueLabel = computed(() => props.campaign.publicationQueue
     <article v-for="publication in props.campaign.publications" :key="publication.platform" class="platform-pack">
       <div class="platform-pack-head">
         <div>
-          <span>{{ getPublicationWaveIndex(props.campaign, publication.platform) >= 0 ? `WAVE ${String(getPublicationWaveIndex(props.campaign, publication.platform) + 1).padStart(2, '0')} · ` : '' }}{{ publication.platform.toUpperCase() }}</span>
+          <span>{{ getPublicationWaveIndex(props.campaign, publication.platform) >= 0 ? `WAVE ${String(getPublicationWaveIndex(props.campaign, publication.platform) + 1).padStart(2, '0')} · ` : 'OPTIONAL · ' }}{{ publication.platform.toUpperCase() }}</span>
           <strong>{{ PLATFORM_LABELS[publication.platform] }}</strong>
         </div>
         <span :class="isPublicationPackCurrent(props.campaign, publication) ? 'current' : 'stale'">
@@ -40,6 +41,11 @@ const queueLabel = computed(() => props.campaign.publicationQueue
         </span>
       </div>
       <template v-if="publication.pack">
+        <div class="platform-strategy">
+          <p><span>渠道任务</span>{{ PLATFORM_DISTRIBUTION_GUIDES[publication.platform].role }}</p>
+          <p><span>内容复用</span>{{ PLATFORM_DISTRIBUTION_GUIDES[publication.platform].reuse }}</p>
+          <p><span>发布核验</span>{{ PLATFORM_DISTRIBUTION_GUIDES[publication.platform].checklist }}</p>
+        </div>
         <h3>{{ publication.pack.title }}</h3>
         <p>{{ publication.pack.summary }}</p>
         <pre>{{ publication.pack.body }}</pre>
@@ -138,6 +144,30 @@ const queueLabel = computed(() => props.campaign.publicationQueue
   margin: 25px 0 7px;
   font-family: 'Iowan Old Style', 'Songti SC', serif;
   font-size: 1.25rem;
+}
+
+.platform-strategy {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+  padding: 12px 14px;
+  border-left: 2px solid var(--warning);
+  background: rgb(255 216 2 / 0.045);
+}
+
+.platform-strategy p {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.7rem;
+  line-height: 1.55;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+}
+
+.platform-strategy span {
+  color: var(--warning);
+  font-family: 'SFMono-Regular', Consolas, monospace;
 }
 
 .platform-pack > p {

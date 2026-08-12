@@ -59,12 +59,13 @@ Keep a recipe and its adapter inside Studio until at least one condition is true
 
 Until then, another repository would add discovery, dependency and release overhead without creating a real boundary.
 
-## First implementation: `$publish-content`
+## Platform distribution: `$studio-campaign-distribution`
 
-The repository-local skill lives in `skills/publish-content`. It accepts a campaign JSON file, generates reviewable Bilibili, Douyin, Xiaohongshu and X variants, and writes a deterministic receipt with:
+The repository-local Skill lives in `.agents/skills/studio-campaign-distribution`. It accepts a Campaign snapshot, reads the current content source, generates reviewable platform-native packs for the selected channels, separates required waves from optional candidate drafts and writes a deterministic receipt with:
 
 - the campaign and invocation IDs;
 - artifact paths or Drive references;
+- the shared source revision and required/optional channel classification;
 - `requiresApproval: true`;
 - success, partial or failure status;
 - sanitized warnings and retry guidance.
@@ -75,7 +76,7 @@ The skill never publishes automatically, never asks for platform credentials and
 POST /api/campaigns/:campaignId/receipts
 ```
 
-The platform remains the durable workflow view; the skill remains a bounded execution recipe. This avoids building a generic workflow engine before real campaigns reveal a need for one.
+The platform remains the durable workflow view; the Skill remains a bounded execution recipe. It never approves, publishes or marks a platform as published. Platform-specific contracts live in the Skill reference so Studio UI hints and agent execution share the same operational model without moving Campaign state into Markdown.
 
 ## Multi-platform cover integration
 
@@ -87,7 +88,7 @@ POST /api/campaigns/:campaignId/covers/import
 
 The import is atomic: Studio verifies the Campaign revision, attaches integrity-pinned cover assets, records `projectRef` on the matching publication packs, invalidates older approvals and writes one Skill receipt. The browser link to Everything Generator includes `projectRef`; HTTP(S) references can load automatically, while private or custom references remain available through manual `cover.json` import.
 
-The deterministic cover-generator intersection is Bilibili and Douyin. X and Xiaohongshu remain `requires_action` for generated covers until Everything Generator has explicit presets; adapters must not substitute another platform ratio. Their publication packs can still bind an integrity-pinned cover or first-image asset and proceed through Studio's manual approval and publication receipt flow.
+The deterministic cover-generator intersection is Bilibili and Douyin. Every other platform remains `requires_action` for generated covers until Everything Generator has an explicit preset; adapters must not substitute another platform ratio. Those publication packs can still bind an integrity-pinned cover or first-image asset and proceed through Studio's manual approval and publication receipt flow.
 
 ## AI voiceover integration
 

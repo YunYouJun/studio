@@ -129,7 +129,7 @@ describe('campaign cover receipt schema', () => {
     }).success).toBe(false)
   })
 
-  it('persists an ordered publication queue that exactly covers campaign publications', () => {
+  it('persists an ordered publication queue and allows optional drafts after queued publications', () => {
     const campaign = {
       assets: [],
       createdAt: '2026-08-12T00:00:00.000Z',
@@ -147,6 +147,7 @@ describe('campaign cover receipt schema', () => {
         { platform: 'xiaohongshu', status: 'planned' },
         { platform: 'douyin', status: 'planned' },
         { platform: 'bilibili', status: 'planned' },
+        { platform: 'juejin', status: 'planned' },
       ],
       revision: 15,
       stage: 'draft',
@@ -160,6 +161,10 @@ describe('campaign cover receipt schema', () => {
     expect(campaignSchema.safeParse({
       ...campaign,
       targetPlatforms: ['x', 'xiaohongshu', 'wechat_official', 'douyin', 'bilibili'],
+    }).success).toBe(false)
+    expect(campaignSchema.safeParse({
+      ...campaign,
+      publications: [...campaign.publications, { platform: 'juejin', status: 'planned' }],
     }).success).toBe(false)
   })
 

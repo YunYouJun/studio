@@ -6,8 +6,9 @@
 - 核心角度：用 AI 辅助开发，让一个始于 2019 年、咕了七年的个人项目重新成为可访问、可使用、可继续维护的作品
 - 第二卖点：ak-ui 不只能被人阅读，还提供可安装的 Agent Skill，让 AI 编程工具根据现有项目选择 Token、CSS Core 或 Vue Registry 的最小接入路径
 - 视觉预览时长：79.37 秒；修订版旁白与最终时轴在人工确认后锁定
-- 发布平台：X、微信公众号、小红书、抖音 9:16、哔哩哔哩 16:9
-- 发布队列：X → 微信公众号 / 小红书 → 抖音 / 哔哩哔哩；同一波可并行，后一波必须等待前一波全部登记发布链接
+- 必发平台：GitHub Release、X、V2EX、微博、微信公众号、小红书、抖音 9:16、哔哩哔哩 16:9
+- 候选草稿：掘金；保存技术长文版本，但不阻塞必发队列
+- 发布队列：GitHub Release → X → V2EX / 微博 → 微信公众号 / 小红书 → 抖音 / 哔哩哔哩；同一波可并行，后一波必须等待前一波全部登记发布链接
 - 叙事原则：先展示最终效果，再解释旧项目的问题和 AI 的真实作用；不把它包装成一键生成
 
 ## 标题与封面
@@ -24,6 +25,9 @@
 - 抖音短标题：`七年前咕掉的 UI，现在成了可安装的 AI Skill`
 - 微信公众号：`七年后，我用 AI 复活了一个停更的 UI 项目`
 - 小红书：`AI 复活七年前的 UI 坑`
+- V2EX：`七年后，我用 AI 复活了 2019 年写的 ak-ui，还把它做成了 Agent Skill`
+- 微博：`七年前咕掉的 ak-ui，被 AI 重新启动了`
+- 掘金：`把一套 UI 设计语言交给 AI：ak-ui Agent Skill 的三种接入路径`
 - 封面主文案：`AI 复活 ak-ui`
 - 封面副文案：`AI × 明日方舟风格 UI`
 
@@ -131,6 +135,89 @@ npx skills add YunYouJun/ak-ui --skill ak-ui
 - 首帖：`ak-ui is back after seven years — now with an installable Agent Skill. It inspects your stack, brand constraints and existing primitives, then chooses the smallest path: Tokens, zero-runtime CSS Core, or Vue Registry. npx skills add YunYouJun/ak-ui --skill ak-ui`
 - 跟帖 1：`The goal is not to wrap every component. ak-ui is a reusable design reference with accent / system / terminal modes, designed to preserve the host product's brand and accessibility foundations.`
 - 跟帖 2：`AI did not replace direction or review. I used it to rebuild the feedback loop: docs, demos, tests and visual comparison. Guide: https://ak-ui.yyj.moe/guide/ai-skill`
+
+### GitHub Release
+
+- 标题：`ak-ui: revived after seven years, now with an Agent Skill`
+- 正文：
+
+  ak-ui started in 2019 as an Arknights-inspired UI study. Seven years later, the project is active again with updated documentation, demos, tests, a zero-runtime CSS Core, copyable Vue Registry components, and an installable Agent Skill.
+
+  The Skill inspects the host project's stack, styling foundation, brand constraints, accessibility baseline, and existing primitives before choosing the smallest integration path: Token-only, CSS Core, or Vue Registry.
+
+  `npx skills add YunYouJun/ak-ui --skill ak-ui`
+
+  Invoke `$ak-ui`, choose `accent`, `system`, or `terminal`, and review the generated changes through the Skill's integrate, build, extend, review, and verify workflow. The resulting site does not require an AI runtime.
+
+  Documentation: `https://ak-ui.yyj.moe/guide/ai-skill`
+
+  Live showcase: `https://ak-ui.yyj.moe/showcase/`
+
+  ak-ui is an unofficial fan project and is not affiliated with Hypergryph or Arknights.
+
+- 发布核验：只列出当前 commit 已验证的能力；最终版本号、tag、变更列表与兼容性说明在人工确认时补齐。
+
+### V2EX
+
+- 标题：`七年后，我用 AI 复活了 2019 年写的 ak-ui，还把它做成了 Agent Skill`
+- 正文：
+
+  2019 年读研入学前，我因为《明日方舟》开服做了 ak-ui。项目活跃了一阵，但当时没怎么宣传，也没建立文档、构建、部署和反馈的维护循环，后来就慢慢停了。
+
+  七年后，我用 AI 重新把它启动起来。这里的 AI 不是“一句话生成网站”：我仍然负责方向、审美和验收，AI 主要帮我迁移旧文档、统一示例、补测试，再通过截图对比反复校准间距与交互。
+
+  现在的 ak-ui 更像一套开放设计参考，而不是要求全量接入的组件库：
+
+  - Token-only：只复用颜色、字体、间距和几何语言
+  - CSS Core：零运行时，直接接入现有页面
+  - Vue Registry：按需复制组件源码继续修改
+
+  这次还补了一个可安装的 Agent Skill：
+
+  `npx skills add YunYouJun/ak-ui --skill ak-ui`
+
+  调用 `$ak-ui` 后，它会先检查现有技术栈、品牌约束、无障碍基础和组件，再选择最小接入路径，而不是覆盖掉原项目。
+
+  项目：`https://github.com/YunYouJun/ak-ui`
+
+  Skill 指南：`https://ak-ui.yyj.moe/guide/ai-skill`
+
+  想请大家帮忙看两个问题：这三条接入路径是否足够清楚？如果让 AI 把这种设计语言接入真实项目，你最担心它破坏什么？
+
+- 节点：优先「分享创造」；若内容转为重复品牌推广，应改投「推广」。
+
+### 微博
+
+- 标题：`七年前咕掉的 ak-ui，被 AI 重新启动了`
+- 正文：
+
+  2019 年，我因为《明日方舟》开服做了 ak-ui；开发一阵后，它和很多“三分钟热度”的个人项目一样慢慢停了。
+
+  七年后，我用 AI 把它重新启动：迁移文档、统一示例、补测试，再用截图对比反复校准。现在它不只是 Token、零运行时 CSS Core 和可复制的 Vue 组件，还能安装成 Agent Skill，先检查你的技术栈与品牌约束，再选择最小接入路径。
+
+  `npx skills add YunYouJun/ak-ui --skill ak-ui`
+
+  项目与 Demo：`https://ak-ui.yyj.moe/guide/ai-skill`
+
+- 素材：复用小红书首图或 10–20 秒无水印 Demo；单条正文必须脱离图片也能读懂。
+- 话题：`#AI编程#` `#开源项目#` `#前端开发#`
+
+### 掘金（候选草稿）
+
+- 标题：`把一套 UI 设计语言交给 AI：ak-ui Agent Skill 的三种接入路径`
+- 正文：
+
+  组件库通常告诉开发者“该安装什么”，但 AI 编程还需要知道“面对一个已有项目，应该接入到什么程度”。ak-ui Agent Skill 把这件事拆成检查、选择和验证三个阶段。
+
+  安装：`npx skills add YunYouJun/ak-ui --skill ak-ui`，随后调用 `$ak-ui`。
+
+  Skill 首先检查技术栈、现有样式基础、品牌约束、无障碍要求和交互原语，再选择三条最小路径之一：Token-only 只引入视觉变量；CSS Core 提供零运行时的结构和样式；Vue Registry 则复制可继续修改的组件源码。表达层还可以选择 `accent`、`system` 或 `terminal`，避免所有页面都被强行改成同一种密度。
+
+  这套流程的重点不是让 AI 替代设计判断，而是把集成、构建、扩展、评审和验证变成显式步骤。最终产物保留宿主项目的品牌与无障碍基础，也不依赖 AI 运行时。
+
+  后续正文应补充一次真实接入前后的代码差异、构建结果和视觉对比，再决定是否进入发布队列。
+
+- 状态：只生成并保存草稿；没有真实接入案例和人工确认时不发布，也不阻塞其他平台。
 
 ## 视觉与声音方向
 

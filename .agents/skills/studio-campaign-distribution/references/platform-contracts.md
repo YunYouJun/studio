@@ -1,0 +1,29 @@
+# Platform contracts
+
+## Queue model
+
+- Put required channels in `Campaign.targetPlatforms` and cover them exactly once in `publicationQueue` order.
+- Store optional candidate drafts after queued publications. Label them as optional and exclude them from required-wave blockers.
+- Bind every pack to the current `Campaign.content.sourceRevision`; regenerate stale packs before approval.
+
+## Channel matrix
+
+| Platform | Primary job | Required pack shape | Reuse and checks |
+| --- | --- | --- | --- |
+| GitHub Release | Canonical source and conversion endpoint | Verified release title, actual changes, install/use steps, Demo/docs links, compatibility notes, disclaimer | Derive facts from repository and Brief. Fill tag and version only after verification. |
+| X | Concise English positioning | One standalone first post, optional evidence replies, direct source link | Lead with result, Agent Skill command, and three paths. Keep boundaries in replies. |
+| V2EX | Developer feedback | Builder story, current capability list, one technical proof, direct links, specific questions | Prefer 分享创造 for an individual new work. Remove press-release language and inflated claims. |
+| Weibo | Low-cost Chinese visual reach | Self-contained short post, image or short watermark-free Demo, direct link, few relevant topics | Reuse the X hook and Xiaohongshu visual, but do not require a thread to understand it. |
+| WeChat Official Account | Complete Chinese narrative | Title, share summary, chronological body, responsibility boundary, Agent Skill guide, project links | Reuse the master narrative and retain enough detail for relationship-based sharing. |
+| Xiaohongshu | Visual story and natural search | Searchable title, first-image copy, ordered media, scannable body, topics, interaction CTA | Convert the WeChat facts into short sections and concrete takeaways. Require an integrity-pinned first asset. |
+| Juejin | Optional technical long tail | Problem-led title, architecture or integration paths, commands/code, build and visual verification | Rewrite the WeChat article as a technical tutorial. Keep optional until real integration evidence exists. |
+| Douyin | Fast vertical proof | First-second hook, 9:16 shot plan, short caption, first-frame copy, safe-zone check | Reuse master beats and voice facts; reframe rather than shrinking 16:9. Show Skill and paths within 8–10 seconds. |
+| Bilibili | Complete video explanation | Explanatory title, full description, chapters/demo cues, cover, pinned comment | Reuse the 16:9 master and full narrative. Keep source links and install command in description or pinned comment. |
+
+## Common approval checklist
+
+1. Verify dates, links, commands, project scope, trademark relationship, and capability claims against the source revision.
+2. Confirm the platform title, opening, body structure, CTA, tags, and media plan differ for a reason.
+3. Confirm every referenced asset exists in Drive/COS and has the expected SHA-256.
+4. Confirm later-wave packs remain blocked until earlier-wave publication URLs are recorded.
+5. Confirm Studio, not the Skill, holds the final human approval and published receipt.

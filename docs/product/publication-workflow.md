@@ -7,23 +7,37 @@ Every project update is one campaign. Platform copy is a variant of that campaig
 ## Per-platform lifecycle
 
 ```text
-planned -> ready -> human publish -> published -> 24h review -> 7d review
+planned -> ready -> approved -> human publish -> published -> 24h review -> 7d review
                     \-> failed / retry
 ```
 
 - `planned`: the platform is selected but no complete package exists.
 - `ready`: title, body, cover, tags, link and checklist are ready for review.
+- `approved`: the owner approved the exact pack, source revision and asset hashes for a short validity window.
 - `published`: the human-confirmed platform URL and timestamp have been recorded.
 - `failed`: a rejected upload, moderation problem or incomplete receipt needs attention.
 
-The supported platform set is Bilibili, Douyin, Xiaohongshu and X. Xiaohongshu entered as an owner-approved experiment with an explicit note/video-note pack contract; keep it out of the default selection until two real campaigns confirm the format and metric needs. Future platforms still require either repeated campaign evidence or an explicit owner decision accompanied by a platform contract and tests.
+The supported platform set is GitHub Release, X, V2EX, Weibo, WeChat Official Account, Xiaohongshu, Juejin, Douyin and Bilibili. Required platforms live in `targetPlatforms` and are covered exactly once by `publicationQueue`; optional candidate drafts may be stored after queued publications without blocking a required wave. Future platforms still require either repeated campaign evidence or an explicit owner decision accompanied by a platform contract and tests.
 
 | Platform | Repeatable variant contract |
 | --- | --- |
+| GitHub Release | verified release facts, install/use steps, Demo/docs links, compatibility notes and disclaimer |
+| X | compact English build note or thread outline with a direct source link |
+| V2EX | authentic builder retrospective, current technical proof, direct links and specific feedback questions |
+| Weibo | self-contained Chinese short post, approved visual or short Demo, direct link and limited topics |
+| WeChat Official Account | full Chinese narrative, share summary, responsibility boundary, Agent Skill guide and project links |
+| Xiaohongshu | durable `note` or `video-note` format, natural search title, first-image copy, ordered media plan, scannable body, topics and interaction CTA |
+| Juejin | problem-led technical article with commands, integration paths, build results and visual verification; optional until evidence is complete |
 | Bilibili | explanatory title, context-rich description, optional chapter/demo cues |
 | Douyin | immediate hook, short spoken or shot structure, concise caption, first-frame copy |
-| Xiaohongshu | durable `note` or `video-note` format, natural search title, first-image copy, ordered media plan, scannable body, topics and interaction CTA |
-| X | compact build note or thread outline with a direct source link |
+
+## Studio interface
+
+- `Brief / 脚本 / 分镜 / 视频预览 / 平台包` are five views of one content source, not separate projects.
+- The Platform Pack view shows each channel's task, reuse source and pre-publication check beside its draft.
+- `WAVE NN` marks a required channel. `OPTIONAL / 候选渠道` marks a stored draft that does not block the main queue.
+- The publication workspace only allows approval when the exact pack is current, required earlier waves are published, asset hashes match and the owner explicitly selects the platform.
+- Any content, media, Campaign revision or source revision change invalidates earlier approvals.
 
 ## Publication receipt
 
@@ -47,7 +61,7 @@ No skill may mark content as published without a platform URL or a platform-nati
 
 1. Create the campaign from a real project URL and write one concrete next action.
 2. Advance one stage at a time in the control panel. The server checks the campaign revision before accepting the change.
-3. Run `$publish-content` with the campaign JSON. Review the generated pack before using it.
+3. Run `$studio-campaign-distribution` with the Campaign snapshot. Review its required waves and optional drafts before recording the receipt.
 4. POST the skill receipt to `/api/campaigns/:id/receipts`; this records artifacts but does not mark any platform as published.
 5. Publish manually, then register the canonical platform URL and native content ID in the publication panel. Studio rejects this transition unless the exact pack, asset hashes and Campaign revision still have an unexpired human approval.
 6. Record operational friction through “记录流程问题”. Treat repeated receipts as product backlog evidence.

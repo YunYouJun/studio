@@ -16,7 +16,17 @@ export const CAMPAIGN_STAGE_LABELS: Record<CampaignStage, string> = {
   measuring: '复盘中',
 }
 
-export const PLATFORM_IDS = ['bilibili', 'douyin', 'wechat_official', 'xiaohongshu', 'x'] as const
+export const PLATFORM_IDS = [
+  'bilibili',
+  'douyin',
+  'github_release',
+  'juejin',
+  'v2ex',
+  'wechat_official',
+  'weibo',
+  'xiaohongshu',
+  'x',
+] as const
 
 export const PUBLICATION_FORMATS = ['note', 'video-note'] as const
 
@@ -27,7 +37,11 @@ export const RECEIPT_STATUSES = ['failed', 'requires_action', 'succeeded'] as co
 export const PLATFORM_LABELS: Record<(typeof PLATFORM_IDS)[number], string> = {
   bilibili: '哔哩哔哩',
   douyin: '抖音',
+  github_release: 'GitHub Release',
+  juejin: '掘金',
+  v2ex: 'V2EX',
   wechat_official: '微信公众号',
+  weibo: '微博',
   xiaohongshu: '小红书',
   x: 'X',
 }

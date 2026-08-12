@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import type { Campaign, Publication } from '@yunyoujun/studio-core'
 import { ArrowUpRight, CheckCircle2, FilePenLine, ShieldCheck } from '@lucide/vue'
-import { PLATFORM_LABELS, PUBLICATION_STATUS_LABELS } from '@yunyoujun/studio-core'
+import {
+  getPublicationQueueBlockers,
+  getPublicationWaveIndex,
+  PLATFORM_LABELS,
+  PUBLICATION_STATUS_LABELS,
+} from '@yunyoujun/studio-core'
 import { computed } from '#imports'
 import PlatformLabel from '../PlatformLabel.vue'
 import { Badge } from '../ui/badge'
@@ -24,7 +29,13 @@ interface Emits {
 const props = defineProps<Props>()
 const emit = defineEmits<Emits>()
 
-const canSelect = computed(() => props.publication.status === 'ready' && Boolean(props.publication.pack))
+const waveIndex = computed(() => getPublicationWaveIndex(props.campaign, props.publication.platform))
+const queueBlockers = computed(() => getPublicationQueueBlockers(props.campaign, props.publication.platform))
+const canSelect = computed(() => (
+  props.publication.status === 'ready'
+  && Boolean(props.publication.pack)
+  && queueBlockers.value.length === 0
+))
 const approvalExpiry = computed(() => {
   if (!props.publication.approval)
     return ''
@@ -41,6 +52,9 @@ const approvalExpiry = computed(() => {
     <header>
       <div>
         <span class="platform-badge"><PlatformLabel :platform="props.publication.platform" /></span>
+        <Badge v-if="waveIndex >= 0" variant="muted">
+          WAVE {{ String(waveIndex + 1).padStart(2, '0') }}
+        </Badge>
         <Badge :variant="props.publication.status === 'published' ? 'success' : props.publication.status === 'approved' ? 'signal' : props.publication.status === 'failed' ? 'warning' : 'muted'">
           {{ PUBLICATION_STATUS_LABELS[props.publication.status] }}
         </Badge>
@@ -61,6 +75,7 @@ const approvalExpiry = computed(() => {
         <span v-for="tag in props.publication.pack.tags" :key="tag">#{{ tag }}</span>
       </div>
       <small>绑定 {{ props.publication.pack.assetIds.length }} 项素材 · 来源 REV {{ props.publication.pack.sourceRevision }} · 当前 REV {{ props.campaign.revision }}</small>
+      <small v-if="queueBlockers.length">等待 {{ queueBlockers.map(platform => PLATFORM_LABELS[platform]).join(' / ') }} 发布后解锁批准</small>
     </div>
     <div v-else class="publication-pack-empty">
       <FilePenLine :size="22" />

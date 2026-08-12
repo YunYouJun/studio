@@ -11,7 +11,7 @@ Required fields:
   "title": "Studio creator operations launch",
   "projectUrl": "https://github.com/YunYouJun/studio",
   "summary": "Verified content facts",
-  "targetPlatforms": ["bilibili", "douyin", "xiaohongshu", "x"],
+  "targetPlatforms": ["bilibili", "douyin", "wechat_official", "xiaohongshu", "x"],
   "authorNarrative": {
     "source": "user_confirmed",
     "originalText": "The creator's verbatim private draft.",

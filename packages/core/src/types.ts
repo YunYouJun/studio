@@ -148,6 +148,12 @@ export interface Publication {
   url?: string
 }
 
+export interface CampaignPublicationWave {
+  id: string
+  label: string
+  platforms: PlatformId[]
+}
+
 export interface CampaignSeriesRef {
   episodeNumber: number
   seriesId: string
@@ -159,6 +165,7 @@ export interface Campaign {
   createdAt: string
   id: string
   nextAction: string
+  publicationQueue?: CampaignPublicationWave[]
   projectUrl: string
   publications: Publication[]
   recording?: CampaignRecordingWorkflow

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Campaign, PlatformId } from '@yunyoujun/studio-core'
 import { ShieldCheck } from '@lucide/vue'
+import { PLATFORM_LABELS } from '@yunyoujun/studio-core'
 import { $fetch } from 'ofetch'
 import { computed, shallowRef, useRoute, useRuntimeConfig, watch } from '#imports'
 import { useWorkbenchMutation } from '../../composables/useWorkbenchMutation'
@@ -30,6 +31,9 @@ const packPlatform = shallowRef<PlatformId>('bilibili')
 const { errorMessage, pending, run } = useWorkbenchMutation()
 
 const selectedCampaign = computed(() => props.campaigns.find(campaign => campaign.id === selectedCampaignId.value) ?? props.campaigns[0])
+const publicationQueueLabel = computed(() => selectedCampaign.value?.publicationQueue
+  ?.map(wave => wave.platforms.map(platform => PLATFORM_LABELS[platform]).join(' / '))
+  .join(' → '))
 
 watch(() => props.campaigns, (campaigns) => {
   if (!campaigns.some(campaign => campaign.id === selectedCampaignId.value))
@@ -94,6 +98,7 @@ async function approveSelected(): Promise<void> {
       </div>
       <div>
         <strong>{{ selectedCampaign.summary }}</strong>
+        <span v-if="publicationQueueLabel" class="utility-label">发布队列：{{ publicationQueueLabel }}</span>
         <a :href="selectedCampaign.projectUrl" rel="noreferrer" target="_blank">核对事实来源 ↗</a>
       </div>
     </header>

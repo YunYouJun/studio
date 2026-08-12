@@ -152,7 +152,7 @@ export const publicationSchema = z.object({
   status: publicationStatusSchema,
   url: z.url().max(2048).optional(),
 }).superRefine((value, context) => {
-  if (!value.pack)
+  if (!value.pack || value.status === 'planned')
     return
 
   for (const field of getMissingPublicationPackFields(value.platform, value.pack)) {
@@ -162,6 +162,12 @@ export const publicationSchema = z.object({
       path: ['pack', field],
     })
   }
+})
+
+export const campaignPublicationWaveSchema = z.object({
+  id: z.string().trim().min(1).max(96),
+  label: z.string().trim().min(1).max(120),
+  platforms: z.array(platformSchema).min(1).max(PLATFORM_IDS.length),
 })
 
 export const campaignSeriesRefSchema = z.object({
@@ -247,6 +253,7 @@ export const campaignSchema = z.object({
   createdAt: z.iso.datetime({ offset: true }),
   id: z.string().trim().min(1).max(96),
   nextAction: z.string().trim().min(1).max(240),
+  publicationQueue: z.array(campaignPublicationWaveSchema).min(1).max(PLATFORM_IDS.length).optional(),
   projectUrl: z.url().max(2048),
   publications: z.array(publicationSchema).max(10),
   recording: campaignRecordingWorkflowSchema.optional(),
@@ -258,25 +265,69 @@ export const campaignSchema = z.object({
   title: z.string().trim().min(1).max(160),
   updatedAt: z.iso.datetime({ offset: true }),
 }).superRefine((value, context) => {
-  if (!value.recording)
-    return
-  const assetIds = new Set(value.assets.map(asset => asset.assetId))
-  value.recording.takes.forEach((take, index) => {
-    if (!assetIds.has(take.originalAssetId)) {
+  if (value.publicationQueue) {
+    const waveIds = new Set<string>()
+    const queuePlatforms: string[] = []
+    value.publicationQueue.forEach((wave, waveIndex) => {
+      if (waveIds.has(wave.id)) {
+        context.addIssue({
+          code: 'custom',
+          message: 'Publication queue wave IDs must be unique',
+          path: ['publicationQueue', waveIndex, 'id'],
+        })
+      }
+      waveIds.add(wave.id)
+
+      wave.platforms.forEach((platform, platformIndex) => {
+        if (queuePlatforms.includes(platform)) {
+          context.addIssue({
+            code: 'custom',
+            message: 'A platform can appear in only one publication queue wave',
+            path: ['publicationQueue', waveIndex, 'platforms', platformIndex],
+          })
+        }
+        queuePlatforms.push(platform)
+      })
+    })
+
+    const publicationPlatforms = value.publications.map(publication => publication.platform)
+    if (queuePlatforms.length !== value.targetPlatforms.length
+      || queuePlatforms.some((platform, index) => value.targetPlatforms[index] !== platform)) {
       context.addIssue({
         code: 'custom',
-        message: 'Recording original asset must be attached to the campaign',
-        path: ['recording', 'takes', index, 'originalAssetId'],
+        message: 'Publication queue must cover target platforms in release order',
+        path: ['publicationQueue'],
       })
     }
-    if (take.processedAssetId && !assetIds.has(take.processedAssetId)) {
+    if (queuePlatforms.length !== publicationPlatforms.length
+      || queuePlatforms.some((platform, index) => publicationPlatforms[index] !== platform)) {
       context.addIssue({
         code: 'custom',
-        message: 'Recording processed asset must be attached to the campaign',
-        path: ['recording', 'takes', index, 'processedAssetId'],
+        message: 'Campaign publications must follow the publication queue order',
+        path: ['publications'],
       })
     }
-  })
+  }
+
+  if (value.recording) {
+    const assetIds = new Set(value.assets.map(asset => asset.assetId))
+    value.recording.takes.forEach((take, index) => {
+      if (!assetIds.has(take.originalAssetId)) {
+        context.addIssue({
+          code: 'custom',
+          message: 'Recording original asset must be attached to the campaign',
+          path: ['recording', 'takes', index, 'originalAssetId'],
+        })
+      }
+      if (take.processedAssetId && !assetIds.has(take.processedAssetId)) {
+        context.addIssue({
+          code: 'custom',
+          message: 'Recording processed asset must be attached to the campaign',
+          path: ['recording', 'takes', index, 'processedAssetId'],
+        })
+      }
+    })
+  }
 })
 
 export const createCampaignSchema = z.object({

@@ -27,11 +27,32 @@ export function getMissingPublicationPackFields(
 
 export interface PublicationApprovalCheck {
   approved: boolean
-  reason?: 'approval_expired' | 'approval_mismatch' | 'approval_missing' | 'asset_changed' | 'campaign_changed' | 'pack_changed' | 'pack_missing' | 'source_changed' | 'status_invalid'
+  reason?: 'approval_expired' | 'approval_mismatch' | 'approval_missing' | 'asset_changed' | 'campaign_changed' | 'pack_changed' | 'pack_missing' | 'publication_queue_blocked' | 'source_changed' | 'status_invalid'
 }
 
 export function findPublication(campaign: Campaign, platform: PlatformId): Publication | undefined {
   return campaign.publications.find(publication => publication.platform === platform)
+}
+
+export function getPublicationWaveIndex(campaign: Campaign, platform: PlatformId): number {
+  return campaign.publicationQueue?.findIndex(wave => wave.platforms.includes(platform)) ?? -1
+}
+
+export function getPublicationQueueBlockers(campaign: Campaign, platform: PlatformId): PlatformId[] {
+  const waveIndex = getPublicationWaveIndex(campaign, platform)
+  if (waveIndex <= 0 || !campaign.publicationQueue)
+    return []
+
+  return campaign.publicationQueue
+    .slice(0, waveIndex)
+    .flatMap(wave => wave.platforms)
+    .filter((candidate) => {
+      return findPublication(campaign, candidate)?.status !== 'published'
+    })
+}
+
+export function isPublicationQueueUnlocked(campaign: Campaign, platform: PlatformId): boolean {
+  return getPublicationQueueBlockers(campaign, platform).length === 0
 }
 
 export function isPublicationApprovedForPublish(
@@ -42,6 +63,8 @@ export function isPublicationApprovedForPublish(
   const publication = findPublication(campaign, platform)
   if (!publication?.pack)
     return { approved: false, reason: 'pack_missing' }
+  if (!isPublicationQueueUnlocked(campaign, platform))
+    return { approved: false, reason: 'publication_queue_blocked' }
   if (!isPublicationPackCurrent(campaign, publication))
     return { approved: false, reason: 'source_changed' }
   if (!publication.approval)

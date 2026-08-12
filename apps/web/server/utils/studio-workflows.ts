@@ -14,9 +14,11 @@ import { randomUUID } from 'node:crypto'
 import {
   getCampaignSourceRevision,
   getMissingPublicationPackFields,
+  getPublicationQueueBlockers,
   invalidatePublicationApprovals,
   isPublicationApprovedForPublish,
   isPublicationPackCurrent,
+  PLATFORM_LABELS,
 } from '@yunyoujun/studio-core'
 import { createError } from 'h3'
 import { createPublicationApproval, createPublicationPack } from './studio-factories'
@@ -322,6 +324,16 @@ export function approveCampaignPublications(
   const selected = new Set(platforms)
   const unapprovedPublications = invalidatePublicationApprovals(campaign.publications)
 
+  for (const platform of platforms) {
+    const blockers = getPublicationQueueBlockers(campaign, platform)
+    if (blockers.length > 0) {
+      throw createError({
+        statusCode: 409,
+        statusMessage: `${PLATFORM_LABELS[platform]} is waiting for ${blockers.map(blocker => PLATFORM_LABELS[blocker]).join(', ')} to be published`,
+      })
+    }
+  }
+
   const publications = unapprovedPublications.map((publication) => {
     if (!selected.has(publication.platform))
       return publication
@@ -383,9 +395,18 @@ export function recordCampaignPublication(
     status: 'published',
   }
   const allPublished = publications.every(publication => publication.status === 'published')
+  const campaignAfterPublication = { ...campaign, publications }
+  const unlockedPlatforms = publications
+    .filter(publication => publication.status !== 'published')
+    .filter(publication => getPublicationQueueBlockers(campaignAfterPublication, publication.platform).length === 0)
+    .map(publication => PLATFORM_LABELS[publication.platform])
 
   return {
-    nextAction: allPublished ? '安排 24 小时首轮反馈采集' : '继续完成剩余平台发布并登记链接',
+    nextAction: allPublished
+      ? '安排 24 小时首轮反馈采集'
+      : unlockedPlatforms.length > 0
+        ? `下一波已解锁：准备并确认 ${unlockedPlatforms.join(' / ')}`
+        : '继续完成当前波次发布并登记链接',
     publications,
     stage: allPublished ? 'published' : campaign.stage,
   }

@@ -1,14 +1,18 @@
 <script setup lang="ts">
 import type { Campaign } from '@yunyoujun/studio-core'
 import { ArrowUpRight, CircleAlert, CircleCheck } from '@lucide/vue'
-import { isPublicationPackCurrent, PLATFORM_LABELS } from '@yunyoujun/studio-core'
+import { getPublicationWaveIndex, isPublicationPackCurrent, PLATFORM_LABELS } from '@yunyoujun/studio-core'
 import { NuxtLink } from '#components'
+import { computed } from '#imports'
 
 interface Props {
   campaign: Campaign
 }
 
 const props = defineProps<Props>()
+const queueLabel = computed(() => props.campaign.publicationQueue
+  ?.map(wave => wave.platforms.map(platform => PLATFORM_LABELS[platform]).join(' / '))
+  .join(' → '))
 </script>
 
 <template>
@@ -16,7 +20,7 @@ const props = defineProps<Props>()
     <header>
       <div>
         <strong>平台包继承母稿事实</strong>
-        <p>平台只保存标题、正文、素材和节奏差异；source revision 不一致时必须重新生成并再次人工确认。</p>
+        <p>平台只保存标题、正文、素材和节奏差异；source revision 不一致时必须重新生成并再次人工确认。{{ queueLabel ? ` 发布队列：${queueLabel}。` : '' }}</p>
       </div>
       <NuxtLink :to="`/publications?campaign=${props.campaign.id}`">
         进入发布审批 <ArrowUpRight :size="14" />
@@ -26,7 +30,7 @@ const props = defineProps<Props>()
     <article v-for="publication in props.campaign.publications" :key="publication.platform" class="platform-pack">
       <div class="platform-pack-head">
         <div>
-          <span>{{ publication.platform.toUpperCase() }}</span>
+          <span>{{ getPublicationWaveIndex(props.campaign, publication.platform) >= 0 ? `WAVE ${String(getPublicationWaveIndex(props.campaign, publication.platform) + 1).padStart(2, '0')} · ` : '' }}{{ publication.platform.toUpperCase() }}</span>
           <strong>{{ PLATFORM_LABELS[publication.platform] }}</strong>
         </div>
         <span :class="isPublicationPackCurrent(props.campaign, publication) ? 'current' : 'stale'">

@@ -258,6 +258,41 @@ describe('studio publication workflow', () => {
     })
   })
 
+  it('blocks approval for a later wave until the preceding wave is published', () => {
+    const campaign: Campaign = {
+      ...createCampaign(),
+      publicationQueue: [
+        { id: 'wave-1', label: 'Short launch', platforms: ['x'] },
+        { id: 'wave-2', label: 'Editorial', platforms: ['wechat_official'] },
+      ],
+      publications: [
+        { platform: 'x', status: 'ready' },
+        { platform: 'wechat_official', status: 'planned' },
+      ],
+      targetPlatforms: ['x', 'wechat_official'],
+    }
+    const prepared = prepareCampaignPublication(campaign, 3, 'wechat_official', {
+      assetIds: [],
+      body: 'A seven-year project revival story.',
+      summary: 'WeChat article draft',
+      tags: ['opensource'],
+      title: 'Reviving an old project with AI',
+    })
+    const readyCampaign = { ...campaign, publications: prepared.publications, revision: 4 }
+
+    expect(() => approveCampaignPublications(readyCampaign, 4, ['wechat_official'], 'yunyoujun'))
+      .toThrow('微信公众号 is waiting for X to be published')
+
+    const unlockedCampaign = {
+      ...readyCampaign,
+      publications: readyCampaign.publications.map(publication => (
+        publication.platform === 'x' ? { ...publication, status: 'published' as const } : publication
+      )),
+    }
+    expect(approveCampaignPublications(unlockedCampaign, 4, ['wechat_official'], 'yunyoujun').publications[1])
+      .toMatchObject({ platform: 'wechat_official', status: 'approved' })
+  })
+
   it('rejects assets that are not integrity-pinned', () => {
     const campaign = createCampaign()
 

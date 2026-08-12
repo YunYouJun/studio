@@ -17,8 +17,11 @@ export {
 export {
   findPublication,
   getMissingPublicationPackFields,
+  getPublicationQueueBlockers,
+  getPublicationWaveIndex,
   invalidatePublicationApprovals,
   isPublicationApprovedForPublish,
+  isPublicationQueueUnlocked,
 } from './publications'
 export type { RequiredPlatformPackField } from './publications'
 export { defaultContentSeries, getNextSeriesEpisodeNumber, getSeriesCampaigns } from './series'
@@ -33,6 +36,7 @@ export type {
   CampaignContentSource,
   CampaignCoverOutput,
   CampaignCoverReceipt,
+  CampaignPublicationWave,
   CampaignRecordingWorkflow,
   CampaignSeriesRef,
   CampaignStage,

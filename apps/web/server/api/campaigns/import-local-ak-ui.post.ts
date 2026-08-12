@@ -33,15 +33,34 @@ function extractSection(markdown: string, start: string, end: string): string {
   return markdown.slice(startIndex, endIndex).trim()
 }
 
+function extractPublicationBody(markdown: string, start: string, end: string, tail?: string): string {
+  const section = extractSection(markdown, start, end)
+  const body = section.split('- 正文：')[1]
+  if (!body)
+    throw createError({ statusCode: 500, statusMessage: `Publication body is missing: ${start}` })
+  const trimmedBody = tail ? body.split(tail)[0] ?? body : body
+  return trimmedBody.replace(/^ {2}/gm, '').trim()
+}
+
 function createLocalPublication(
   platform: PlatformId,
-  input: { body: string, summary: string, tags: string[], title: string },
+  input: {
+    assetIds?: string[]
+    body: string
+    coverText?: string
+    ctaText?: string
+    format?: 'note' | 'video-note'
+    summary: string
+    tags: string[]
+    title: string
+  },
   now: Date,
+  status: 'planned' | 'ready' = 'planned',
 ) {
   return {
-    pack: createPublicationPack({ assetIds: [], ...input }, 1, now),
+    pack: createPublicationPack({ ...input, assetIds: input.assetIds ?? [] }, 1, now),
     platform,
-    status: 'ready' as const,
+    status,
   }
 }
 
@@ -114,14 +133,34 @@ export default defineEventHandler(async (event) => {
     content,
     createdAt: now.toISOString(),
     id: CAMPAIGN_ID,
-    nextAction: '审阅 SOURCE REV 1 的脚本、分镜、视频预览与平台包',
+    nextAction: '第一波：最终确认并发布 X；登记链接后解锁微信公众号与小红书',
+    publicationQueue: [
+      { id: 'wave-1-x', label: '轻量首发', platforms: ['x'] },
+      { id: 'wave-2-editorial', label: '图文展开', platforms: ['wechat_official', 'xiaohongshu'] },
+      { id: 'wave-3-video', label: '视频发布', platforms: ['douyin', 'bilibili'] },
+    ],
     projectUrl: 'https://github.com/YunYouJun/ak-ui',
     publications: [
-      createLocalPublication('bilibili', {
-        body: extractSection(productDocument, '## 完整通稿母版', '## 各平台发布包'),
-        summary: '长版通稿与 79.37 秒横版预览，发布前仍需人工确认。',
-        tags: ['AI编程', '开源', '前端开发', 'UI设计', 'Vue'],
-        title: '我用 AI 复活了七年前咕掉的明日方舟风格 UI｜小云梦工坊 #01',
+      createLocalPublication('x', {
+        body: extractSection(productDocument, '### X', '## 视觉与声音方向'),
+        summary: '英文 thread 复用同一事实源与 Agent Skill 卖点。',
+        tags: ['opensource', 'aicoding', 'css', 'webdev'],
+        title: 'ak-ui is back after seven years — now as an installable Agent Skill',
+      }, now, 'ready'),
+      createLocalPublication('wechat_official', {
+        body: extractPublicationBody(productDocument, '### 微信公众号', '### 小红书'),
+        summary: '长文草稿展开七年时间线、AI 的真实边界、三条接入路径与 Agent Skill 使用方式；发布前需在 Studio 复核摘要、配图与链接。',
+        tags: ['AI编程', '独立开发', '开源', '前端开发'],
+        title: '七年后，我用 AI 复活了一个停更的 UI 项目',
+      }, now),
+      createLocalPublication('xiaohongshu', {
+        body: extractPublicationBody(productDocument, '### 小红书', '### 抖音', '\n- CTA：'),
+        coverText: 'AI 复活七年前的 UI',
+        ctaText: '你最想让 AI 复活哪个旧项目？',
+        format: 'note',
+        summary: '图文笔记草稿已完成；准备首图或有序图文素材后再进入人工审批。',
+        tags: ['AI编程', '独立开发', '开源项目', '前端开发', 'UI设计', 'Vue'],
+        title: 'AI 复活七年前的 UI 坑',
       }, now),
       createLocalPublication('douyin', {
         body: extractSection(productDocument, '### 抖音', '### X'),
@@ -129,17 +168,17 @@ export default defineEventHandler(async (event) => {
         tags: ['AI编程', '开源项目', '前端', 'UI设计', 'Vue'],
         title: '七年前咕掉的 UI，现在成了可安装的 AI Skill',
       }, now),
-      createLocalPublication('x', {
-        body: extractSection(productDocument, '### X', '## 视觉与声音方向'),
-        summary: '英文 thread 复用同一事实源与 Agent Skill 卖点。',
-        tags: ['opensource', 'aicoding', 'css', 'webdev'],
-        title: 'ak-ui is back after seven years — now as an installable Agent Skill',
+      createLocalPublication('bilibili', {
+        body: extractSection(productDocument, '## 完整通稿母版', '## 各平台发布包'),
+        summary: '长版通稿与 79.37 秒横版预览，发布前仍需人工确认。',
+        tags: ['AI编程', '开源', '前端开发', 'UI设计', 'Vue'],
+        title: '我用 AI 复活了七年前咕掉的明日方舟风格 UI｜小云梦工坊 #01',
       }, now),
     ],
     revision: 1,
     stage: 'draft',
     summary: '2019 年创建、七年后用 AI 再度激活的 UI 复刻项目，并提供可安装的 Agent Skill。',
-    targetPlatforms: ['bilibili', 'douyin', 'x'],
+    targetPlatforms: ['x', 'wechat_official', 'xiaohongshu', 'douyin', 'bilibili'],
     title: 'ak-ui：用 AI 复活 2019 年的 UI 复刻项目',
     updatedAt: now.toISOString(),
   }

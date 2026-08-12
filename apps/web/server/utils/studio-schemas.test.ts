@@ -43,8 +43,9 @@ const validInput = {
 }
 
 describe('campaign cover receipt schema', () => {
-  it('accepts Xiaohongshu as a campaign publication target', () => {
+  it('accepts Xiaohongshu and WeChat Official Account as campaign publication targets', () => {
     expect(platformSchema.parse('xiaohongshu')).toBe('xiaohongshu')
+    expect(platformSchema.parse('wechat_official')).toBe('wechat_official')
     expect(createCampaignSchema.safeParse({
       nextAction: 'Prepare the Xiaohongshu note pack',
       projectUrl: 'https://github.com/YunYouJun/studio',
@@ -125,6 +126,40 @@ describe('campaign cover receipt schema', () => {
       targetPlatforms: ['xiaohongshu'],
       title: 'Studio launch',
       updatedAt: '2026-08-07T00:00:00.000Z',
+    }).success).toBe(false)
+  })
+
+  it('persists an ordered publication queue that exactly covers campaign publications', () => {
+    const campaign = {
+      assets: [],
+      createdAt: '2026-08-12T00:00:00.000Z',
+      id: 'ak-ui-revival',
+      nextAction: 'Publish X first',
+      publicationQueue: [
+        { id: 'wave-1', label: 'Short launch', platforms: ['x'] },
+        { id: 'wave-2', label: 'Editorial', platforms: ['wechat_official', 'xiaohongshu'] },
+        { id: 'wave-3', label: 'Video', platforms: ['douyin', 'bilibili'] },
+      ],
+      projectUrl: 'https://github.com/YunYouJun/ak-ui',
+      publications: [
+        { platform: 'x', status: 'ready' },
+        { platform: 'wechat_official', status: 'planned' },
+        { platform: 'xiaohongshu', status: 'planned' },
+        { platform: 'douyin', status: 'planned' },
+        { platform: 'bilibili', status: 'planned' },
+      ],
+      revision: 15,
+      stage: 'draft',
+      summary: 'A revived design reference and Agent Skill.',
+      targetPlatforms: ['x', 'wechat_official', 'xiaohongshu', 'douyin', 'bilibili'],
+      title: 'ak-ui revival',
+      updatedAt: '2026-08-12T00:00:00.000Z',
+    }
+
+    expect(campaignSchema.safeParse(campaign).success).toBe(true)
+    expect(campaignSchema.safeParse({
+      ...campaign,
+      targetPlatforms: ['x', 'xiaohongshu', 'wechat_official', 'douyin', 'bilibili'],
     }).success).toBe(false)
   })
 

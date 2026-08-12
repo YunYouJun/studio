@@ -1,6 +1,12 @@
 import type { Campaign } from './types'
 import { describe, expect, it } from 'vitest'
-import { invalidatePublicationApprovals, isPublicationApprovedForPublish } from './publications'
+import {
+  getPublicationQueueBlockers,
+  getPublicationWaveIndex,
+  invalidatePublicationApprovals,
+  isPublicationApprovedForPublish,
+  isPublicationQueueUnlocked,
+} from './publications'
 
 function createApprovedCampaign(): Campaign {
   return {
@@ -96,5 +102,38 @@ describe('publication approval gate', () => {
       approved: false,
       reason: 'source_changed',
     })
+  })
+
+  it('unlocks publication waves only after every earlier platform is published', () => {
+    const campaign: Campaign = {
+      ...createApprovedCampaign(),
+      publicationQueue: [
+        { id: 'wave-1', label: 'Short launch', platforms: ['x'] },
+        { id: 'wave-2', label: 'Editorial', platforms: ['wechat_official', 'xiaohongshu'] },
+        { id: 'wave-3', label: 'Video', platforms: ['douyin', 'bilibili'] },
+      ],
+      publications: [
+        { platform: 'x', status: 'ready' },
+        { platform: 'wechat_official', status: 'planned' },
+        { platform: 'xiaohongshu', status: 'planned' },
+        { platform: 'douyin', status: 'planned' },
+        { platform: 'bilibili', status: 'planned' },
+      ],
+      targetPlatforms: ['x', 'wechat_official', 'xiaohongshu', 'douyin', 'bilibili'],
+    }
+
+    expect(getPublicationWaveIndex(campaign, 'xiaohongshu')).toBe(1)
+    expect(getPublicationQueueBlockers(campaign, 'wechat_official')).toEqual(['x'])
+    expect(getPublicationQueueBlockers(campaign, 'douyin')).toEqual(['x', 'wechat_official', 'xiaohongshu'])
+    expect(isPublicationQueueUnlocked(campaign, 'x')).toBe(true)
+    expect(isPublicationQueueUnlocked(campaign, 'douyin')).toBe(false)
+
+    campaign.publications[0]!.status = 'published'
+    expect(isPublicationQueueUnlocked(campaign, 'wechat_official')).toBe(true)
+    expect(isPublicationQueueUnlocked(campaign, 'douyin')).toBe(false)
+
+    campaign.publications[1]!.status = 'published'
+    campaign.publications[2]!.status = 'published'
+    expect(isPublicationQueueUnlocked(campaign, 'douyin')).toBe(true)
   })
 })

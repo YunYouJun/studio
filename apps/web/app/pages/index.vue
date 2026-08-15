@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import type { Campaign, CampaignWorkbenchView, WorkbenchSnapshot } from '@yunyoujun/studio-core'
-import { Cloud, Plus, RefreshCw, Rows3 } from '@lucide/vue'
 import { CAMPAIGN_STAGE_LABELS, getCampaignWorkbenchView } from '@yunyoujun/studio-core'
 import { $fetch } from 'ofetch'
 import { computed, navigateTo, shallowRef, useFetch, useRoute, useSeoMeta, watch } from '#imports'
 import CampaignWorkspace from '../components/CampaignWorkspace.vue'
 import CreateCampaignDialog from '../components/CreateCampaignDialog.vue'
+import StudioCommandHeader from '../components/home/StudioCommandHeader.vue'
+import StudioMetricsRail from '../components/home/StudioMetricsRail.vue'
+import WorkbenchViewSwitcher from '../components/home/WorkbenchViewSwitcher.vue'
 import CampaignPlanningWorkspace from '../components/planning/CampaignPlanningWorkspace.vue'
 import ReceiptFeed from '../components/ReceiptFeed.vue'
 import { Button } from '../components/ui/button'
-import { Toolbar, ToolbarButton, ToolbarSeparator } from '../components/ui/toolbar'
 import WorkflowRail from '../components/WorkflowRail.vue'
 
 useSeoMeta({
@@ -50,6 +51,12 @@ const importing = shallowRef(false)
 const selectedCampaign = computed(() => {
   return viewCampaigns.value.find(campaign => campaign.id === selectedCampaignId.value)
     ?? viewCampaigns.value[0]
+})
+const viewCounts = computed<Record<CampaignWorkbenchView, number>>(() => {
+  return (data.value?.campaigns ?? []).reduce<Record<CampaignWorkbenchView, number>>((counts, campaign) => {
+    counts[getCampaignWorkbenchView(campaign.stage)] += 1
+    return counts
+  }, { complete: 0, planning: 0, production: 0 })
 })
 const executionReceipts = computed(() => data.value?.receipts.filter(receipt => (
   receipt.kind !== 'campaign_planning_updated' && receipt.kind !== 'campaign_started'
@@ -109,56 +116,21 @@ async function openAkUiCampaign(): Promise<void> {
 
 <template>
   <div class="control-page">
-    <header class="control-header">
-      <div class="control-title">
-        <div class="control-kicker">
-          <span class="signal-dot" />
-          <span>CREATOR OPS / ACTIVE</span>
-        </div>
-        <div class="control-title-line">
-          <h1>创作控制台</h1>
-          <span>将项目状态、素材引用与发布回执收束为一份事实源。</span>
-        </div>
-      </div>
-      <Toolbar class="control-actions" aria-label="工作台操作" loop>
-        <div class="sync-readout" :data-ready="data?.sync.ready">
-          <Cloud :size="18" />
-          <div>
-            <strong>{{ data?.sync.driver === 'cloudbase' ? 'CloudBase synced' : 'Local preview' }}</strong>
-            <span>{{ data?.sync.collection ?? 'studio_campaigns' }}</span>
-          </div>
-        </div>
-        <ToolbarSeparator />
-        <ToolbarButton variant="outline" size="icon" aria-label="刷新工作台" :disabled="status === 'pending'" @click="refresh">
-          <RefreshCw :size="17" />
-        </ToolbarButton>
-        <ToolbarButton @click="createDialogOpen = true">
-          <Plus :size="17" />
-          添加宣传企划
-        </ToolbarButton>
-      </Toolbar>
-    </header>
+    <StudioCommandHeader
+      :pending="status === 'pending'"
+      :sync="data?.sync"
+      @create="createDialogOpen = true"
+      @refresh="refresh"
+    />
 
-    <section v-if="data" class="control-metrics" aria-label="工作台指标">
-      <div><span>CANDIDATES</span><strong>{{ String(data.metrics.candidateCampaigns).padStart(2, '0') }}</strong><p>候选企划</p></div>
-      <div><span>QUEUED</span><strong>{{ String(data.metrics.queuedCampaigns).padStart(2, '0') }}</strong><p>近期承诺</p></div>
-      <div><span>ACTIVE</span><strong>{{ String(data.metrics.activeCampaigns).padStart(2, '0') }}</strong><p>正在推进</p></div>
-      <div class="metric-context">
-        <Rows3 :size="18" /><p>项目状态是事实源；skill 生成动作与回执，平台发布仍保留人工确认。</p>
-      </div>
-    </section>
+    <StudioMetricsRail v-if="data" :metrics="data.metrics" />
 
-    <nav v-if="data" class="workbench-views" aria-label="宣传企划工作视图">
-      <button :aria-current="activeView === 'planning' ? 'page' : undefined" type="button" @click="selectView('planning')">
-        <span>01</span><strong>规划</strong><small>候选池与近期队列</small>
-      </button>
-      <button :aria-current="activeView === 'production' ? 'page' : undefined" type="button" @click="selectView('production')">
-        <span>02</span><strong>制作</strong><small>脚本、录制与发布准备</small>
-      </button>
-      <button :aria-current="activeView === 'complete' ? 'page' : undefined" type="button" @click="selectView('complete')">
-        <span>03</span><strong>完成</strong><small>已发布、复盘与归档</small>
-      </button>
-    </nav>
+    <WorkbenchViewSwitcher
+      v-if="data"
+      :active-view="activeView"
+      :counts="viewCounts"
+      @select="selectView"
+    />
 
     <WorkflowRail v-if="data && activeView === 'production'" :campaigns="viewCampaigns" />
 

@@ -13,11 +13,21 @@ export function getMissingPublicationPackFields(
     tags: readonly string[]
   },
 ): RequiredPlatformPackField[] {
+  if (platform === 'bilibili') {
+    if (!pack.format)
+      return []
+
+    return [
+      !['dynamic', 'video'].includes(pack.format) && 'format',
+      pack.assetIds.length === 0 && 'assetIds',
+    ].filter((field): field is RequiredPlatformPackField => Boolean(field))
+  }
+
   if (platform !== 'xiaohongshu')
     return []
 
   return [
-    !pack.format && 'format',
+    !pack.format || !['note', 'video-note'].includes(pack.format) ? 'format' : false,
     !pack.coverText && 'coverText',
     !pack.ctaText && 'ctaText',
     pack.tags.length === 0 && 'tags',

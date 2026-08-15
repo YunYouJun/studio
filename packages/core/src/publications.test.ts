@@ -1,6 +1,7 @@
 import type { Campaign } from './types'
 import { describe, expect, it } from 'vitest'
 import {
+  getMissingPublicationPackFields,
   getPublicationQueueBlockers,
   getPublicationWaveIndex,
   invalidatePublicationApprovals,
@@ -51,6 +52,26 @@ function createApprovedCampaign(): Campaign {
 }
 
 describe('publication approval gate', () => {
+  it('requires ordered assets for an explicit Bilibili dynamic pack', () => {
+    expect(getMissingPublicationPackFields('bilibili', {
+      assetIds: [],
+      format: 'dynamic',
+      tags: ['AI编程'],
+    })).toEqual(['assetIds'])
+    expect(getMissingPublicationPackFields('bilibili', {
+      assetIds: ['drive-slide-1', 'drive-slide-2'],
+      format: 'dynamic',
+      tags: ['AI编程'],
+    })).toEqual([])
+  })
+
+  it('keeps legacy Bilibili video packs readable before they choose a format', () => {
+    expect(getMissingPublicationPackFields('bilibili', {
+      assetIds: ['drive-cover'],
+      tags: ['AI编程'],
+    })).toEqual([])
+  })
+
   it('allows an unchanged, unexpired approved publication', () => {
     const campaign = createApprovedCampaign()
 

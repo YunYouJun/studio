@@ -8,6 +8,7 @@ import { useWorkbenchMutation } from '../../composables/useWorkbenchMutation'
 import { Button } from '../ui/button'
 import PublicationApprovalCard from './PublicationApprovalCard.vue'
 import PublicationPackDialog from './PublicationPackDialog.vue'
+import PublicationWorkspaceHeader from './PublicationWorkspaceHeader.vue'
 
 interface Props {
   campaigns: Campaign[]
@@ -34,6 +35,9 @@ const selectedCampaign = computed(() => props.campaigns.find(campaign => campaig
 const publicationQueueLabel = computed(() => selectedCampaign.value?.publicationQueue
   ?.map(wave => wave.platforms.map(platform => PLATFORM_LABELS[platform]).join(' / '))
   .join(' → '))
+const pendingReviewCount = computed(() => selectedCampaign.value?.publications
+  .filter(publication => publication.status === 'ready')
+  .length ?? 0)
 
 watch(() => props.campaigns, (campaigns) => {
   if (!campaigns.some(campaign => campaign.id === selectedCampaignId.value))
@@ -49,8 +53,8 @@ watch(() => selectedCampaign.value?.revision, () => {
   selectedPlatforms.value = []
 })
 
-function selectCampaign(event: Event): void {
-  selectedCampaignId.value = (event.target as HTMLSelectElement).value
+function selectCampaign(campaignId: string): void {
+  selectedCampaignId.value = campaignId
 }
 
 function selectPlatform(platform: PlatformId, selected: boolean): void {
@@ -87,21 +91,23 @@ async function approveSelected(): Promise<void> {
 
 <template>
   <section v-if="selectedCampaign" class="publication-workspace">
-    <header class="publication-workspace-head">
+    <PublicationWorkspaceHeader
+      :campaign="selectedCampaign"
+      :campaigns="props.campaigns"
+      :pending-review-count="pendingReviewCount"
+      :publication-queue-label="publicationQueueLabel"
+      @change-campaign="selectCampaign"
+    />
+
+    <div class="approval-action-bar">
       <div>
-        <span class="utility-label">Campaign source</span>
-        <select class="ui-select focus-ring" :value="selectedCampaign.id" @change="selectCampaign">
-          <option v-for="campaign in props.campaigns" :key="campaign.id" :value="campaign.id">
-            {{ campaign.title }} · REV {{ campaign.revision }}
-          </option>
-        </select>
+        <ShieldCheck :size="20" />
+        <p><strong>{{ selectedPlatforms.length }} 个平台待批准</strong><span>选择已解锁的平台包；内容、素材或 Campaign revision 变化后批准立即失效。</span></p>
       </div>
-      <div>
-        <strong>{{ selectedCampaign.summary }}</strong>
-        <span v-if="publicationQueueLabel" class="utility-label">发布队列：{{ publicationQueueLabel }}</span>
-        <a :href="selectedCampaign.projectUrl" rel="noreferrer" target="_blank">核对事实来源 ↗</a>
-      </div>
-    </header>
+      <Button :disabled="pending || selectedPlatforms.length === 0" @click="approveSelected">
+        <ShieldCheck :size="16" />{{ pending ? '正在记录批准' : '人工批准所选发布包' }}
+      </Button>
+    </div>
 
     <div class="publication-approval-grid">
       <PublicationApprovalCard
@@ -114,16 +120,6 @@ async function approveSelected(): Promise<void> {
         @prepare="openPack(publication.platform)"
         @select="selected => selectPlatform(publication.platform, selected)"
       />
-    </div>
-
-    <div class="approval-action-bar">
-      <div>
-        <ShieldCheck :size="20" />
-        <p><strong>{{ selectedPlatforms.length }} 个平台待批准</strong><span>批准有效期 30 分钟；内容、素材或 Campaign revision 变化后立即失效。</span></p>
-      </div>
-      <Button :disabled="pending || selectedPlatforms.length === 0" @click="approveSelected">
-        <ShieldCheck :size="16" />{{ pending ? '正在记录批准' : '人工批准所选发布包' }}
-      </Button>
     </div>
 
     <p v-if="errorMessage" class="form-error" role="alert">

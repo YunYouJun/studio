@@ -18,7 +18,7 @@
 | Xiaohongshu | Visual story and natural search | Searchable title, first-image copy, ordered media, scannable body, topics, interaction CTA | Convert the WeChat facts into short sections and concrete takeaways. Require an integrity-pinned first asset. |
 | Juejin | Optional technical long tail | Problem-led title, architecture or integration paths, commands/code, build and visual verification | Rewrite the WeChat article as a technical tutorial. Keep optional until real integration evidence exists. |
 | Douyin | Fast vertical proof | First-second hook, 9:16 shot plan, short caption, first-frame copy, safe-zone check | Reuse master beats and voice facts; reframe rather than shrinking 16:9. Show Skill and paths within 8–10 seconds. |
-| Bilibili | Complete video explanation | Explanatory title, full description, chapters/demo cues, cover, pinned comment | Reuse the 16:9 master and full narrative. Keep source links and install command in description or pinned comment. |
+| Bilibili | Visual launch update or complete video explanation | Choose `dynamic` or `video`; dynamic requires ordered integrity-pinned images and a self-contained post, while video requires an explanatory title, full description, chapters/demo cues, cover and pinned comment | Reuse approved 16:9 keyframes for a dynamic; reuse the 16:9 master and full narrative for video. Keep source links and the install command in the post, description or pinned comment. |
 
 ## Common approval checklist
 

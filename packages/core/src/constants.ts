@@ -28,7 +28,7 @@ export const PLATFORM_IDS = [
   'x',
 ] as const
 
-export const PUBLICATION_FORMATS = ['note', 'video-note'] as const
+export const PUBLICATION_FORMATS = ['dynamic', 'note', 'video', 'video-note'] as const
 
 export const RECEIPT_ARTIFACT_KINDS = ['audit', 'copy', 'manifest', 'media'] as const
 

@@ -68,13 +68,37 @@ function attachOrAssertRecordingAsset(assets: AssetReference[], asset: Recording
   }
 }
 
-function assertPlatformPackRequirements(platform: PlatformId, input: PublicationPackInput): void {
+function assertPlatformPackRequirements(campaign: Campaign, platform: PlatformId, input: PublicationPackInput): void {
+  if (platform === 'bilibili' && !input.format) {
+    throw createError({
+      message: 'Bilibili publication pack must choose dynamic or video format',
+      statusCode: 400,
+    })
+  }
+
   const missingFields = getMissingPublicationPackFields(platform, input)
 
   if (missingFields.length > 0) {
     throw createError({
+      message: `${PLATFORM_LABELS[platform]} publication pack is missing or invalid: ${missingFields.join(', ')}`,
       statusCode: 400,
-      statusMessage: `Xiaohongshu publication pack is missing: ${missingFields.join(', ')}`,
+    })
+  }
+
+  if (platform !== 'bilibili' || !input.format)
+    return
+
+  const allowedKinds = input.format === 'dynamic'
+    ? new Set<AssetReference['kind']>(['cover', 'image'])
+    : new Set<AssetReference['kind']>(['cover', 'video'])
+  const incompatibleAsset = input.assetIds
+    .map(assetId => campaign.assets.find(asset => asset.assetId === assetId))
+    .find(asset => asset && !allowedKinds.has(asset.kind))
+
+  if (incompatibleAsset) {
+    throw createError({
+      message: `Bilibili ${input.format} does not support ${incompatibleAsset.kind} asset ${incompatibleAsset.assetId}`,
+      statusCode: 400,
     })
   }
 }
@@ -105,7 +129,7 @@ export function prepareCampaignPublication(
 ): Pick<Campaign, 'nextAction' | 'publications'> {
   assertRevision(campaign, expectedRevision)
   const index = findPublicationIndex(campaign, platform)
-  assertPlatformPackRequirements(platform, input)
+  assertPlatformPackRequirements(campaign, platform, input)
   getAssetHashes(campaign, input.assetIds)
 
   const publications = [...campaign.publications]

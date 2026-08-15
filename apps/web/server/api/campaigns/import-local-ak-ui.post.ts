@@ -1,4 +1,4 @@
-import type { Campaign, PlatformId } from '@yunyoujun/studio-core'
+import type { Campaign, PlatformId, PublicationFormat } from '@yunyoujun/studio-core'
 import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
@@ -49,7 +49,7 @@ function createLocalPublication(
     body: string
     coverText?: string
     ctaText?: string
-    format?: 'note' | 'video-note'
+    format?: PublicationFormat
     summary: string
     tags: string[]
     title: string
@@ -190,6 +190,7 @@ export default defineEventHandler(async (event) => {
       }, now),
       createLocalPublication('bilibili', {
         body: extractSection(productDocument, '## 完整通稿母版', '## 各平台发布包'),
+        format: 'video',
         summary: '长版通稿与 79.37 秒横版预览，发布前仍需人工确认。',
         tags: ['AI编程', '开源', '前端开发', 'UI设计', 'Vue'],
         title: '我用 AI 复活了七年前咕掉的明日方舟风格 UI｜小云梦工坊 #01',

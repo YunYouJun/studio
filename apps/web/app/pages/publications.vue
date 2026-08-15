@@ -16,18 +16,6 @@ const { data, error, refresh, status } = await useFetch<WorkbenchSnapshot>('/api
 
 <template>
   <div class="page-stack publications-page">
-    <header class="publications-hero">
-      <div>
-        <p class="utility-label">
-          Approval-gated publishing
-        </p>
-        <h1>AI 准备内容，<br><em>你决定是否发布。</em></h1>
-      </div>
-      <p>
-        每个平台发布包都固定标题、正文、封面文案、素材引用和哈希。只有你明确批准后，未来的自动发布 Adapter 才能执行。
-      </p>
-    </header>
-
     <div v-if="error" class="control-error" role="alert">
       <strong>发布审批工作台读取失败</strong>
       <p>{{ error.message }}</p>

@@ -1,6 +1,7 @@
 import {
   getMissingPublicationPackFields,
   PLATFORM_IDS,
+  PLATFORM_LABELS,
   PUBLICATION_FORMATS,
   RECEIPT_ARTIFACT_KINDS,
   RECEIPT_STATUSES,
@@ -158,7 +159,7 @@ export const publicationSchema = z.object({
   for (const field of getMissingPublicationPackFields(value.platform, value.pack)) {
     context.addIssue({
       code: 'custom',
-      message: `Xiaohongshu publication pack requires ${field}`,
+      message: `${PLATFORM_LABELS[value.platform]} publication pack requires a valid ${field}`,
       path: ['pack', field],
     })
   }

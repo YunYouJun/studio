@@ -99,6 +99,23 @@ describe('campaign cover receipt schema', () => {
     })).toMatchObject({ format: 'note' })
   })
 
+  it('persists a Bilibili dynamic format with ordered media', () => {
+    expect(publicationPackSchema.parse({
+      assetIds: ['drive-slide-1', 'drive-slide-2'],
+      body: 'A complete Bilibili dynamic.',
+      contentHash: 'b'.repeat(64),
+      format: 'dynamic',
+      preparedAt: '2026-08-15T00:00:00.000Z',
+      sourceRevision: 1,
+      summary: 'Review the ordered dynamic assets',
+      tags: ['AI编程'],
+      title: 'ak-ui is back',
+    })).toMatchObject({
+      assetIds: ['drive-slide-1', 'drive-slide-2'],
+      format: 'dynamic',
+    })
+  })
+
   it('rejects a durable Xiaohongshu publication with an incomplete ready pack', () => {
     expect(campaignSchema.safeParse({
       assets: [],

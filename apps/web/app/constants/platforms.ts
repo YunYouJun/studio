@@ -19,7 +19,7 @@ export const PLATFORM_ICON_CLASSES: Record<PlatformId, string> = {
 }
 
 export const PLATFORM_PACK_HINTS: Record<PlatformId, string> = {
-  bilibili: '准备解释型标题、完整简介、章节或演示提示、封面文案与来源链接。',
+  bilibili: '选择图文动态或视频投稿；动态按顺序绑定图片，视频准备完整简介、章节提示、封面与来源链接。',
   douyin: '准备首秒 Hook、短口播或镜头结构、精简 Caption、首帧文案与来源链接。',
   github_release: '准备版本事实、可验证产物、Agent Skill 安装步骤、升级提示与权威来源链接。',
   juejin: '准备技术问题导向的标题、实现路径、命令与代码示例、验证结果和项目链接。',
@@ -32,9 +32,9 @@ export const PLATFORM_PACK_HINTS: Record<PlatformId, string> = {
 
 export const PLATFORM_DISTRIBUTION_GUIDES: Record<PlatformId, PlatformDistributionGuide> = {
   bilibili: {
-    checklist: '横版演示、章节信息、封面和置顶评论均指向同一事实版本。',
-    role: '完整视频解释与可搜索归档',
-    reuse: '复用主脚本、16:9 分镜和完整通稿。',
+    checklist: '动态图序或横版视频、封面与来源链接均指向同一事实版本。',
+    role: '图文动态预热与完整视频归档',
+    reuse: '动态复用横版关键帧，视频复用主脚本、16:9 分镜和完整通稿。',
   },
   douyin: {
     checklist: '8–10 秒内出现 Skill 命令与三条接入路径，避开交互安全区。',

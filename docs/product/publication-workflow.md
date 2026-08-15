@@ -28,8 +28,8 @@ The supported platform set is GitHub Release, X, V2EX, Weibo, WeChat Official Ac
 | WeChat Official Account | full Chinese narrative, share summary, responsibility boundary, Agent Skill guide and project links |
 | Xiaohongshu | durable `note` or `video-note` format, natural search title, first-image copy, ordered media plan, scannable body, topics and interaction CTA |
 | Juejin | problem-led technical article with commands, integration paths, build results and visual verification; optional until evidence is complete |
-| Bilibili | explanatory title, context-rich description, optional chapter/demo cues |
 | Douyin | immediate hook, short spoken or shot structure, concise caption, first-frame copy |
+| Bilibili | durable `dynamic` or `video` format; a dynamic stores ordered image references, while video keeps its cover, description and chapter cues |
 
 ## Studio interface
 

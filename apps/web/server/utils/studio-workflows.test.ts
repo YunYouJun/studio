@@ -34,6 +34,37 @@ function createCampaign(): Campaign {
   }
 }
 
+function createBilibiliDynamicCampaign(): Campaign {
+  return {
+    ...createCampaign(),
+    assets: [
+      {
+        assetId: 'drive-slide-1',
+        kind: 'image',
+        label: 'Agent Skill',
+        provider: 'drive',
+        sha256: 'b'.repeat(64),
+      },
+      {
+        assetId: 'drive-slide-2',
+        kind: 'image',
+        label: 'Integration paths',
+        provider: 'drive',
+        sha256: 'c'.repeat(64),
+      },
+      {
+        assetId: 'drive-demo-video',
+        kind: 'video',
+        label: 'Demo video',
+        provider: 'drive',
+        sha256: 'd'.repeat(64),
+      },
+    ],
+    publications: [{ platform: 'bilibili', status: 'planned' }],
+    targetPlatforms: ['bilibili'],
+  }
+}
+
 describe('studio publication workflow', () => {
   function createPreparedXiaohongshuCampaign(): Campaign {
     const campaign = {
@@ -73,6 +104,44 @@ describe('studio publication workflow', () => {
       },
       status: 'ready',
     })
+  })
+
+  it('prepares a Bilibili dynamic with ordered integrity-pinned images', () => {
+    const update = prepareCampaignPublication(createBilibiliDynamicCampaign(), 3, 'bilibili', {
+      assetIds: ['drive-slide-2', 'drive-slide-1'],
+      body: '七年前咕掉的 ak-ui，被 AI 重新启动了。',
+      format: 'dynamic',
+      summary: '四图动态首发',
+      tags: ['AI编程', '开源项目'],
+      title: '七年前咕掉的 ak-ui，被 AI 重新启动了',
+    })
+
+    expect(update.publications[0]).toMatchObject({
+      pack: {
+        assetIds: ['drive-slide-2', 'drive-slide-1'],
+        format: 'dynamic',
+      },
+      status: 'ready',
+    })
+  })
+
+  it('rejects missing formats and video assets in a Bilibili dynamic', () => {
+    const campaign = createBilibiliDynamicCampaign()
+    const input = {
+      assetIds: ['drive-slide-1'],
+      body: 'Bilibili dynamic',
+      summary: 'Review the dynamic',
+      tags: ['opensource'],
+      title: 'ak-ui is back',
+    }
+
+    expect(() => prepareCampaignPublication(campaign, 3, 'bilibili', input))
+      .toThrow('must choose dynamic or video format')
+    expect(() => prepareCampaignPublication(campaign, 3, 'bilibili', {
+      ...input,
+      assetIds: ['drive-demo-video'],
+      format: 'dynamic',
+    })).toThrow('does not support video asset')
   })
 
   it('imports a generated voiceover without persisting provider media URLs', () => {
@@ -317,7 +386,7 @@ describe('studio publication workflow', () => {
       summary: 'Incomplete pack',
       tags: [],
       title: 'Incomplete note',
-    })).toThrow('Xiaohongshu publication pack is missing: format, coverText, ctaText, tags, assetIds')
+    })).toThrow('小红书 publication pack is missing or invalid: format, coverText, ctaText, tags, assetIds')
   })
 
   it('records an approved Xiaohongshu publication and advances the campaign', () => {
@@ -426,6 +495,7 @@ describe('studio publication workflow', () => {
       assetIds: ['drive-ak-ui-video'],
       body: 'Bilibili launch post',
       coverText: '一次生成四个平台封面',
+      format: 'video',
       summary: 'Bilibili launch post',
       tags: ['opensource'],
       title: 'Studio 多平台封面',

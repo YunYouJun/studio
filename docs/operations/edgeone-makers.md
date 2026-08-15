@@ -6,7 +6,7 @@ Create a Git-integrated Makers project from `YunYouJun/studio` with these settin
 
 | Setting | Value |
 | --- | --- |
-| project name | `studio-yunyoujun` |
+| project name | `yunyoujun-studio` |
 | production branch | `main` |
 | root directory | `apps/web` |
 | framework | Nuxt |
@@ -32,6 +32,8 @@ NUXT_PUBLIC_SSO_ORIGIN=https://www.yunle.fun
 NUXT_PUBLIC_SSO_REDIRECT_URI=https://studio.yunyoujun.cn/
 NUXT_SESSION_PASSWORD=<random value with at least 32 characters>
 NUXT_STUDIO_ALLOWED_USER_IDS=<owner CloudBase UID>
+NUXT_STUDIO_AUTOMATION_TOKEN=<separate random value with at least 32 characters>
+NUXT_STUDIO_AUTOMATION_USER_ID=<same allowlisted owner CloudBase UID>
 NUXT_STUDIO_CLOUDBASE_ENV_ID=yunlefun-8g7ybcxc7345c490
 NUXT_STUDIO_DRIVE_API_BASE=https://drive.yunle.fun/api/v1
 NUXT_STUDIO_DRIVE_CONSUMER_CREDENTIAL=<managed Drive BFF secret>
@@ -43,7 +45,7 @@ NUXT_STUDIO_SSO_JWKS_URL=https://api.yunle.fun/sso-ticket
 CLOUDBASE_APIKEY=<server-only CloudBase API key>
 ```
 
-Never expose `CLOUDBASE_APIKEY` or the Drive consumer credential with a `NUXT_PUBLIC_` prefix, and never copy Drive COS
+Never expose `CLOUDBASE_APIKEY`, the planning automation token or the Drive consumer credential with a `NUXT_PUBLIC_` prefix, and never copy Drive COS
 credentials into this project. The consumer credential authorizes only the Studio BFF; the browser receives only one
 short-lived exact-key STS response after its Studio session and same-origin checks pass.
 
@@ -61,11 +63,12 @@ If DNS must be rolled back, restore the previous record before removing the Make
 ## Release checklist
 
 1. Run `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build`.
-2. Confirm the `edgeone-runtime` CI job builds and starts the production server on Node `24.11.0`, then passes the authentication/BFF smoke test.
-3. Commit with Conventional Commits and push `main`.
-4. Confirm the Git deployment uses the expected commit SHA.
-5. Verify `/login`, `/icon.svg`, authenticated `/`, campaign creation, `/assets` and `/publications`.
-6. Record the deployment URL and publication-operating changes in the campaign receipt.
+2. Confirm the `studio_projects` collection and indexes in `docs/architecture/cloud-sync.md` exist before deploying code that reads Projects.
+3. Confirm the `edgeone-runtime` CI job builds and starts the production server on Node `24.11.0`, then passes the authentication/BFF smoke test.
+4. Commit with Conventional Commits and push `main`.
+5. Confirm the Git deployment uses the expected commit SHA.
+6. Verify `/login`, `/icon.svg`, authenticated `/`, candidate creation, planning queue transitions, `/assets` and `/publications`.
+7. Record the deployment URL and publication-operating changes in the campaign receipt.
 
 ## 2026-08-11 Drive consumer rollout
 

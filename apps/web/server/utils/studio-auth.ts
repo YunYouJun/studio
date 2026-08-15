@@ -5,6 +5,7 @@ import {
 } from '@yunlefun/sso/server'
 import { createError, getHeader, getRequestURL } from 'h3'
 import { useRuntimeConfig } from '#imports'
+import { isValidStudioAutomationToken } from '../../config/studio-automation'
 import { resolveStudioRequestOrigin } from '../../config/studio-runtime'
 import {
   isStudioAllowedUser,
@@ -24,6 +25,11 @@ export interface StudioIdentityProof {
   nonce: unknown
 }
 
+export interface StudioPlanningActor {
+  source: 'automation' | 'session'
+  user: StudioUser
+}
+
 export async function requireStudioUser(event: H3Event): Promise<StudioUser> {
   const session = await requireUserSession(event)
   const user = session.user
@@ -36,6 +42,27 @@ export async function requireStudioUser(event: H3Event): Promise<StudioUser> {
   }
 
   return user
+}
+
+export async function requireStudioPlanningActor(event: H3Event): Promise<StudioPlanningActor> {
+  const authorization = getHeader(event, 'authorization') ?? ''
+  if (authorization.startsWith('Bearer ')) {
+    const config = useRuntimeConfig(event)
+    const expectedToken = String(config.studioAutomationToken || '')
+    const userId = String(config.studioAutomationUserId || '')
+    const presentedToken = authorization.slice('Bearer '.length)
+    if (!isValidStudioAutomationToken(presentedToken, expectedToken) || !userId) {
+      throw createError({ statusCode: 401, statusMessage: 'Studio automation token is invalid' })
+    }
+    const allowedUserIds = parseStudioAllowedUserIds(String(config.studioAllowedUserIds || ''))
+    if (!isStudioAllowedUser(userId, allowedUserIds)) {
+      throw createError({ statusCode: 403, statusMessage: 'Studio automation user is not allowed' })
+    }
+    return { source: 'automation', user: { uid: userId } }
+  }
+
+  assertStudioSameOrigin(event)
+  return { source: 'session', user: await requireStudioUser(event) }
 }
 
 export function assertStudioSameOrigin(event: H3Event): void {

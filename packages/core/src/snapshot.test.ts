@@ -37,6 +37,8 @@ describe('calculateWorkbenchMetrics', () => {
 
     expect(calculateWorkbenchMetrics(campaigns)).toEqual({
       activeCampaigns: 1,
+      candidateCampaigns: 0,
+      queuedCampaigns: 0,
       readyToPublish: 1,
       recordedLinks: 1,
     })

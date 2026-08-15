@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { WorkbenchSnapshot } from '@yunyoujun/studio-core'
-import { useFetch, useSeoMeta } from '#imports'
+import { computed, useFetch, useSeoMeta } from '#imports'
 import PublicationWorkspace from '../components/publications/PublicationWorkspace.vue'
 import { Button } from '../components/ui/button'
 
@@ -12,6 +12,7 @@ useSeoMeta({
 const { data, error, refresh, status } = await useFetch<WorkbenchSnapshot>('/api/workbench', {
   key: 'studio-publications-workbench',
 })
+const publicationCampaigns = computed(() => data.value?.campaigns.filter(campaign => campaign.publications.length > 0) ?? [])
 </script>
 
 <template>
@@ -26,7 +27,7 @@ const { data, error, refresh, status } = await useFetch<WorkbenchSnapshot>('/api
     <div v-else-if="status === 'pending' && !data" class="control-loading">
       <span />正在同步发布包与批准状态…
     </div>
-    <PublicationWorkspace v-else-if="data" :campaigns="data.campaigns" @changed="refresh" />
+    <PublicationWorkspace v-else-if="data" :campaigns="publicationCampaigns" @changed="refresh" />
 
     <section class="receipt-rule">
       <div>

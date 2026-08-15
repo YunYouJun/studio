@@ -3,9 +3,11 @@ import {
   campaignSchema,
   contentSeriesSchema,
   createCampaignSchema,
+  createPlanningCampaignSchema,
   importCampaignCoversSchema,
   importRecordingTakeSchema,
   importVoiceoverGenerationSchema,
+  mutateCampaignPlanningSchema,
   platformSchema,
   publicationPackSchema,
   skillReceiptSchema,
@@ -43,6 +45,58 @@ const validInput = {
 }
 
 describe('campaign cover receipt schema', () => {
+  it('accepts lightweight candidate input and enforces the draft activation gate', () => {
+    expect(createPlanningCampaignSchema.safeParse({
+      kind: 'candidate',
+      project: {
+        canonicalUrl: 'https://github.com/YunYouJun/studio',
+        title: 'Studio',
+      },
+      promotionReason: 'The queue now supports explicit planning',
+      title: 'Introduce campaign planning',
+    }).success).toBe(true)
+
+    const candidate = {
+      assets: [],
+      createdAt: '2026-08-15T00:00:00.000Z',
+      id: 'studio-planning',
+      nextAction: '',
+      projectId: 'studio-project',
+      projectUrl: 'https://github.com/YunYouJun/studio',
+      promotionReason: 'The queue now supports explicit planning',
+      publications: [],
+      revision: 1,
+      stage: 'candidate',
+      summary: '',
+      targetPlatforms: [],
+      title: 'Introduce campaign planning',
+      updatedAt: '2026-08-15T00:00:00.000Z',
+    }
+    expect(campaignSchema.safeParse(candidate).success).toBe(true)
+    expect(campaignSchema.safeParse({ ...candidate, stage: 'draft' }).success).toBe(false)
+  })
+
+  it('validates explicit queue and start mutations', () => {
+    expect(mutateCampaignPlanningSchema.safeParse({
+      action: 'enqueue',
+      expectedRevision: 1,
+    }).success).toBe(true)
+    expect(mutateCampaignPlanningSchema.safeParse({
+      action: 'start',
+      expectedRevision: 2,
+      nextAction: 'Verify the one-minute demo path',
+      summary: 'A verified creator operations planning workflow.',
+      targetPlatforms: ['bilibili'],
+    }).success).toBe(true)
+    expect(mutateCampaignPlanningSchema.safeParse({
+      action: 'start',
+      expectedRevision: 2,
+      nextAction: '',
+      summary: '',
+      targetPlatforms: [],
+    }).success).toBe(false)
+  })
+
   it('accepts Xiaohongshu and WeChat Official Account as campaign publication targets', () => {
     expect(platformSchema.parse('xiaohongshu')).toBe('xiaohongshu')
     expect(platformSchema.parse('wechat_official')).toBe('wechat_official')

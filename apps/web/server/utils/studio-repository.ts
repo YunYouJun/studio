@@ -1,6 +1,7 @@
 import type {
   Campaign,
   ContentSeries,
+  StudioProject,
   StudioReceipt,
   StudioStorageDriver,
 } from '@yunyoujun/studio-core'
@@ -8,10 +9,11 @@ import type { H3Event } from 'h3'
 import process from 'node:process'
 import { createError } from 'h3'
 import { useRuntimeConfig } from '#imports'
-import { campaignSchema, contentSeriesSchema } from './studio-schemas'
+import { campaignSchema, contentSeriesSchema, studioProjectSchema } from './studio-schemas'
 
 const CAMPAIGN_COLLECTION = 'studio_campaigns'
 const RECEIPT_COLLECTION = 'studio_receipts'
+const PROJECT_COLLECTION = 'studio_projects'
 const SERIES_COLLECTION = 'studio_series'
 
 interface StoredCampaign extends Campaign {
@@ -24,20 +26,47 @@ interface StoredSeries extends ContentSeries {
   ownerUid: string
 }
 
-interface StudioRepository {
+interface StoredProject extends StudioProject {
+  ownerUid: string
+}
+
+type CampaignUpdateField
+  = | 'archivedFrom'
+    | 'assets'
+    | 'content'
+    | 'nextAction'
+    | 'promotionReason'
+    | 'publications'
+    | 'queueRank'
+    | 'recording'
+    | 'series'
+    | 'sourceCampaignId'
+    | 'stage'
+    | 'summary'
+    | 'targetDate'
+    | 'targetPlatforms'
+    | 'title'
+
+type CampaignUpdate = Partial<Pick<Campaign, CampaignUpdateField>>
+
+export interface StudioRepository {
   createCampaign: (ownerUid: string, campaign: Campaign) => Promise<Campaign>
+  createProject: (ownerUid: string, project: StudioProject) => Promise<StudioProject>
   createReceipt: (ownerUid: string, receipt: StudioReceipt) => Promise<StudioReceipt>
   createSeries: (ownerUid: string, series: ContentSeries) => Promise<ContentSeries>
   getCampaign: (ownerUid: string, campaignId: string) => Promise<Campaign | undefined>
+  getProject: (ownerUid: string, projectId: string) => Promise<StudioProject | undefined>
+  getReceiptByInvocationId: (ownerUid: string, invocationId: string) => Promise<StudioReceipt | undefined>
   getSeries: (ownerUid: string, seriesId: string) => Promise<ContentSeries | undefined>
   listCampaigns: (ownerUid: string) => Promise<Campaign[]>
+  listProjects: (ownerUid: string) => Promise<StudioProject[]>
   listReceipts: (ownerUid: string, limit?: number) => Promise<StudioReceipt[]>
   listSeries: (ownerUid: string) => Promise<ContentSeries[]>
   updateCampaign: (
     ownerUid: string,
     campaignId: string,
     expectedRevision: number,
-    update: Partial<Pick<Campaign, 'assets' | 'content' | 'nextAction' | 'publications' | 'recording' | 'stage'>>,
+    update: CampaignUpdate,
   ) => Promise<Campaign>
 }
 
@@ -79,6 +108,7 @@ function createMemoryRepository(): StudioRepository {
   const storage = useStorage('studio')
   const campaignsKey = (ownerUid: string) => `campaigns:${ownerUid}`
   const receiptsKey = (ownerUid: string) => `receipts:${ownerUid}`
+  const projectsKey = (ownerUid: string) => `projects:${ownerUid}`
   const seriesKey = (ownerUid: string) => `series:${ownerUid}`
 
   return {
@@ -89,6 +119,13 @@ function createMemoryRepository(): StudioRepository {
       }
       await storage.setItem(campaignsKey(ownerUid), [campaign, ...campaigns])
       return campaign
+    },
+    async createProject(ownerUid, project) {
+      const projects = await storage.getItem<StudioProject[]>(projectsKey(ownerUid)) ?? []
+      if (projects.some(item => item.id === project.id))
+        throw createError({ statusCode: 409, statusMessage: 'Project already exists' })
+      await storage.setItem(projectsKey(ownerUid), [project, ...projects])
+      return project
     },
     async createReceipt(ownerUid, receipt) {
       const receipts = await storage.getItem<StudioReceipt[]>(receiptsKey(ownerUid)) ?? []
@@ -107,6 +144,14 @@ function createMemoryRepository(): StudioRepository {
       const campaigns = await storage.getItem<Campaign[]>(campaignsKey(ownerUid)) ?? []
       return campaigns.find(campaign => campaign.id === campaignId)
     },
+    async getProject(ownerUid, projectId) {
+      const projects = await storage.getItem<StudioProject[]>(projectsKey(ownerUid)) ?? []
+      return projects.find(project => project.id === projectId)
+    },
+    async getReceiptByInvocationId(ownerUid, invocationId) {
+      const receipts = await storage.getItem<StudioReceipt[]>(receiptsKey(ownerUid)) ?? []
+      return receipts.find(receipt => receipt.invocationId === invocationId)
+    },
     async getSeries(ownerUid, seriesId) {
       const allSeries = await storage.getItem<ContentSeries[]>(seriesKey(ownerUid)) ?? []
       return allSeries.find(series => series.id === seriesId)
@@ -114,6 +159,10 @@ function createMemoryRepository(): StudioRepository {
     async listCampaigns(ownerUid) {
       const campaigns = await storage.getItem<Campaign[]>(campaignsKey(ownerUid)) ?? []
       return [...campaigns].sort((left, right) => right.updatedAt.localeCompare(left.updatedAt))
+    },
+    async listProjects(ownerUid) {
+      const projects = await storage.getItem<StudioProject[]>(projectsKey(ownerUid)) ?? []
+      return [...projects].sort((left, right) => right.updatedAt.localeCompare(left.updatedAt))
     },
     async listReceipts(ownerUid, limit = 30) {
       const receipts = await storage.getItem<StudioReceipt[]>(receiptsKey(ownerUid)) ?? []
@@ -172,6 +221,14 @@ function createCloudbaseRepository(event: H3Event): StudioRepository {
       }
       return campaign
     },
+    async createProject(ownerUid, project) {
+      const database = await databasePromise
+      const result = await database.collection(PROJECT_COLLECTION).add({ ...project, ownerUid })
+      if (result.code) {
+        throw createError({ statusCode: 502, statusMessage: result.message || 'Project could not be saved' })
+      }
+      return project
+    },
     async createReceipt(ownerUid, receipt) {
       const database = await databasePromise
       const result = await database.collection(RECEIPT_COLLECTION).add({ ...receipt, ownerUid })
@@ -197,6 +254,24 @@ function createCloudbaseRepository(event: H3Event): StudioRepository {
       const document = result.data[0] as StoredCampaign | undefined
       return document ? campaignSchema.parse(stripOwner(document)) : undefined
     },
+    async getProject(ownerUid, projectId) {
+      const database = await databasePromise
+      const result = await database.collection(PROJECT_COLLECTION)
+        .where({ id: projectId, ownerUid })
+        .limit(1)
+        .get()
+      const document = result.data[0] as StoredProject | undefined
+      return document ? studioProjectSchema.parse(stripOwner(document)) : undefined
+    },
+    async getReceiptByInvocationId(ownerUid, invocationId) {
+      const database = await databasePromise
+      const result = await database.collection(RECEIPT_COLLECTION)
+        .where({ invocationId, ownerUid })
+        .limit(1)
+        .get()
+      const document = result.data[0] as StoredReceipt | undefined
+      return document ? normalizeStudioReceipt(stripOwner(document)) : undefined
+    },
     async getSeries(ownerUid, seriesId) {
       const database = await databasePromise
       const result = await database.collection(SERIES_COLLECTION)
@@ -215,6 +290,17 @@ function createCloudbaseRepository(event: H3Event): StudioRepository {
         .get()
       return result.data.map((document: unknown) => {
         return campaignSchema.parse(stripOwner(document as StoredCampaign))
+      })
+    },
+    async listProjects(ownerUid) {
+      const database = await databasePromise
+      const result = await database.collection(PROJECT_COLLECTION)
+        .where({ ownerUid })
+        .orderBy('updatedAt', 'desc')
+        .limit(100)
+        .get()
+      return result.data.map((document: unknown) => {
+        return studioProjectSchema.parse(stripOwner(document as StoredProject))
       })
     },
     async listReceipts(ownerUid, limit = 30) {
@@ -266,8 +352,8 @@ function createCloudbaseRepository(event: H3Event): StudioRepository {
   }
 }
 
-export function getStudioCollections(): { campaigns: string, receipts: string, series: string } {
-  return { campaigns: CAMPAIGN_COLLECTION, receipts: RECEIPT_COLLECTION, series: SERIES_COLLECTION }
+export function getStudioCollections(): { campaigns: string, projects: string, receipts: string, series: string } {
+  return { campaigns: CAMPAIGN_COLLECTION, projects: PROJECT_COLLECTION, receipts: RECEIPT_COLLECTION, series: SERIES_COLLECTION }
 }
 
 export function getStudioRepository(event: H3Event): { driver: StudioStorageDriver, repository: StudioRepository } {

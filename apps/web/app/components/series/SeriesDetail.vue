@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Campaign, ContentSeries } from '@yunyoujun/studio-core'
 import { ArrowRight, Clapperboard, ListChecks, RadioTower } from '@lucide/vue'
-import { getSeriesCampaigns } from '@yunyoujun/studio-core'
+import { getCampaignWorkbenchView, getSeriesCampaigns } from '@yunyoujun/studio-core'
 import { NuxtLink } from '#components'
 import { computed } from '#imports'
 import PlatformLabel from '../PlatformLabel.vue'
@@ -16,7 +16,12 @@ interface Props {
 const props = defineProps<Props>()
 
 const episodes = computed(() => getSeriesCampaigns(props.campaigns, props.series.id))
-const createEpisodeUrl = computed(() => `/?series=${encodeURIComponent(props.series.id)}&create=1`)
+const createEpisodeUrl = computed(() => `/?view=planning&series=${encodeURIComponent(props.series.id)}&create=1`)
+
+function getCampaignUrl(campaign: Campaign): string {
+  const view = getCampaignWorkbenchView(campaign.stage)
+  return `/?view=${view}&campaign=${encodeURIComponent(campaign.id)}`
+}
 
 const phaseOneSteps = [
   '录制一条可复现的站点演示路径',
@@ -81,9 +86,9 @@ const phaseOneSteps = [
         </Button>
       </header>
       <div v-if="episodes.length" class="series-episode-list">
-        <NuxtLink v-for="campaign in episodes" :key="campaign.id" :to="`/?campaign=${campaign.id}`">
-          <span>#{{ String(campaign.series?.episodeNumber ?? 0).padStart(2, '0') }}</span>
-          <div><strong>{{ campaign.title }}</strong><p>{{ campaign.nextAction }}</p></div>
+        <NuxtLink v-for="campaign in episodes" :key="campaign.id" :to="getCampaignUrl(campaign)">
+          <span>{{ campaign.series?.episodeNumber ? `#${String(campaign.series.episodeNumber).padStart(2, '0')}` : '待定' }}</span>
+          <div><strong>{{ campaign.title }}</strong><p>{{ campaign.nextAction || campaign.promotionReason }}</p></div>
           <ArrowRight :size="17" />
         </NuxtLink>
       </div>

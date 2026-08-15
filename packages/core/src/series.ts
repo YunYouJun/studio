@@ -19,7 +19,9 @@ export function getSeriesCampaigns(campaigns: Campaign[], seriesId: string): Cam
   return campaigns
     .filter(campaign => campaign.series?.seriesId === seriesId)
     .sort((left, right) => {
-      return (left.series?.episodeNumber ?? 0) - (right.series?.episodeNumber ?? 0)
+      const leftEpisode = left.series?.episodeNumber ?? Number.MAX_SAFE_INTEGER
+      const rightEpisode = right.series?.episodeNumber ?? Number.MAX_SAFE_INTEGER
+      return leftEpisode - rightEpisode || left.createdAt.localeCompare(right.createdAt)
     })
 }
 

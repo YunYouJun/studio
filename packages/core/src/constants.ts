@@ -1,6 +1,8 @@
 import type { CampaignStage, PublicationStatus } from './types'
 
 export const CAMPAIGN_STAGES: CampaignStage[] = [
+  'candidate',
+  'queued',
   'draft',
   'prepared',
   'recorded',
@@ -8,9 +10,22 @@ export const CAMPAIGN_STAGES: CampaignStage[] = [
   'measuring',
 ]
 
+export const CAMPAIGN_EXECUTION_STAGES: CampaignStage[] = [
+  'draft',
+  'prepared',
+  'recorded',
+  'published',
+  'measuring',
+]
+
+export const CAMPAIGN_PLANNING_QUEUE_SOFT_LIMIT = 5
+
 export const CAMPAIGN_STAGE_LABELS: Record<CampaignStage, string> = {
+  archived: '已归档',
+  candidate: '候选',
   draft: '选题',
   prepared: '已准备',
+  queued: '近期队列',
   recorded: '已录制',
   published: '已发布',
   measuring: '复盘中',

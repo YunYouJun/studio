@@ -1,5 +1,5 @@
 import type { Campaign, CampaignStage } from './types'
-import { CAMPAIGN_STAGES } from './constants'
+import { CAMPAIGN_EXECUTION_STAGES } from './constants'
 
 export const demoCampaigns: Campaign[] = [
   {
@@ -62,6 +62,8 @@ export const demoCampaigns: Campaign[] = [
 ]
 
 export function getCampaignProgress(stage: CampaignStage): number {
-  const stageIndex = CAMPAIGN_STAGES.indexOf(stage)
-  return Math.round(((stageIndex + 1) / CAMPAIGN_STAGES.length) * 100)
+  const stageIndex = CAMPAIGN_EXECUTION_STAGES.indexOf(stage)
+  if (stageIndex === -1)
+    return stage === 'archived' ? 100 : 0
+  return Math.round(((stageIndex + 1) / CAMPAIGN_EXECUTION_STAGES.length) * 100)
 }

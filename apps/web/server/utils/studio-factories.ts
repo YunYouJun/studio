@@ -14,10 +14,12 @@ import type {
   ReceiptOutput,
   ReceiptStatus,
   RecordingTakeReceipt,
+  StudioProject,
   StudioReceipt,
   VoiceoverGenerationReceipt,
 } from '@yunyoujun/studio-core'
 import { createHash, randomUUID } from 'node:crypto'
+import { createProjectIdFromUrl, normalizeProjectUrl } from '@yunyoujun/studio-core'
 
 export interface PublicationPackInput {
   artifactRef?: string
@@ -73,10 +75,23 @@ export interface CampaignContentSourceInput {
 interface CampaignInput {
   nextAction: string
   publicationQueue?: CampaignPublicationWave[]
+  projectId?: string
   projectUrl: string
+  promotionReason?: string
   series?: CampaignSeriesRef
+  sourceCampaignId?: string
   summary: string
   targetPlatforms: PlatformId[]
+  title: string
+}
+
+interface PlanningCampaignInput {
+  projectId: string
+  projectUrl: string
+  promotionReason: string
+  series?: CampaignSeriesRef
+  sourceCampaignId?: string
+  targetDate?: string
   title: string
 }
 
@@ -92,6 +107,7 @@ export interface ContentSeriesInput {
 interface ReceiptInputDetails {
   coverGeneration?: CampaignCoverReceipt
   outputs?: ReceiptOutput[]
+  projectId?: string
   recordingTake?: RecordingTakeReceipt
   requiresApproval?: boolean
   retryGuidance?: string
@@ -115,7 +131,7 @@ type ReceiptInput = ReceiptInputDetails & ReceiptSubject & (
   }
   | {
     artifacts?: ReceiptArtifact[]
-    invocationId?: never
+    invocationId?: string
     kind: Exclude<ReceiptKind, 'skill_run'>
     retryable?: boolean
     warnings?: string[]
@@ -193,9 +209,42 @@ export function createCampaign(
     ...(source?.content ? { content: structuredClone(source.content) } : {}),
     createdAt: now,
     id: createReadableId(input.title),
+    projectId: input.projectId ?? createProjectIdFromUrl(input.projectUrl),
+    promotionReason: input.promotionReason ?? input.summary,
     publications: input.targetPlatforms.map(platform => ({ platform, status: 'planned' })),
     revision: 1,
     stage: 'draft',
+    updatedAt: now,
+  }
+}
+
+export function createPlanningCampaign(input: PlanningCampaignInput): Campaign {
+  const now = new Date().toISOString()
+  return {
+    ...input,
+    assets: [],
+    createdAt: now,
+    id: createReadableId(input.title),
+    nextAction: '',
+    publications: [],
+    revision: 1,
+    stage: 'candidate',
+    summary: '',
+    targetPlatforms: [],
+    updatedAt: now,
+  }
+}
+
+export function createStudioProject(input: { canonicalUrl: string, title: string }): StudioProject {
+  const now = new Date().toISOString()
+  const canonicalUrl = normalizeProjectUrl(input.canonicalUrl)
+  return {
+    aliases: [],
+    canonicalUrl,
+    createdAt: now,
+    id: createProjectIdFromUrl(canonicalUrl),
+    revision: 1,
+    title: input.title,
     updatedAt: now,
   }
 }
@@ -222,6 +271,7 @@ export function createStudioReceipt(input: ReceiptInput): StudioReceipt {
     ...(input.invocationId ? { invocationId: input.invocationId } : {}),
     kind: input.kind,
     outputs: input.outputs ?? [],
+    ...(input.projectId ? { projectId: input.projectId } : {}),
     ...(input.recordingTake ? { recordingTake: input.recordingTake } : {}),
     requiresApproval: input.requiresApproval ?? false,
     retryable: input.retryable ?? false,

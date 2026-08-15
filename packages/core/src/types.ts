@@ -19,7 +19,17 @@ export type RecordingRole = 'camera' | 'narration' | 'screen'
 
 export type RecordingTakeStatus = 'captured' | 'processed' | 'ready'
 
-export type CampaignStage = 'draft' | 'prepared' | 'recorded' | 'published' | 'measuring'
+export type CampaignStage
+  = | 'candidate'
+    | 'queued'
+    | 'draft'
+    | 'prepared'
+    | 'recorded'
+    | 'published'
+    | 'measuring'
+    | 'archived'
+
+export type CampaignWorkbenchView = 'planning' | 'production' | 'complete'
 
 export type CampaignContentDocumentKind = 'brief' | 'script' | 'storyboard'
 
@@ -40,6 +50,8 @@ export type PublicationStatus = 'planned' | 'ready' | 'approved' | 'publishing' 
 export type ReceiptKind
   = | 'asset_attached'
     | 'campaign_created'
+    | 'campaign_planning_updated'
+    | 'campaign_started'
     | 'campaign_updated'
     | 'notification'
     | 'platform_feedback'
@@ -155,24 +167,40 @@ export interface CampaignPublicationWave {
 }
 
 export interface CampaignSeriesRef {
-  episodeNumber: number
+  episodeNumber?: number
   seriesId: string
 }
 
+export interface StudioProject {
+  aliases: string[]
+  canonicalUrl: string
+  createdAt: string
+  id: string
+  revision: number
+  title: string
+  updatedAt: string
+}
+
 export interface Campaign {
+  archivedFrom?: Exclude<CampaignStage, 'archived'>
   assets: AssetReference[]
   content?: CampaignContentSource
   createdAt: string
   id: string
   nextAction: string
   publicationQueue?: CampaignPublicationWave[]
+  projectId?: string
   projectUrl: string
+  promotionReason?: string
   publications: Publication[]
+  queueRank?: number | null
   recording?: CampaignRecordingWorkflow
   revision: number
   series?: CampaignSeriesRef
+  sourceCampaignId?: string
   stage: CampaignStage
   summary: string
+  targetDate?: string | null
   targetPlatforms: PlatformId[]
   title: string
   updatedAt: string
@@ -254,6 +282,7 @@ interface StudioReceiptBase {
 
 export interface StudioReceipt extends StudioReceiptBase {
   campaignId?: string
+  projectId?: string
   seriesId?: string
 }
 
@@ -366,6 +395,8 @@ export interface SkillRecipe {
 
 export interface WorkbenchMetrics {
   activeCampaigns: number
+  candidateCampaigns: number
+  queuedCampaigns: number
   recordedLinks: number
   readyToPublish: number
 }
@@ -373,6 +404,7 @@ export interface WorkbenchMetrics {
 export interface WorkbenchSnapshot {
   campaigns: Campaign[]
   metrics: WorkbenchMetrics
+  projects: StudioProject[]
   receipts: StudioReceipt[]
   series: ContentSeries[]
   skills: SkillRecipe[]

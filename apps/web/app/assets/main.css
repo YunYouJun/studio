@@ -2819,12 +2819,69 @@ button.nav-link {
   line-height: 1.6;
 }
 
+.workbench-views {
+  display: grid;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--panel-background);
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.workbench-views button {
+  display: grid;
+  min-width: 0;
+  gap: 3px 10px;
+  padding: 14px 16px;
+  border: 0;
+  border-right: 1px solid var(--line);
+  color: var(--ink-soft);
+  background: transparent;
+  cursor: pointer;
+  grid-template-columns: auto minmax(0, 1fr);
+  text-align: left;
+}
+
+.workbench-views button:last-child {
+  border-right: 0;
+}
+
+.workbench-views button:hover {
+  color: var(--ink);
+  background: var(--control-hover);
+}
+
+.workbench-views button[aria-current="page"] {
+  color: var(--ink);
+  background: var(--selection-background);
+  box-shadow: inset 0 2px 0 var(--signal);
+}
+
+.workbench-views button > span {
+  color: var(--ink-faint);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.52rem;
+  grid-row: 1 / 3;
+}
+
+.workbench-views strong {
+  font-size: 0.76rem;
+}
+
+.workbench-views small {
+  overflow: hidden;
+  color: var(--ink-faint);
+  font-size: 0.56rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .workflow-rail {
   display: grid;
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 7px;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(3, 1fr);
 }
 
 .workflow-node {
@@ -4213,7 +4270,7 @@ button.nav-link {
   }
 
   .workflow-rail {
-    grid-template-columns: repeat(5, minmax(120px, 1fr));
+    grid-template-columns: repeat(3, minmax(120px, 1fr));
     overflow-x: auto;
   }
 
@@ -4245,6 +4302,19 @@ button.nav-link {
 }
 
 @media (max-width: 720px) {
+  .workbench-views {
+    grid-template-columns: 1fr;
+  }
+
+  .workbench-views button {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .workbench-views button:last-child {
+    border-bottom: 0;
+  }
+
   .studio-topbar {
     gap: 2px;
     padding: 4px 6px;

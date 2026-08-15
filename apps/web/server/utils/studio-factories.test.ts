@@ -3,11 +3,30 @@ import {
   createCampaign,
   createCampaignContentSource,
   createContentSeries,
+  createPlanningCampaign,
   createPublicationPack,
   createStudioReceipt,
 } from './studio-factories'
 
 describe('studio factories', () => {
+  it('creates a lightweight planning campaign without fabricated execution fields', () => {
+    const campaign = createPlanningCampaign({
+      projectId: 'studio-project',
+      projectUrl: 'https://github.com/YunYouJun/studio',
+      promotionReason: 'The planning queue is ready to use',
+      title: 'Introduce the planning workflow',
+    })
+
+    expect(campaign).toMatchObject({
+      nextAction: '',
+      projectId: 'studio-project',
+      publications: [],
+      stage: 'candidate',
+      summary: '',
+      targetPlatforms: [],
+    })
+  })
+
   it('creates a campaign with one publication per selected platform', () => {
     const campaign = createCampaign({
       nextAction: 'Record the demo',

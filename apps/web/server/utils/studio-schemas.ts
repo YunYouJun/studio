@@ -10,7 +10,9 @@ import { z } from 'zod'
 import { STUDIO_DRIVE_SMALL_FILE_MAX_BYTES } from '../../shared/drive-upload'
 
 export const platformSchema = z.enum(PLATFORM_IDS)
-export const campaignStageSchema = z.enum(['draft', 'prepared', 'recorded', 'published', 'measuring'])
+export const campaignStageSchema = z.enum(['candidate', 'queued', 'draft', 'prepared', 'recorded', 'published', 'measuring', 'archived'])
+const campaignActiveStageSchema = z.enum(['draft', 'prepared', 'recorded', 'published', 'measuring'])
+const campaignArchivableStageSchema = z.enum(['candidate', 'queued', 'draft', 'prepared', 'recorded', 'published', 'measuring'])
 export const contentSeriesStatusSchema = z.enum(['active', 'paused', 'archived'])
 export const publicationStatusSchema = z.enum(['planned', 'ready', 'approved', 'publishing', 'published', 'failed'])
 export const publicationFormatSchema = z.enum(PUBLICATION_FORMATS)
@@ -172,7 +174,7 @@ export const campaignPublicationWaveSchema = z.object({
 })
 
 export const campaignSeriesRefSchema = z.object({
-  episodeNumber: z.number().int().positive(),
+  episodeNumber: z.number().int().positive().optional(),
   seriesId: z.string().trim().min(1).max(96),
 })
 
@@ -248,24 +250,72 @@ export const contentSeriesSchema = z.object({
   updatedAt: z.iso.datetime({ offset: true }),
 })
 
+export const studioProjectSchema = z.object({
+  aliases: z.array(z.url().max(2048)).max(20),
+  canonicalUrl: z.url().max(2048),
+  createdAt: z.iso.datetime({ offset: true }),
+  id: z.string().trim().min(1).max(96),
+  revision: z.number().int().positive(),
+  title: z.string().trim().min(1).max(160),
+  updatedAt: z.iso.datetime({ offset: true }),
+})
+
 export const campaignSchema = z.object({
+  archivedFrom: campaignArchivableStageSchema.optional(),
   assets: z.array(assetReferenceSchema).max(100),
   content: campaignContentSourceSchema.optional(),
   createdAt: z.iso.datetime({ offset: true }),
   id: z.string().trim().min(1).max(96),
-  nextAction: z.string().trim().min(1).max(240),
+  nextAction: z.string().trim().max(240),
   publicationQueue: z.array(campaignPublicationWaveSchema).min(1).max(PLATFORM_IDS.length).optional(),
+  projectId: z.string().trim().min(1).max(96).optional(),
   projectUrl: z.url().max(2048),
+  promotionReason: z.string().trim().min(1).max(600).optional(),
   publications: z.array(publicationSchema).max(10),
+  queueRank: z.number().finite().nullable().optional(),
   recording: campaignRecordingWorkflowSchema.optional(),
   revision: z.number().int().positive(),
   series: campaignSeriesRefSchema.optional(),
+  sourceCampaignId: z.string().trim().min(1).max(96).optional(),
   stage: campaignStageSchema,
-  summary: z.string().trim().min(1).max(600),
-  targetPlatforms: z.array(platformSchema).min(1).max(PLATFORM_IDS.length),
+  summary: z.string().trim().max(600),
+  targetDate: z.iso.date().nullable().optional(),
+  targetPlatforms: z.array(platformSchema).max(PLATFORM_IDS.length),
   title: z.string().trim().min(1).max(160),
   updatedAt: z.iso.datetime({ offset: true }),
 }).superRefine((value, context) => {
+  const activeResult = campaignActiveStageSchema.safeParse(value.stage)
+  if (activeResult.success) {
+    if (!value.nextAction) {
+      context.addIssue({ code: 'custom', message: 'An active campaign requires one next action', path: ['nextAction'] })
+    }
+    if (!value.summary) {
+      context.addIssue({ code: 'custom', message: 'An active campaign requires a verified summary', path: ['summary'] })
+    }
+    if (!value.targetPlatforms.length) {
+      context.addIssue({ code: 'custom', message: 'An active campaign requires at least one target platform', path: ['targetPlatforms'] })
+    }
+  }
+
+  if (value.stage === 'candidate' || value.stage === 'queued') {
+    if (!value.projectId) {
+      context.addIssue({ code: 'custom', message: 'A planning campaign must belong to a project', path: ['projectId'] })
+    }
+    if (!value.promotionReason) {
+      context.addIssue({ code: 'custom', message: 'A planning campaign requires a promotion reason', path: ['promotionReason'] })
+    }
+    if (value.publications.length || value.targetPlatforms.length) {
+      context.addIssue({ code: 'custom', message: 'Planning campaigns cannot contain publication work', path: ['publications'] })
+    }
+  }
+
+  if (value.stage === 'queued' && value.queueRank == null) {
+    context.addIssue({ code: 'custom', message: 'A queued campaign requires an explicit queue rank', path: ['queueRank'] })
+  }
+  if (value.stage !== 'queued' && value.queueRank != null) {
+    context.addIssue({ code: 'custom', message: 'Only queued campaigns can keep a queue rank', path: ['queueRank'] })
+  }
+
   if (value.publicationQueue) {
     const waveIds = new Set<string>()
     const queuePlatforms: string[] = []
@@ -339,7 +389,8 @@ export const campaignSchema = z.object({
   }
 })
 
-export const createCampaignSchema = z.object({
+const createActiveCampaignSchema = z.object({
+  kind: z.literal('active').optional(),
   nextAction: z.string().trim().min(1).max(240),
   projectUrl: z.url().max(2048),
   publishSequentially: z.boolean().optional(),
@@ -349,6 +400,56 @@ export const createCampaignSchema = z.object({
   targetPlatforms: z.array(platformSchema).min(1).max(PLATFORM_IDS.length),
   title: z.string().trim().min(1).max(160),
 })
+
+const projectSelectionSchema = z.union([
+  z.object({ projectId: z.string().trim().min(1).max(96) }),
+  z.object({ canonicalUrl: z.url().max(2048), title: z.string().trim().min(1).max(160) }),
+])
+
+export const createPlanningCampaignSchema = z.object({
+  invocationId: z.string().trim().min(1).max(160).optional(),
+  kind: z.literal('candidate'),
+  project: projectSelectionSchema,
+  promotionReason: z.string().trim().min(1).max(600),
+  seriesId: z.string().trim().min(1).max(96).optional(),
+  sourceCampaignId: z.string().trim().min(1).max(96).optional(),
+  targetDate: z.iso.date().optional(),
+  title: z.string().trim().min(1).max(160),
+})
+
+export const createCampaignSchema = z.union([createPlanningCampaignSchema, createActiveCampaignSchema])
+
+const planningMutationBaseSchema = z.object({
+  expectedRevision: z.number().int().positive(),
+  invocationId: z.string().trim().min(1).max(160).optional(),
+})
+
+export const mutateCampaignPlanningSchema = z.discriminatedUnion('action', [
+  planningMutationBaseSchema.extend({
+    action: z.literal('enqueue'),
+    beforeCampaignId: z.string().trim().min(1).max(96).optional(),
+  }),
+  planningMutationBaseSchema.extend({
+    action: z.literal('move'),
+    beforeCampaignId: z.string().trim().min(1).max(96).optional(),
+  }),
+  planningMutationBaseSchema.extend({ action: z.literal('withdraw') }),
+  planningMutationBaseSchema.extend({
+    action: z.literal('update'),
+    promotionReason: z.string().trim().min(1).max(600).optional(),
+    targetDate: z.iso.date().nullable().optional(),
+    title: z.string().trim().min(1).max(160).optional(),
+  }).refine(value => value.promotionReason !== undefined || value.targetDate !== undefined || value.title !== undefined, {
+    message: 'At least one planning field must be updated',
+  }),
+  planningMutationBaseSchema.extend({
+    action: z.literal('start'),
+    nextAction: z.string().trim().min(1).max(240),
+    summary: z.string().trim().min(1).max(600),
+    targetPlatforms: z.array(platformSchema).min(1).max(PLATFORM_IDS.length),
+  }),
+  planningMutationBaseSchema.extend({ action: z.literal('archive') }),
+])
 
 export const createContentSeriesSchema = z.object({
   defaultPlatforms: z.array(platformSchema).min(1).max(PLATFORM_IDS.length),
@@ -362,7 +463,7 @@ export const createContentSeriesSchema = z.object({
 export const updateCampaignSchema = z.object({
   expectedRevision: z.number().int().positive(),
   nextAction: z.string().trim().min(1).max(240).optional(),
-  stage: campaignStageSchema.optional(),
+  stage: campaignActiveStageSchema.optional(),
 }).refine(value => value.nextAction !== undefined || value.stage !== undefined, {
   message: 'At least one campaign field must be updated',
 })

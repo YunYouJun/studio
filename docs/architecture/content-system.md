@@ -4,7 +4,9 @@
 
 Studio 是私有的创作运营控制面，不是 CMS、网盘或自动发布机器人。首版只维护一个从项目动态到发布复盘的纵向闭环。
 
-长期栏目属于 Studio 的持久化运营状态。栏目保存定位与默认平台，单期 Campaign 只保存 `seriesId + episodeNumber` 引用；视频生成 skill 不拥有栏目状态。
+长期栏目属于 Studio 的持久化运营状态。栏目保存定位与默认平台，Campaign 在规划期只保存 `seriesId`，开始制作时才分配 `episodeNumber`；视频生成 skill 不拥有栏目状态。
+
+Project 是稳定的作品身份，保存规范链接与名称；Campaign 是围绕同一 Project 的一次宣传企划。两者是一对多关系：同一个项目可以因首发、重大版本或新角度拥有多条 Campaign，但每条 Campaign 只有一个主 Project。
 
 ```text
 YunYouJun/studio (private runtime)
@@ -29,6 +31,17 @@ YunYouJun/studio (private runtime)
 | Publishing platforms | final published copy and platform analytics | canonical internal workflow |
 
 Studio only stores an `assetId`, immutable SHA-256, provider and metadata for media. A Drive adapter resolves a short-lived download or preview URL when needed.
+
+## Planning state
+
+```text
+Project 1 ── * Campaign
+                  candidate -> queued -> draft -> prepared -> recorded -> published -> measuring
+                       \---------- direct start ----------/
+                  any active planning/execution state -> archived
+```
+
+候选池用于保存尚未承诺的宣传企划；单一全局近期队列使用人工顺序表达接下来准备投入的工作，默认入队尾部，软上限为五项。`targetDate` 只做提醒，不参与自动排序、启动或发布。候选与队列共用同一 Campaign 记录，因此不存在需要同步的第二份队列数据。
 
 ## Campaign content source
 
@@ -71,7 +84,9 @@ This keeps public history Git-native while preventing private runtime state from
 
 ```text
 GitHub project URL
-  -> create campaign
+  -> create Project + candidate Campaign
+  -> optionally enqueue and manually order
+  -> confirm summary, platforms and next action
   -> bind Brief / script / storyboard to one source revision
   -> prepare landscape preview and platform reframe variants
   -> record and store in Drive

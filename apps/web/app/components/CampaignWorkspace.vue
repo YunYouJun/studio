@@ -17,8 +17,8 @@ import {
   Sparkles,
 } from '@lucide/vue'
 import {
+  CAMPAIGN_EXECUTION_STAGES,
   CAMPAIGN_STAGE_LABELS,
-  CAMPAIGN_STAGES,
   getCampaignProgress,
   isPublicationApprovedForPublish,
   PUBLICATION_STATUS_LABELS,
@@ -67,6 +67,7 @@ const pending = shallowRef(false)
 const errorMessage = shallowRef('')
 
 const campaignReceipts = computed(() => props.receipts.filter(receipt => receipt.campaignId === props.campaign.id))
+const isExecutionCampaign = computed(() => CAMPAIGN_EXECUTION_STAGES.includes(props.campaign.stage))
 
 watch(() => props.campaign, (campaign) => {
   stage.value = campaign.stage
@@ -75,7 +76,7 @@ watch(() => props.campaign, (campaign) => {
 
 function selectStage(event: Event): void {
   const value = (event.target as HTMLSelectElement).value as CampaignStage
-  if (CAMPAIGN_STAGES.includes(value))
+  if (CAMPAIGN_EXECUTION_STAGES.includes(value))
     stage.value = value
 }
 
@@ -210,11 +211,11 @@ async function saveFeedback(): Promise<void> {
 
       <TabsContent value="overview">
         <div class="advance-panel">
-          <div class="advance-control">
+          <div v-if="isExecutionCampaign" class="advance-control">
             <label>
               <span>当前阶段</span>
               <select class="ui-select focus-ring" :value="stage" @change="selectStage">
-                <option v-for="option in CAMPAIGN_STAGES" :key="option" :value="option">
+                <option v-for="option in CAMPAIGN_EXECUTION_STAGES" :key="option" :value="option">
                   {{ CAMPAIGN_STAGE_LABELS[option] }}
                 </option>
               </select>
@@ -227,6 +228,10 @@ async function saveFeedback(): Promise<void> {
               <Save :size="16" />
               保存推进
             </Button>
+          </div>
+
+          <div v-else class="workspace-empty">
+            这条宣传企划已经结束或归档；历史内容和执行回执仍可查阅。
           </div>
 
           <div class="studio-loop">

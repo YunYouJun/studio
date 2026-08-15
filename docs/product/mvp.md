@@ -22,6 +22,9 @@ Prove one complete content loop for a developer project update before adding int
 - [x] Create a campaign from a GitHub repository URL
 - [x] Allow one revision-checked stage transition at a time
 - [x] Add an audit timeline for every transition
+- [x] Separate stable Projects from one-to-many promotion Campaigns
+- [x] Add a candidate pool, manually ordered global queue and Planning / Production / Complete views
+- [x] Expose scoped, idempotent planning operations to the repository-local Codex Skill
 
 ## Phase 2 — media hand-off
 

@@ -59,6 +59,12 @@ Keep a recipe and its adapter inside Studio until at least one condition is true
 
 Until then, another repository would add discovery, dependency and release overhead without creating a real boundary.
 
+## Campaign planning: `$studio-campaign-planning`
+
+The repository-local planning Skill is the Codex entry point for Studio's candidate pool and single global queue. It reads current state from `GET /api/planning`, then uses revision-checked candidate creation or planning transitions for `add`, `update`, `enqueue`, `move`, `withdraw`, `start`, and `archive`.
+
+The Skill uses a server-only scoped bearer token bound to one allowlisted Studio user. Every committed action carries a stable `invocationId`, writes a receipt, and is safe to replay. A clear singular user instruction counts as confirmation; ambiguous or batch changes require a preview first. It does not collect ideas automatically, own durable state, generate production artifacts, approve content, or publish externally.
+
 ## Platform distribution: `$studio-campaign-distribution`
 
 The repository-local Skill lives in `.agents/skills/studio-campaign-distribution`. It accepts a Campaign snapshot, reads the current content source, generates reviewable platform-native packs for the selected channels, separates required waves from optional candidate drafts and writes a deterministic receipt with:

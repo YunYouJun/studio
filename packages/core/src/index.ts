@@ -1,5 +1,7 @@
 export { demoCampaigns, getCampaignProgress } from './campaigns'
 export {
+  CAMPAIGN_EXECUTION_STAGES,
+  CAMPAIGN_PLANNING_QUEUE_SOFT_LIMIT,
   CAMPAIGN_STAGE_LABELS,
   CAMPAIGN_STAGES,
   PLATFORM_IDS,
@@ -14,6 +16,8 @@ export {
   hasAlignedCampaignContent,
   isPublicationPackCurrent,
 } from './content'
+export { getCampaignWorkbenchView, getQueuedCampaigns, getQueueRankForInsertion } from './planning'
+export { createProjectIdFromUrl, getCampaignProjectId, mergeCampaignProjects, normalizeProjectUrl } from './projects'
 export {
   findPublication,
   getMissingPublicationPackFields,
@@ -45,6 +49,7 @@ export type {
   CampaignVideoPreviewStatus,
   CampaignVideoVariant,
   CampaignVideoVariantStrategy,
+  CampaignWorkbenchView,
   ContentSeries,
   ContentSeriesStatus,
   PlatformId,
@@ -66,6 +71,7 @@ export type {
   RecordingTakeStatus,
   SkillAvailability,
   SkillRecipe,
+  StudioProject,
   StudioReceipt,
   StudioStorageDriver,
   StudioSyncState,

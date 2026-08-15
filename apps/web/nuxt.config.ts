@@ -59,6 +59,8 @@ export default defineNuxtConfig({
     studioFeishuBotWebhookUrl: process.env.NUXT_STUDIO_FEISHU_BOT_WEBHOOK_URL ?? '',
     studioStorageDriver: process.env.NUXT_STUDIO_STORAGE_DRIVER ?? (process.env.NODE_ENV === 'production' ? 'cloudbase' : 'memory'),
     studioAllowedUserIds: process.env.NUXT_STUDIO_ALLOWED_USER_IDS ?? '',
+    studioAutomationToken: process.env.NUXT_STUDIO_AUTOMATION_TOKEN ?? '',
+    studioAutomationUserId: process.env.NUXT_STUDIO_AUTOMATION_USER_ID ?? '',
     studioDriveApiBase: process.env.NUXT_STUDIO_DRIVE_API_BASE ?? 'https://drive.yunle.fun/api/v1',
     studioDriveConsumerCredential: process.env.NUXT_STUDIO_DRIVE_CONSUMER_CREDENTIAL ?? '',
     studioDriveSpaceId: process.env.NUXT_STUDIO_DRIVE_SPACE_ID ?? 'spc_studio',

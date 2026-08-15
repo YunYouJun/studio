@@ -26,6 +26,49 @@ describe('studio factories', () => {
     expect(campaign.revision).toBe(1)
   })
 
+  it('copies immutable content sources and assets into a follow-up campaign', () => {
+    const source = createCampaign({
+      nextAction: 'Prepare source materials',
+      projectUrl: 'https://github.com/YunYouJun/ak-ui',
+      summary: 'The canonical ak-ui launch source.',
+      targetPlatforms: ['x'],
+      title: 'ak-ui revival',
+    })
+    source.assets = [{
+      assetId: 'drive-ak-ui-gif',
+      kind: 'image',
+      label: 'X launch GIF',
+      provider: 'drive',
+      sha256: 'a'.repeat(64),
+    }]
+    source.content = createCampaignContentSource({
+      brief: { label: 'Brief', markdown: 'Canonical brief' },
+      script: { label: 'Script', markdown: 'Canonical script' },
+      storyboard: { label: 'Storyboard', markdown: 'Canonical storyboard' },
+      variants: [],
+      videoPreviews: [],
+    }, 1)
+
+    const followUp = createCampaign({
+      nextAction: 'Review X then Bilibili',
+      publicationQueue: [
+        { id: 'wave-1-x', label: '1. X', platforms: ['x'] },
+        { id: 'wave-2-bilibili', label: '2. Bilibili', platforms: ['bilibili'] },
+      ],
+      projectUrl: source.projectUrl,
+      summary: 'A focused social launch.',
+      targetPlatforms: ['x', 'bilibili'],
+      title: 'ak-ui social launch',
+    }, source)
+
+    expect(followUp.content?.sourceRevision).toBe(1)
+    expect(followUp.assets).toEqual(source.assets)
+    expect(followUp.assets).not.toBe(source.assets)
+    expect(followUp.content).not.toBe(source.content)
+    expect(followUp.publications.map(item => item.platform)).toEqual(['x', 'bilibili'])
+    expect(followUp.publicationQueue?.map(wave => wave.platforms[0])).toEqual(['x', 'bilibili'])
+  })
+
   it('marks generated skill output as approval-gated', () => {
     const receipt = createStudioReceipt({
       artifacts: [{ kind: 'copy', ref: 'drive://packs/campaign-1/x.md' }],

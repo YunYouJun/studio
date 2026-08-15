@@ -2637,6 +2637,37 @@ button.nav-link {
   font-size: 0.72rem;
 }
 
+.sequential-publishing-option {
+  display: grid !important;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+
+.sequential-publishing-option > span {
+  display: grid;
+  gap: 3px;
+}
+
+.sequential-publishing-option strong {
+  color: var(--ink-soft);
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.sequential-publishing-option small {
+  color: var(--ink-faint);
+  font-family: 'IBM Plex Mono', 'PingFang SC', monospace;
+  font-size: 0.6rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
 .form-error {
   margin: 0;
   padding: 10px 12px;

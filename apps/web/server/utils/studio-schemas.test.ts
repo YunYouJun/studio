@@ -71,12 +71,18 @@ describe('campaign cover receipt schema', () => {
 
     expect(createCampaignSchema.parse({
       nextAction: 'Record the first episode',
+      publishSequentially: true,
       projectUrl: 'https://github.com/YunYouJun/studio',
       seriesId: 'xiaoyun-dream-workshop',
+      sourceCampaignId: 'studio-launch-source',
       summary: 'Introduce Studio as a creator operations workbench.',
       targetPlatforms: ['bilibili', 'douyin'],
       title: 'Studio launch',
-    })).toMatchObject({ seriesId: 'xiaoyun-dream-workshop' })
+    })).toMatchObject({
+      publishSequentially: true,
+      seriesId: 'xiaoyun-dream-workshop',
+      sourceCampaignId: 'studio-launch-source',
+    })
   })
 
   it('accepts the versioned generator receipt', () => {

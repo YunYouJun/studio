@@ -342,7 +342,9 @@ export const campaignSchema = z.object({
 export const createCampaignSchema = z.object({
   nextAction: z.string().trim().min(1).max(240),
   projectUrl: z.url().max(2048),
+  publishSequentially: z.boolean().optional(),
   seriesId: z.string().trim().min(1).max(96).optional(),
+  sourceCampaignId: z.string().trim().min(1).max(96).optional(),
   summary: z.string().trim().min(1).max(600),
   targetPlatforms: z.array(platformSchema).min(1).max(PLATFORM_IDS.length),
   title: z.string().trim().min(1).max(160),

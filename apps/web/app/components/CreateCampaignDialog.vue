@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { ContentSeries, PlatformId } from '@yunyoujun/studio-core'
+import type { Campaign, ContentSeries, PlatformId } from '@yunyoujun/studio-core'
 import { Plus, RadioTower } from '@lucide/vue'
-import { PLATFORM_IDS } from '@yunyoujun/studio-core'
+import { PLATFORM_IDS, PLATFORM_LABELS } from '@yunyoujun/studio-core'
 import { $fetch } from 'ofetch'
 import { shallowRef, watch } from '#imports'
 import { getApiErrorMessage } from '../utils/api-errors'
@@ -20,6 +20,7 @@ import { Input } from './ui/input'
 import { Textarea } from './ui/textarea'
 
 interface Props {
+  campaignOptions: Campaign[]
   initialSeriesId?: string
   open: boolean
   seriesOptions: ContentSeries[]
@@ -39,6 +40,8 @@ const projectUrl = shallowRef('')
 const nextAction = shallowRef('确定内容角度并生成 45 秒分镜')
 const targetPlatforms = shallowRef<PlatformId[]>(['bilibili', 'douyin'])
 const seriesId = shallowRef(props.initialSeriesId ?? '')
+const sourceCampaignId = shallowRef('')
+const publishSequentially = shallowRef(false)
 const pending = shallowRef(false)
 const errorMessage = shallowRef('')
 const platformOptions = PLATFORM_IDS
@@ -76,6 +79,8 @@ async function submit(): Promise<void> {
         nextAction: nextAction.value,
         projectUrl: projectUrl.value,
         ...(seriesId.value ? { seriesId: seriesId.value } : {}),
+        ...(sourceCampaignId.value ? { sourceCampaignId: sourceCampaignId.value } : {}),
+        publishSequentially: publishSequentially.value,
         summary: summary.value,
         targetPlatforms: targetPlatforms.value,
         title: title.value,
@@ -85,6 +90,8 @@ async function submit(): Promise<void> {
     title.value = ''
     summary.value = ''
     projectUrl.value = ''
+    sourceCampaignId.value = ''
+    publishSequentially.value = false
     close()
     emit('created')
   }
@@ -132,6 +139,15 @@ async function submit(): Promise<void> {
             </option>
           </select>
         </label>
+        <label v-if="props.campaignOptions.length">
+          <span>复用内容来源（可选）</span>
+          <select v-model="sourceCampaignId" class="ui-select focus-ring">
+            <option value="">建立新的事实来源</option>
+            <option v-for="campaign in props.campaignOptions" :key="campaign.id" :value="campaign.id">
+              {{ campaign.title }} · SOURCE REV {{ campaign.content?.sourceRevision ?? campaign.revision }}
+            </option>
+          </select>
+        </label>
 
         <fieldset class="platform-fieldset">
           <legend>首发平台</legend>
@@ -143,6 +159,14 @@ async function submit(): Promise<void> {
             <PlatformLabel :platform="platform" />
           </label>
         </fieldset>
+
+        <label class="sequential-publishing-option">
+          <Checkbox v-model="publishSequentially" />
+          <span>
+            <strong>按选择顺序逐个平台发布</strong>
+            <small>{{ targetPlatforms.map(platform => PLATFORM_LABELS[platform]).join(' → ') }}</small>
+          </span>
+        </label>
 
         <p v-if="errorMessage" class="form-error" role="alert">
           {{ errorMessage }}

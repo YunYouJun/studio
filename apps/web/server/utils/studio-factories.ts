@@ -2,6 +2,7 @@ import type {
   Campaign,
   CampaignContentSource,
   CampaignCoverReceipt,
+  CampaignPublicationWave,
   CampaignSeriesRef,
   ContentSeries,
   PlatformId,
@@ -71,6 +72,7 @@ export interface CampaignContentSourceInput {
 
 interface CampaignInput {
   nextAction: string
+  publicationQueue?: CampaignPublicationWave[]
   projectUrl: string
   series?: CampaignSeriesRef
   summary: string
@@ -180,11 +182,15 @@ export function createCampaignContentSource(
   }
 }
 
-export function createCampaign(input: CampaignInput): Campaign {
+export function createCampaign(
+  input: CampaignInput,
+  source?: Pick<Campaign, 'assets' | 'content'>,
+): Campaign {
   const now = new Date().toISOString()
   return {
     ...input,
-    assets: [],
+    assets: source?.assets.map(asset => ({ ...asset })) ?? [],
+    ...(source?.content ? { content: structuredClone(source.content) } : {}),
     createdAt: now,
     id: createReadableId(input.title),
     publications: input.targetPlatforms.map(platform => ({ platform, status: 'planned' })),

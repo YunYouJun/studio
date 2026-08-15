@@ -180,6 +180,7 @@ async function openAkUiCampaign(): Promise<void> {
 
     <CreateCampaignDialog
       v-model:open="createDialogOpen"
+      :campaign-options="data?.campaigns ?? []"
       :initial-series-id="initialSeriesId"
       :series-options="data?.series ?? []"
       @created="handleCampaignCreated"

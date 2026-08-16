@@ -13,6 +13,8 @@ import type {
 import type { PublicationPackInput } from './studio-factories'
 import { randomUUID } from 'node:crypto'
 import {
+  buildXPublicationText,
+  countXWeightedCharacters,
   getCampaignSourceRevision,
   getMissingPublicationPackFields,
   getPublicationQueueBlockers,
@@ -20,6 +22,7 @@ import {
   isPublicationApprovedForPublish,
   isPublicationPackCurrent,
   isSocialDynamicPlatform,
+  isXPublicationTextValid,
   PLATFORM_LABELS,
 } from '@yunyoujun/studio-core'
 import { createError } from 'h3'
@@ -55,6 +58,16 @@ function getAssetHashes(campaign: Campaign, assetIds: string[]): Record<string, 
   }))
 }
 
+export function assertCampaignHasNoActiveDispatch(campaign: Campaign): void {
+  const active = campaign.publications.find(publication => publication.status === 'publishing')
+  if (active) {
+    throw createError({
+      statusCode: 409,
+      statusMessage: `${PLATFORM_LABELS[active.platform]} publication dispatch must be reconciled before changing the Campaign`,
+    })
+  }
+}
+
 function attachOrAssertRecordingAsset(assets: AssetReference[], asset: RecordingTakeReceipt['original']): void {
   const normalized = { ...asset, sha256: asset.sha256.toLowerCase() }
   const existing = assets.find(candidate => candidate.assetId === normalized.assetId)
@@ -76,6 +89,16 @@ function assertPlatformPackRequirements(campaign: Campaign, platform: PlatformId
       message: 'Bilibili publication pack must choose dynamic or video format',
       statusCode: 400,
     })
+  }
+
+  if (platform === 'x') {
+    const text = buildXPublicationText(input)
+    if (!isXPublicationTextValid(text)) {
+      throw createError({
+        statusCode: 400,
+        statusMessage: `X publication text is ${countXWeightedCharacters(text)} weighted characters; the limit is 280`,
+      })
+    }
   }
 
   const missingFields = getMissingPublicationPackFields(platform, input)
@@ -111,6 +134,7 @@ export function attachCampaignAsset(
   asset: AssetReference,
 ): Pick<Campaign, 'assets' | 'publications'> {
   assertRevision(campaign, expectedRevision)
+  assertCampaignHasNoActiveDispatch(campaign)
   if (!asset.sha256)
     throw createError({ statusCode: 400, statusMessage: 'Asset SHA-256 is required' })
   if (campaign.assets.some(candidate => candidate.assetId === asset.assetId))
@@ -130,13 +154,14 @@ export function prepareCampaignPublication(
   now = new Date(),
 ): Pick<Campaign, 'nextAction' | 'publications'> {
   assertRevision(campaign, expectedRevision)
+  assertCampaignHasNoActiveDispatch(campaign)
   const index = findPublicationIndex(campaign, platform)
   assertPlatformPackRequirements(campaign, platform, input)
   getAssetHashes(campaign, input.assetIds)
 
   const publications = [...campaign.publications]
   const current = publications[index] as Publication
-  const { approval: _approval, ...unapproved } = current
+  const { approval: _approval, dispatch: _dispatch, ...unapproved } = current
   publications[index] = {
     ...unapproved,
     pack: createPublicationPack(input, getCampaignSourceRevision(campaign), now),
@@ -155,6 +180,7 @@ export function updateCampaignDistribution(
   publicationQueue: CampaignPublicationWave[],
 ): Pick<Campaign, 'nextAction' | 'publicationQueue' | 'publications' | 'targetPlatforms'> {
   assertRevision(campaign, expectedRevision)
+  assertCampaignHasNoActiveDispatch(campaign)
 
   const waveIds = publicationQueue.map(wave => wave.id)
   const targetPlatforms = publicationQueue.flatMap(wave => wave.platforms)
@@ -187,6 +213,7 @@ export function importCampaignCovers(
   now = new Date(),
 ): Pick<Campaign, 'assets' | 'nextAction' | 'publications'> {
   assertRevision(campaign, expectedRevision)
+  assertCampaignHasNoActiveDispatch(campaign)
   if (receipt.campaignId !== campaign.id)
     throw createError({ statusCode: 400, statusMessage: 'Cover receipt belongs to another campaign' })
   if (receipt.sourceRevision !== getCampaignSourceRevision(campaign))
@@ -248,6 +275,7 @@ export function importCampaignVoiceover(
   receipt: VoiceoverGenerationReceipt,
 ): Pick<Campaign, 'assets' | 'nextAction' | 'publications'> {
   assertRevision(campaign, expectedRevision)
+  assertCampaignHasNoActiveDispatch(campaign)
   if (receipt.campaignId !== campaign.id)
     throw createError({ statusCode: 400, statusMessage: 'Voiceover receipt belongs to another campaign' })
   if (receipt.sourceRevision !== getCampaignSourceRevision(campaign))
@@ -276,6 +304,7 @@ export function importCampaignRecordingTake(
   now = new Date(),
 ): Pick<Campaign, 'assets' | 'nextAction' | 'publications' | 'recording'> {
   assertRevision(campaign, expectedRevision)
+  assertCampaignHasNoActiveDispatch(campaign)
   if (receipt.campaignId !== campaign.id)
     throw createError({ statusCode: 400, statusMessage: 'Recording take receipt belongs to another campaign' })
   if (receipt.sourceRevision !== getCampaignSourceRevision(campaign))
@@ -337,6 +366,7 @@ export function setCampaignRecordingTakeSelection(
   selected: boolean,
 ): Pick<Campaign, 'nextAction' | 'publications' | 'recording' | 'stage'> {
   assertRevision(campaign, expectedRevision)
+  assertCampaignHasNoActiveDispatch(campaign)
   const recording = campaign.recording
   if (!recording)
     throw createError({ statusCode: 404, statusMessage: 'Campaign has no recording takes' })
@@ -376,6 +406,7 @@ export function approveCampaignPublications(
   options: { now?: Date, ttlMs?: number } = {},
 ): Pick<Campaign, 'nextAction' | 'publications'> {
   assertRevision(campaign, expectedRevision)
+  assertCampaignHasNoActiveDispatch(campaign)
   const approvalId = `approval-${randomUUID()}`
   const campaignRevision = campaign.revision + 1
   const selected = new Set(platforms)
@@ -424,6 +455,158 @@ export function approveCampaignPublications(
   }
 }
 
+export function beginCampaignPublicationDispatch(
+  campaign: Campaign,
+  expectedRevision: number,
+  platform: PlatformId,
+  startedBy: string,
+  options: { attemptId?: string, now?: Date, ttlMs?: number } = {},
+): Pick<Campaign, 'nextAction' | 'publications'> {
+  assertRevision(campaign, expectedRevision)
+  assertCampaignHasNoActiveDispatch(campaign)
+  if (platform !== 'x')
+    throw createError({ statusCode: 400, statusMessage: `${PLATFORM_LABELS[platform]} has no automatic publication adapter` })
+
+  const index = findPublicationIndex(campaign, platform)
+  const current = campaign.publications[index] as Publication
+  const blockers = getPublicationQueueBlockers(campaign, platform)
+  if (blockers.length > 0) {
+    throw createError({
+      statusCode: 409,
+      statusMessage: `${PLATFORM_LABELS[platform]} is waiting for ${blockers.map(blocker => PLATFORM_LABELS[blocker]).join(', ')} to be published`,
+    })
+  }
+  if (!current.pack)
+    throw createError({ statusCode: 400, statusMessage: `${platform} publication pack is not ready` })
+  if (!isPublicationPackCurrent(campaign, current))
+    throw createError({ statusCode: 409, statusMessage: `${platform} publication pack belongs to an older content source revision` })
+  if (current.status !== 'ready')
+    throw createError({ statusCode: 409, statusMessage: `${platform} publication cannot be dispatched from ${current.status}` })
+
+  const now = options.now ?? new Date()
+  const attemptId = options.attemptId ?? `dispatch-${randomUUID()}`
+  const assetHashes = getAssetHashes(campaign, current.pack.assetIds)
+  const approval = createPublicationApproval({
+    approvedBy: startedBy,
+    assetHashes,
+    campaignRevision: campaign.revision + 1,
+    packHash: current.pack.contentHash,
+    platform,
+  }, {
+    approvalId: `approval-${attemptId}`,
+    now,
+    ttlMs: options.ttlMs,
+  })
+  const publications = [...campaign.publications]
+  publications[index] = {
+    ...current,
+    approval,
+    dispatch: {
+      adapter: 'x',
+      assetHashes,
+      attemptId,
+      packHash: current.pack.contentHash,
+      sourceRevision: current.pack.sourceRevision,
+      startedAt: now.toISOString(),
+      startedBy,
+      state: 'in_progress',
+    },
+    status: 'publishing',
+  }
+
+  return {
+    nextAction: 'X 发布 Adapter 正在执行；结果写回前禁止修改 Campaign 或启动后续平台',
+    publications,
+  }
+}
+
+export type CampaignPublicationDispatchResult = {
+  contentId: string
+  outcome: 'published'
+  publishedAt: string
+  url: string
+} | {
+  errorCode: string
+  errorMessage: string
+  outcome: 'failed' | 'unknown'
+}
+
+export function finishCampaignPublicationDispatch(
+  campaign: Campaign,
+  expectedRevision: number,
+  platform: PlatformId,
+  attemptId: string,
+  result: CampaignPublicationDispatchResult,
+  now = new Date(),
+): Pick<Campaign, 'nextAction' | 'publications' | 'stage'> {
+  assertRevision(campaign, expectedRevision)
+  const index = findPublicationIndex(campaign, platform)
+  const current = campaign.publications[index] as Publication
+  if (current.status !== 'publishing' || !current.pack || !current.dispatch)
+    throw createError({ statusCode: 409, statusMessage: `${platform} publication has no active dispatch` })
+  if (current.dispatch.attemptId !== attemptId)
+    throw createError({ statusCode: 409, statusMessage: `${platform} publication dispatch attempt does not match` })
+  if (
+    current.dispatch.packHash !== current.pack.contentHash
+    || current.dispatch.sourceRevision !== current.pack.sourceRevision
+    || Object.entries(current.dispatch.assetHashes).some(([assetId, sha256]) => {
+      return campaign.assets.find(asset => asset.assetId === assetId)?.sha256?.toLowerCase() !== sha256.toLowerCase()
+    })
+  ) {
+    throw createError({ statusCode: 409, statusMessage: `${platform} publication changed while dispatching` })
+  }
+
+  const publications = [...campaign.publications]
+  if (result.outcome === 'published') {
+    publications[index] = {
+      ...current,
+      contentId: result.contentId,
+      dispatch: {
+        ...current.dispatch,
+        completedAt: now.toISOString(),
+        state: 'succeeded',
+      },
+      publishedAt: result.publishedAt,
+      status: 'published',
+      url: result.url,
+    }
+    const allPublished = publications.every(publication => publication.status === 'published')
+    const campaignAfterPublication = { ...campaign, publications }
+    const unlockedPlatforms = publications
+      .filter(publication => publication.status !== 'published')
+      .filter(publication => getPublicationQueueBlockers(campaignAfterPublication, publication.platform).length === 0)
+      .map(publication => PLATFORM_LABELS[publication.platform])
+    return {
+      nextAction: allPublished
+        ? '安排 24 小时首轮反馈采集'
+        : unlockedPlatforms.length > 0
+          ? `下一波已解锁：准备并确认 ${unlockedPlatforms.join(' / ')}`
+          : '继续完成当前波次发布并登记链接',
+      publications,
+      stage: allPublished ? 'published' : campaign.stage,
+    }
+  }
+
+  publications[index] = {
+    ...current,
+    dispatch: {
+      ...current.dispatch,
+      completedAt: now.toISOString(),
+      errorCode: result.errorCode,
+      errorMessage: result.errorMessage,
+      state: result.outcome,
+    },
+    status: result.outcome === 'unknown' ? 'publishing' : 'failed',
+  }
+  return {
+    nextAction: result.outcome === 'unknown'
+      ? 'X 发布结果未知：先人工核对账号时间线并登记 URL，禁止自动重试或继续后续平台'
+      : 'X 发布失败：修复 Adapter 或发布包后重新发起人工确认，后续平台保持锁定',
+    publications,
+    stage: campaign.stage,
+  }
+}
+
 export function recordCampaignPublication(
   campaign: Campaign,
   expectedRevision: number,
@@ -449,6 +632,15 @@ export function recordCampaignPublication(
   publications[index] = {
     ...current,
     ...input,
+    ...(current.dispatch
+      ? {
+          dispatch: {
+            ...current.dispatch,
+            completedAt: now.toISOString(),
+            state: 'succeeded' as const,
+          },
+        }
+      : {}),
     status: 'published',
   }
   const allPublished = publications.every(publication => publication.status === 'published')

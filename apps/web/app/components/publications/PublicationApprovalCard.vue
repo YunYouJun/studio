@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Campaign, Publication } from '@yunyoujun/studio-core'
-import { ArrowUpRight, CheckCircle2, Eye, FilePenLine, ShieldCheck } from '@lucide/vue'
+import type { PublicationAdapterAvailability } from '../../../shared/publication-adapters'
+import { ArrowUpRight, CheckCircle2, Eye, FilePenLine, Send, ShieldCheck, TriangleAlert } from '@lucide/vue'
 import {
   getPublicationQueueBlockers,
   getPublicationWaveIndex,
@@ -15,6 +16,7 @@ import { Checkbox } from '../ui/checkbox'
 import PublicationCoverActions from './PublicationCoverActions.vue'
 
 interface Props {
+  adapter?: PublicationAdapterAvailability
   campaign: Campaign
   coverEditorOrigin: string
   publication: Publication
@@ -22,6 +24,7 @@ interface Props {
 }
 
 interface Emits {
+  dispatch: []
   prepare: []
   preview: []
   select: [selected: boolean]
@@ -33,10 +36,15 @@ const emit = defineEmits<Emits>()
 const waveIndex = computed(() => getPublicationWaveIndex(props.campaign, props.publication.platform))
 const queueBlockers = computed(() => getPublicationQueueBlockers(props.campaign, props.publication.platform))
 const canSelect = computed(() => (
-  props.publication.status === 'ready'
+  props.publication.platform !== 'x'
+  && props.publication.status === 'ready'
   && Boolean(props.publication.pack)
   && queueBlockers.value.length === 0
 ))
+const canDispatch = computed(() => props.publication.platform === 'x'
+  && props.publication.status === 'ready'
+  && Boolean(props.publication.pack)
+  && queueBlockers.value.length === 0)
 const approvalExpiry = computed(() => {
   if (!props.publication.approval)
     return ''
@@ -94,6 +102,16 @@ const approvalExpiry = computed(() => {
       </div>
     </div>
 
+    <div v-if="props.publication.dispatch" class="approval-seal dispatch-seal" :data-state="props.publication.dispatch.state">
+      <ShieldCheck v-if="props.publication.dispatch.state === 'succeeded'" :size="18" />
+      <TriangleAlert v-else-if="props.publication.dispatch.state === 'failed' || props.publication.dispatch.state === 'unknown'" :size="18" />
+      <Send v-else :size="18" />
+      <div>
+        <strong>{{ props.publication.dispatch.state === 'in_progress' ? 'Adapter 正在发布' : props.publication.dispatch.state === 'unknown' ? '发布结果待人工核对' : props.publication.dispatch.state === 'failed' ? 'Adapter 发布失败' : 'Adapter 回执已写回' }}</strong>
+        <span>{{ props.publication.dispatch.errorMessage || props.publication.dispatch.attemptId }}</span>
+      </div>
+    </div>
+
     <PublicationCoverActions
       :editor-origin="props.coverEditorOrigin"
       :project-ref="props.publication.pack?.coverProjectRef"
@@ -103,9 +121,21 @@ const approvalExpiry = computed(() => {
       <Button v-if="props.publication.pack" size="sm" variant="ghost" @click="emit('preview')">
         <Eye :size="15" />模拟预览
       </Button>
+      <Button
+        v-if="canDispatch"
+        size="sm"
+        :disabled="!props.adapter?.configured"
+        :title="props.adapter?.detail"
+        @click="emit('dispatch')"
+      >
+        <Send :size="15" />最终确认并发布
+      </Button>
       <a v-if="props.publication.url" class="publication-link" :href="props.publication.url" rel="noreferrer" target="_blank">
         查看已发布内容 <ArrowUpRight :size="15" />
       </a>
+      <Button v-else-if="props.publication.status === 'publishing'" size="sm" variant="outline" disabled>
+        <Send :size="15" />等待 Adapter 结果
+      </Button>
       <Button v-else size="sm" :variant="props.publication.pack ? 'outline' : 'default'" @click="emit('prepare')">
         <CheckCircle2 :size="15" />{{ props.publication.pack ? '检查并更新发布包' : '准备发布包' }}
       </Button>

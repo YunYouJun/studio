@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest'
 import {
   approveCampaignPublications,
   attachCampaignAsset,
+  beginCampaignPublicationDispatch,
+  finishCampaignPublicationDispatch,
   importCampaignCovers,
   importCampaignRecordingTake,
   importCampaignVoiceover,
@@ -389,6 +391,117 @@ describe('studio publication workflow', () => {
       },
       status: 'approved',
     })
+  })
+
+  it('atomically binds approval and starts the X dispatch before unlocking the next wave', () => {
+    const base = {
+      ...createCampaign(),
+      publicationQueue: [
+        { id: 'wave-1', label: 'X', platforms: ['x' as const] },
+        { id: 'wave-2', label: 'Bilibili', platforms: ['bilibili' as const] },
+      ],
+      publications: [
+        { platform: 'x' as const, status: 'planned' as const },
+        { platform: 'bilibili' as const, status: 'ready' as const },
+      ],
+      targetPlatforms: ['x' as const, 'bilibili' as const],
+    }
+    const prepared = prepareCampaignPublication(base, 3, 'x', {
+      assetIds: ['drive-ak-ui-video'],
+      body: 'ak-ui is back with an installable Agent Skill.',
+      summary: 'X launch post',
+      tags: ['opensource'],
+      title: 'ak-ui is back',
+    })
+    const campaign = { ...base, publications: prepared.publications, revision: 4 }
+    const started = beginCampaignPublicationDispatch(campaign, 4, 'x', 'yunyoujun', {
+      attemptId: 'dispatch-x-1',
+      now: new Date('2026-08-16T12:00:00.000Z'),
+    })
+
+    expect(started.publications[0]).toMatchObject({
+      approval: { campaignRevision: 5 },
+      dispatch: {
+        attemptId: 'dispatch-x-1',
+        packHash: prepared.publications[0]?.pack?.contentHash,
+        state: 'in_progress',
+      },
+      status: 'publishing',
+    })
+    expect(started.nextAction).toContain('结果写回前禁止')
+  })
+
+  it('unlocks Bilibili only after X returns a post URL and receipt data', () => {
+    const base = {
+      ...createCampaign(),
+      publicationQueue: [
+        { id: 'wave-1', label: 'X', platforms: ['x' as const] },
+        { id: 'wave-2', label: 'Bilibili', platforms: ['bilibili' as const] },
+      ],
+      publications: [
+        { platform: 'x' as const, status: 'planned' as const },
+        { platform: 'bilibili' as const, status: 'ready' as const },
+      ],
+      targetPlatforms: ['x' as const, 'bilibili' as const],
+    }
+    const prepared = prepareCampaignPublication(base, 3, 'x', {
+      assetIds: ['drive-ak-ui-video'],
+      body: 'ak-ui is back with an installable Agent Skill.',
+      summary: 'X launch post',
+      tags: ['opensource'],
+      title: 'ak-ui is back',
+    })
+    const campaign = { ...base, publications: prepared.publications, revision: 4 }
+    const started = beginCampaignPublicationDispatch(campaign, 4, 'x', 'yunyoujun', {
+      attemptId: 'dispatch-x-1',
+      now: new Date('2026-08-16T12:00:00.000Z'),
+    })
+    const dispatching = { ...campaign, publications: started.publications, revision: 5 }
+    const finished = finishCampaignPublicationDispatch(dispatching, 5, 'x', 'dispatch-x-1', {
+      contentId: '1957000000000000000',
+      outcome: 'published',
+      publishedAt: '2026-08-16T12:00:10.000Z',
+      url: 'https://x.com/i/web/status/1957000000000000000',
+    }, new Date('2026-08-16T12:00:10.000Z'))
+
+    expect(finished.publications[0]).toMatchObject({
+      contentId: '1957000000000000000',
+      dispatch: { state: 'succeeded' },
+      status: 'published',
+      url: 'https://x.com/i/web/status/1957000000000000000',
+    })
+    expect(finished.nextAction).toContain('哔哩哔哩')
+  })
+
+  it('stops at X on a known failure and forbids automatic retry on an unknown result', () => {
+    const prepared = prepareCampaignPublication(createCampaign(), 3, 'x', {
+      assetIds: ['drive-ak-ui-video'],
+      body: 'ak-ui is back with an installable Agent Skill.',
+      summary: 'X launch post',
+      tags: ['opensource'],
+      title: 'ak-ui is back',
+    })
+    const campaign = { ...createCampaign(), publications: prepared.publications, revision: 4 }
+    const started = beginCampaignPublicationDispatch(campaign, 4, 'x', 'yunyoujun', {
+      attemptId: 'dispatch-x-1',
+    })
+    const dispatching = { ...campaign, publications: started.publications, revision: 5 }
+
+    const failed = finishCampaignPublicationDispatch(dispatching, 5, 'x', 'dispatch-x-1', {
+      errorCode: 'POST_REJECTED',
+      errorMessage: 'X rejected the post',
+      outcome: 'failed',
+    })
+    expect(failed.publications[0]).toMatchObject({ dispatch: { state: 'failed' }, status: 'failed' })
+    expect(failed.nextAction).toContain('后续平台保持锁定')
+
+    const unknown = finishCampaignPublicationDispatch(dispatching, 5, 'x', 'dispatch-x-1', {
+      errorCode: 'POST_RESULT_UNKNOWN',
+      errorMessage: 'No definitive response',
+      outcome: 'unknown',
+    })
+    expect(unknown.publications[0]).toMatchObject({ dispatch: { state: 'unknown' }, status: 'publishing' })
+    expect(unknown.nextAction).toContain('禁止自动重试')
   })
 
   it('blocks approval for a later wave until the preceding wave is published', () => {

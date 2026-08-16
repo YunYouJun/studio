@@ -116,10 +116,10 @@ export function isPublicationApprovedForPublish(
 
 export function invalidatePublicationApprovals(publications: Publication[]): Publication[] {
   return publications.map((publication) => {
-    if (!publication.approval || publication.status === 'published')
+    if ((!publication.approval && !publication.dispatch) || publication.status === 'published')
       return publication
 
-    const { approval: _approval, ...rest } = publication
+    const { approval: _approval, dispatch: _dispatch, ...rest } = publication
     return {
       ...rest,
       status: publication.pack ? 'ready' : 'planned',

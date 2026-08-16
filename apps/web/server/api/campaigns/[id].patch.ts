@@ -5,6 +5,7 @@ import { createStudioReceipt } from '../../utils/studio-factories'
 import { getStudioRepository } from '../../utils/studio-repository'
 import { updateCampaignSchema } from '../../utils/studio-schemas'
 import { readStudioBody } from '../../utils/studio-validation'
+import { assertCampaignHasNoActiveDispatch } from '../../utils/studio-workflows'
 
 export default defineEventHandler(async (event) => {
   assertStudioSameOrigin(event)
@@ -19,6 +20,7 @@ export default defineEventHandler(async (event) => {
   const current = await repository.getCampaign(user.uid, campaignId)
   if (!current)
     throw createError({ statusCode: 404, statusMessage: 'Campaign was not found' })
+  assertCampaignHasNoActiveDispatch(current)
   const campaign = await repository.updateCampaign(user.uid, campaignId, expectedRevision, {
     ...update,
     publications: invalidatePublicationApprovals(current.publications),

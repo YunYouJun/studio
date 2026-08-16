@@ -3,6 +3,7 @@
 .cache
 .DS_Store
 .env
+.edgeone
 .eslintcache
 .idea
 .nuxt

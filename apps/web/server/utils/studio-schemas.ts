@@ -146,9 +146,24 @@ export const publicationApprovalSchema = z.object({
   platform: platformSchema,
 })
 
+export const publicationDispatchSchema = z.object({
+  adapter: z.literal('x'),
+  assetHashes: z.record(z.string().max(160), z.string().regex(/^[a-f\d]{64}$/i)),
+  attemptId: z.string().trim().min(1).max(120),
+  completedAt: z.iso.datetime({ offset: true }).optional(),
+  errorCode: z.string().trim().min(1).max(120).optional(),
+  errorMessage: z.string().trim().min(1).max(600).optional(),
+  packHash: z.string().regex(/^[a-f\d]{64}$/i),
+  sourceRevision: z.number().int().positive(),
+  startedAt: z.iso.datetime({ offset: true }),
+  startedBy: z.string().trim().min(1).max(160),
+  state: z.enum(['failed', 'in_progress', 'succeeded', 'unknown']),
+})
+
 export const publicationSchema = z.object({
   approval: publicationApprovalSchema.optional(),
   contentId: z.string().trim().max(160).optional(),
+  dispatch: publicationDispatchSchema.optional(),
   pack: publicationPackSchema.optional(),
   platform: platformSchema,
   publishedAt: z.iso.datetime({ offset: true }).optional(),
@@ -550,6 +565,11 @@ export const publicationReceiptSchema = z.object({
   expectedRevision: z.number().int().positive(),
   publishedAt: z.iso.datetime({ offset: true }),
   url: z.url().max(2048),
+})
+
+export const publicationDispatchRequestSchema = z.object({
+  confirmation: z.literal('publish-approved-x-pack'),
+  expectedRevision: z.number().int().positive(),
 })
 
 export const platformFeedbackSchema = z.object({

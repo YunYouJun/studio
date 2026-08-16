@@ -47,6 +47,8 @@ export type PublicationFormat = (typeof PUBLICATION_FORMATS)[number]
 
 export type PublicationStatus = 'planned' | 'ready' | 'approved' | 'publishing' | 'published' | 'failed'
 
+export type PublicationDispatchState = 'failed' | 'in_progress' | 'succeeded' | 'unknown'
+
 export type ReceiptKind
   = | 'asset_attached'
     | 'campaign_created'
@@ -56,6 +58,7 @@ export type ReceiptKind
     | 'notification'
     | 'platform_feedback'
     | 'publication_approved'
+    | 'publication_dispatch'
     | 'publication_pack_prepared'
     | 'publication_recorded'
     | 'series_created'
@@ -150,9 +153,24 @@ export interface PublicationApproval {
   platform: PlatformId
 }
 
+export interface PublicationDispatch {
+  adapter: 'x'
+  assetHashes: Record<string, string>
+  attemptId: string
+  completedAt?: string
+  errorCode?: string
+  errorMessage?: string
+  packHash: string
+  sourceRevision: number
+  startedAt: string
+  startedBy: string
+  state: PublicationDispatchState
+}
+
 export interface Publication {
   approval?: PublicationApproval
   contentId?: string
+  dispatch?: PublicationDispatch
   pack?: PublicationPack
   platform: PlatformId
   publishedAt?: string

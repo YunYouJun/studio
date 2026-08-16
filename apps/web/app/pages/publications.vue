@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { WorkbenchSnapshot } from '@yunyoujun/studio-core'
+import type { PublicationAdapterSnapshot } from '../../shared/publication-adapters'
 import { computed, useFetch, useSeoMeta } from '#imports'
 import PublicationWorkspace from '../components/publications/PublicationWorkspace.vue'
 import { Button } from '../components/ui/button'
@@ -11,6 +12,13 @@ useSeoMeta({
 
 const { data, error, refresh, status } = await useFetch<WorkbenchSnapshot>('/api/workbench', {
   key: 'studio-publications-workbench',
+})
+const { data: adapters } = await useFetch<PublicationAdapterSnapshot>('/api/publication-adapters', {
+  default: () => ({ x: { configured: false, detail: 'Adapter 状态读取失败' } }),
+  key: 'studio-publication-adapters',
+})
+const adapterSnapshot = computed(() => adapters.value ?? {
+  x: { configured: false, detail: 'Adapter 状态读取失败' },
 })
 const publicationCampaigns = computed(() => data.value?.campaigns.filter(campaign => campaign.publications.length > 0) ?? [])
 </script>
@@ -27,6 +35,6 @@ const publicationCampaigns = computed(() => data.value?.campaigns.filter(campaig
     <div v-else-if="status === 'pending' && !data" class="control-loading">
       <span />正在同步发布包与批准状态…
     </div>
-    <PublicationWorkspace v-else-if="data" :campaigns="publicationCampaigns" @changed="refresh" />
+    <PublicationWorkspace v-else-if="data" :adapters="adapterSnapshot" :campaigns="publicationCampaigns" @changed="refresh" />
   </div>
 </template>

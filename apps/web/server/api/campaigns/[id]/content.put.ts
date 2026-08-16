@@ -5,6 +5,7 @@ import { createCampaignContentSource, createStudioReceipt } from '../../../utils
 import { getStudioRepository } from '../../../utils/studio-repository'
 import { updateCampaignContentSchema } from '../../../utils/studio-schemas'
 import { readStudioBody } from '../../../utils/studio-validation'
+import { assertCampaignHasNoActiveDispatch } from '../../../utils/studio-workflows'
 
 export default defineEventHandler(async (event) => {
   assertStudioSameOrigin(event)
@@ -19,6 +20,7 @@ export default defineEventHandler(async (event) => {
   const current = await repository.getCampaign(user.uid, campaignId)
   if (!current)
     throw createError({ statusCode: 404, statusMessage: 'Campaign was not found' })
+  assertCampaignHasNoActiveDispatch(current)
   if (current.revision !== expectedRevision)
     throw createError({ statusCode: 409, statusMessage: 'Campaign changed in another session' })
 

@@ -38,6 +38,9 @@ NUXT_STUDIO_CLOUDBASE_ENV_ID=yunlefun-8g7ybcxc7345c490
 NUXT_STUDIO_DRIVE_API_BASE=https://drive.yunle.fun/api/v1
 NUXT_STUDIO_DRIVE_CONSUMER_CREDENTIAL=<managed Drive BFF secret>
 NUXT_STUDIO_DRIVE_SPACE_ID=spc_studio
+NUXT_STUDIO_X_CLIENT_ID=<server-only X OAuth 2.0 client id>
+NUXT_STUDIO_X_CLIENT_SECRET=<server-only X OAuth 2.0 client secret>
+NUXT_STUDIO_X_REFRESH_TOKEN=<server-only X offline.access refresh token>
 NUXT_STUDIO_STORAGE_DRIVER=cloudbase
 NUXT_STUDIO_SSO_CLIENT_ID=studio-web
 NUXT_STUDIO_SSO_ISSUER=https://www.yunle.fun
@@ -45,9 +48,9 @@ NUXT_STUDIO_SSO_JWKS_URL=https://api.yunle.fun/sso-ticket
 CLOUDBASE_APIKEY=<server-only CloudBase API key>
 ```
 
-Never expose `CLOUDBASE_APIKEY`, the planning automation token or the Drive consumer credential with a `NUXT_PUBLIC_` prefix, and never copy Drive COS
+Never expose `CLOUDBASE_APIKEY`, the planning automation token, X OAuth values or the Drive consumer credential with a `NUXT_PUBLIC_` prefix, and never copy Drive COS
 credentials into this project. The consumer credential authorizes only the Studio BFF; the browser receives only one
-short-lived exact-key STS response after its Studio session and same-origin checks pass.
+short-lived exact-item download capability after its Studio session, same-origin checks and atomic publication approval pass. The X refresh token must include `tweet.write`, `media.write`, `users.read` and `offline.access`; rotate it by updating the server variable without writing it to CloudBase Campaign data or Git.
 
 ## Domain binding
 
@@ -68,7 +71,8 @@ If DNS must be rolled back, restore the previous record before removing the Make
 4. Commit with Conventional Commits and push `main`.
 5. Confirm the Git deployment uses the expected commit SHA.
 6. Verify `/login`, `/icon.svg`, authenticated `/`, candidate creation, planning queue transitions, `/assets` and `/publications`.
-7. Record the deployment URL and publication-operating changes in the campaign receipt.
+7. Before enabling the X Adapter, confirm `GET /api/publication-adapters` reports it ready, preview the exact post in Studio, and verify Bilibili remains locked while X is `ready` or `publishing`.
+8. Record the deployment URL and publication-operating changes in the campaign receipt.
 
 ## 2026-08-11 Drive consumer rollout
 

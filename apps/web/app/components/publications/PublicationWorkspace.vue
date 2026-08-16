@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Campaign, PlatformId } from '@yunyoujun/studio-core'
+import type { PublicationAdapterSnapshot } from '../../../shared/publication-adapters'
 import { ShieldCheck } from '@lucide/vue'
 import { PLATFORM_LABELS } from '@yunyoujun/studio-core'
 import { $fetch } from 'ofetch'
@@ -7,12 +8,14 @@ import { computed, shallowRef, useRoute, useRuntimeConfig, watch } from '#import
 import { useWorkbenchMutation } from '../../composables/useWorkbenchMutation'
 import { Button } from '../ui/button'
 import PublicationApprovalCard from './PublicationApprovalCard.vue'
+import PublicationDispatchDialog from './PublicationDispatchDialog.vue'
 import PublicationPackDialog from './PublicationPackDialog.vue'
 import PublicationPreviewDialog from './PublicationPreviewDialog.vue'
 import PublicationQueueDialog from './PublicationQueueDialog.vue'
 import PublicationWorkspaceHeader from './PublicationWorkspaceHeader.vue'
 
 interface Props {
+  adapters: PublicationAdapterSnapshot
   campaigns: Campaign[]
 }
 
@@ -30,6 +33,7 @@ const selectedCampaignId = shallowRef(props.campaigns.some(campaign => campaign.
   : props.campaigns[0]?.id ?? '')
 const selectedPlatforms = shallowRef<PlatformId[]>([])
 const packDialogOpen = shallowRef(false)
+const dispatchDialogOpen = shallowRef(false)
 const previewDialogOpen = shallowRef(false)
 const queueDialogOpen = shallowRef(false)
 const packPlatform = shallowRef<PlatformId>('bilibili')
@@ -45,6 +49,8 @@ const pendingReviewCount = computed(() => selectedCampaign.value?.publications
   .length ?? 0)
 const previewPublication = computed(() => selectedCampaign.value?.publications
   .find(publication => publication.platform === previewPlatform.value && publication.pack))
+const dispatchPublication = computed(() => selectedCampaign.value?.publications
+  .find(publication => publication.platform === 'x' && publication.pack))
 
 watch(() => props.campaigns, (campaigns) => {
   if (!campaigns.some(campaign => campaign.id === selectedCampaignId.value))
@@ -79,6 +85,10 @@ function openPack(platform: PlatformId): void {
 function openPreview(platform: PlatformId): void {
   previewPlatform.value = platform
   previewDialogOpen.value = true
+}
+
+function openDispatch(): void {
+  dispatchDialogOpen.value = true
 }
 
 async function approveSelected(): Promise<void> {
@@ -126,10 +136,12 @@ async function approveSelected(): Promise<void> {
       <PublicationApprovalCard
         v-for="publication in selectedCampaign.publications"
         :key="publication.platform"
+        :adapter="publication.platform === 'x' ? props.adapters.x : undefined"
         :campaign="selectedCampaign"
         :cover-editor-origin="String(config.public.coverEditorOrigin)"
         :publication="publication"
         :selected="selectedPlatforms.includes(publication.platform)"
+        @dispatch="openDispatch"
         @prepare="openPack(publication.platform)"
         @preview="openPreview(publication.platform)"
         @select="selected => selectPlatform(publication.platform, selected)"
@@ -144,6 +156,14 @@ async function approveSelected(): Promise<void> {
       v-model:open="packDialogOpen"
       :campaign="selectedCampaign"
       :platform="packPlatform"
+      @saved="emit('changed')"
+    />
+    <PublicationDispatchDialog
+      v-if="dispatchPublication"
+      v-model:open="dispatchDialogOpen"
+      :adapter="props.adapters.x"
+      :campaign="selectedCampaign"
+      :publication="dispatchPublication"
       @saved="emit('changed')"
     />
     <PublicationPreviewDialog

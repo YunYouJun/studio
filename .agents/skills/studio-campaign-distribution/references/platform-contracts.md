@@ -11,7 +11,7 @@
 | Platform | Primary job | Required pack shape | Reuse and checks |
 | --- | --- | --- | --- |
 | GitHub Release | Canonical source and conversion endpoint | Verified release title, actual changes, install/use steps, Demo/docs links, compatibility notes, disclaimer | Derive facts from repository and Brief. Fill tag and version only after verification. |
-| X | Concise English positioning | One standalone first post, optional evidence replies, direct source link | Lead with result, Agent Skill command, and three paths. Keep boundaries in replies. |
+| X | Concise positioning in the Campaign audience's primary language | One standalone first post, optional evidence replies, direct source link | Lead with result, Agent Skill command, and the smallest integration paths. Prefer one language per post; do not duplicate an English post when the intended audience is Chinese and native translation is sufficient. |
 | V2EX | Developer feedback | Builder story, current capability list, one technical proof, direct links, specific questions | Prefer 分享创造 for an individual new work. Remove press-release language and inflated claims. |
 | Weibo | Low-cost Chinese visual reach | Self-contained short post, image or short watermark-free Demo, direct link, few relevant topics | Reuse the X hook and Xiaohongshu visual, but do not require a thread to understand it. |
 | QQ Zone | Personal-feed project update | `dynamic` pack with a self-contained Chinese post, ordered integrity-pinned images or GIF, and a direct project entry | Reuse approved Bilibili dynamic frames. Rewrite the caption as a personal update instead of copying platform copy verbatim. |
@@ -29,4 +29,4 @@
 3. Confirm every referenced asset exists in Drive/COS and has the expected SHA-256.
 4. Review Studio's simulated platform preview for title length, first-screen density, body structure, tags, CTA, and ordered media. Treat it as a composition check, never as proof of native platform rendering.
 5. Confirm later-wave packs remain blocked until earlier-wave publication URLs are recorded.
-6. Confirm Studio, not the Skill, holds the final human approval and published receipt.
+6. Confirm Studio, not the Skill, holds the final human approval and published receipt. For automatic adapters, approval and the durable `publishing` state must be one Campaign revision; only a canonical URL unlocks the next wave. An indeterminate external response must stop the queue and forbid blind retries.

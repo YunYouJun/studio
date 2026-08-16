@@ -110,7 +110,7 @@ export const PLATFORM_DISTRIBUTION_GUIDES: Record<PlatformId, PlatformDistributi
   },
   x: {
     checklist: '首帖给出定位、三条路径和命令，跟帖补边界与指南。',
-    role: '英文简洁首发与定位验证',
-    reuse: '从 Brief 提炼英文事实链。',
+    role: '面向目标受众的简洁首发与定位验证',
+    reuse: '从 Brief 提炼单语事实链；中文受众默认使用中文。',
   },
 }

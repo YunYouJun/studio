@@ -2,6 +2,7 @@
 import type { AssetReference, Campaign, Publication } from '@yunyoujun/studio-core'
 import type { CSSProperties } from 'vue'
 import { Eye, Image as ImageIcon, Link2, MessageCircle, Repeat2, ShieldCheck } from '@lucide/vue'
+import { buildXPublicationText, countXWeightedCharacters } from '@yunyoujun/studio-core'
 import { computed } from '#imports'
 import { PLATFORM_PREVIEW_PRESETS } from '../../constants/platforms'
 import PlatformLabel from '../PlatformLabel.vue'
@@ -43,6 +44,12 @@ const previewAssets = computed<PreviewAsset[]>(() => pack.value?.assetIds.map((a
     label: '素材引用待重新载入',
   }
 }) ?? [])
+const previewBody = computed(() => pack.value
+  ? props.publication.platform === 'x' ? buildXPublicationText(pack.value) : pack.value.body
+  : '')
+const xWeightedCharacters = computed(() => props.publication.platform === 'x'
+  ? countXWeightedCharacters(previewBody.value)
+  : 0)
 const interactionLabels = computed(() => {
   if (props.publication.platform === 'github_release')
     return ['Assets', 'Reactions', 'Compare']
@@ -71,7 +78,7 @@ const interactionLabels = computed(() => {
         >
           <header class="platform-preview-chrome">
             <PlatformLabel :platform="props.publication.platform" />
-            <span>{{ preset.chromeLabel }} · SIMULATED</span>
+            <span>{{ preset.chromeLabel }} · SIMULATED<template v-if="props.publication.platform === 'x'"> · {{ xWeightedCharacters }}/280</template></span>
           </header>
 
           <div v-if="preset.layout === 'vertical'" class="vertical-preview-frame">
@@ -96,16 +103,18 @@ const interactionLabels = computed(() => {
               <div><strong>YunYouJun</strong><small>刚刚 · 待人工批准</small></div>
             </div>
             <span v-if="preset.layout === 'release'" class="release-kicker">Latest release candidate</span>
-            <h2>{{ pack.title }}</h2>
+            <h2 v-if="props.publication.platform !== 'x'">
+              {{ pack.title }}
+            </h2>
             <p class="preview-body-copy">
-              {{ pack.body }}
+              {{ previewBody }}
             </p>
             <div v-if="previewAssets.length" class="article-asset-list">
               <span v-for="(asset, index) in previewAssets" :key="asset.assetId">
                 {{ String(index + 1).padStart(2, '0') }} · {{ asset.label }} · {{ asset.kind }}
               </span>
             </div>
-            <a v-if="pack.ctaUrl" :href="pack.ctaUrl" tabindex="-1">
+            <a v-if="pack.ctaUrl && props.publication.platform !== 'x'" :href="pack.ctaUrl" tabindex="-1">
               <Link2 :size="14" />{{ pack.ctaText || pack.ctaUrl }}
             </a>
           </article>
@@ -115,9 +124,11 @@ const interactionLabels = computed(() => {
               <span class="preview-avatar">Y</span>
               <div><strong>云游君</strong><small>@YunYouJun · 刚刚</small></div>
             </div>
-            <h2>{{ pack.title }}</h2>
+            <h2 v-if="props.publication.platform !== 'x'">
+              {{ pack.title }}
+            </h2>
             <p class="preview-body-copy">
-              {{ pack.body }}
+              {{ previewBody }}
             </p>
             <div v-if="previewAssets.length" class="preview-media-grid">
               <div v-for="(asset, index) in previewAssets" :key="asset.assetId" class="preview-media-tile">
@@ -127,10 +138,10 @@ const interactionLabels = computed(() => {
                 <small>{{ asset.kind }} · {{ asset.sha256?.slice(0, 10) ?? 'hash missing' }}</small>
               </div>
             </div>
-            <div class="platform-preview-tags">
+            <div v-if="props.publication.platform !== 'x'" class="platform-preview-tags">
               <span v-for="tag in pack.tags" :key="tag">#{{ tag }}</span>
             </div>
-            <a v-if="pack.ctaUrl" :href="pack.ctaUrl" tabindex="-1">
+            <a v-if="pack.ctaUrl && props.publication.platform !== 'x'" :href="pack.ctaUrl" tabindex="-1">
               <Link2 :size="14" />{{ pack.ctaText || pack.ctaUrl }}
             </a>
           </article>

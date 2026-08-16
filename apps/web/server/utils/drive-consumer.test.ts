@@ -67,4 +67,33 @@ describe('studio Drive consumer BFF', () => {
     })
     expect(failure.data).not.toHaveProperty('details')
   })
+
+  it('requests an exact-item download capability with the scoped credential', async () => {
+    const fetch = vi.fn(async () => Response.json({
+      contentDisposition: 'attachment; filename="ak-ui.gif"',
+      expiresAt: '2026-08-16T13:15:00.000Z',
+      url: 'https://private.example.test/signed-ak-ui.gif',
+    }))
+    const client = createStudioDriveConsumerClient({
+      apiBase: 'https://drive.yunle.fun/api/v1',
+      bearerToken: 'cred_studio_202608.server-secret-with-at-least-32-characters',
+      delegatedUserId: 'yunyoujun',
+      fetch,
+      spaceId: 'spc_studio',
+    })
+
+    await expect(client.getDownload('itm_ak_ui_gif')).resolves.toMatchObject({
+      expiresAt: '2026-08-16T13:15:00.000Z',
+    })
+    expect(fetch).toHaveBeenCalledWith(
+      'https://drive.yunle.fun/api/v1/items/itm_ak_ui_gif/download',
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          'authorization': 'Bearer cred_studio_202608.server-secret-with-at-least-32-characters',
+          'x-drive-delegated-user-id': 'yunyoujun',
+        }),
+        method: 'GET',
+      }),
+    )
+  })
 })

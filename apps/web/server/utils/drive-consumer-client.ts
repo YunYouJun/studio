@@ -13,10 +13,17 @@ interface DriveProblem {
   status?: number
 }
 
+export interface StudioDriveDownloadCapability {
+  contentDisposition: string
+  expiresAt: string
+  url: string
+}
+
 /** Narrow server-only Drive consumer used by Studio's reserve/complete BFF routes. */
 export interface StudioDriveConsumerClient {
   completeUpload: (uploadId: string, idempotencyKey: string) => Promise<StudioDriveVerifiedUpload>
   createUpload: (input: StudioDriveUploadRequest, idempotencyKey: string) => Promise<StudioDriveUploadIntent>
+  getDownload: (assetId: string) => Promise<StudioDriveDownloadCapability>
 }
 
 /** Creates the transport with an injectable fetch for deterministic contract tests. */
@@ -69,6 +76,9 @@ export function createStudioDriveConsumerClient(input: {
         headers: { 'idempotency-key': idempotencyKey },
         method: 'POST',
       })
+    },
+    getDownload(assetId) {
+      return request(`/items/${encodeURIComponent(assetId)}/download`, { method: 'GET' })
     },
   }
 }

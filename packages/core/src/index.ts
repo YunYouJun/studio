@@ -56,6 +56,8 @@ export type {
   PlatformId,
   Publication,
   PublicationApproval,
+  PublicationDispatch,
+  PublicationDispatchState,
   PublicationFormat,
   PublicationPack,
   PublicationStatus,
@@ -84,3 +86,4 @@ export type {
   WorkbenchMetrics,
   WorkbenchSnapshot,
 } from './types'
+export { buildXPublicationText, countXWeightedCharacters, isXPublicationTextValid } from './x'

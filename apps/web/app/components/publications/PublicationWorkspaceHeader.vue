@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Campaign } from '@yunyoujun/studio-core'
-import { ArrowUpRight, ShieldCheck } from '@lucide/vue'
+import { ArrowUpRight, ListOrdered, ShieldCheck } from '@lucide/vue'
+import { Button } from '../ui/button'
 
 interface Props {
   campaign: Campaign
@@ -11,6 +12,7 @@ interface Props {
 
 interface Emits {
   changeCampaign: [campaignId: string]
+  editQueue: []
 }
 
 const props = defineProps<Props>()
@@ -51,6 +53,9 @@ function selectCampaign(event: Event): void {
       <p>{{ props.campaign.summary }}</p>
       <div>
         <span v-if="props.publicationQueueLabel" class="utility-label">队列：{{ props.publicationQueueLabel }}</span>
+        <Button size="sm" variant="outline" @click="emit('editQueue')">
+          <ListOrdered :size="13" />调整发布队列
+        </Button>
         <a :href="props.campaign.projectUrl" rel="noreferrer" target="_blank">
           核对事实来源 <ArrowUpRight :size="13" />
         </a>

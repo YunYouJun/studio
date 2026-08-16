@@ -8,6 +8,7 @@ import { useWorkbenchMutation } from '../../composables/useWorkbenchMutation'
 import { Button } from '../ui/button'
 import PublicationApprovalCard from './PublicationApprovalCard.vue'
 import PublicationPackDialog from './PublicationPackDialog.vue'
+import PublicationQueueDialog from './PublicationQueueDialog.vue'
 import PublicationWorkspaceHeader from './PublicationWorkspaceHeader.vue'
 
 interface Props {
@@ -28,6 +29,7 @@ const selectedCampaignId = shallowRef(props.campaigns.some(campaign => campaign.
   : props.campaigns[0]?.id ?? '')
 const selectedPlatforms = shallowRef<PlatformId[]>([])
 const packDialogOpen = shallowRef(false)
+const queueDialogOpen = shallowRef(false)
 const packPlatform = shallowRef<PlatformId>('bilibili')
 const { errorMessage, pending, run } = useWorkbenchMutation()
 
@@ -97,6 +99,7 @@ async function approveSelected(): Promise<void> {
       :pending-review-count="pendingReviewCount"
       :publication-queue-label="publicationQueueLabel"
       @change-campaign="selectCampaign"
+      @edit-queue="queueDialogOpen = true"
     />
 
     <div class="approval-action-bar">
@@ -130,6 +133,11 @@ async function approveSelected(): Promise<void> {
       v-model:open="packDialogOpen"
       :campaign="selectedCampaign"
       :platform="packPlatform"
+      @saved="emit('changed')"
+    />
+    <PublicationQueueDialog
+      v-model:open="queueDialogOpen"
+      :campaign="selectedCampaign"
       @saved="emit('changed')"
     />
   </section>

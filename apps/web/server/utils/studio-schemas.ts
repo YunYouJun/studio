@@ -271,7 +271,7 @@ export const campaignSchema = z.object({
   projectId: z.string().trim().min(1).max(96).optional(),
   projectUrl: z.url().max(2048),
   promotionReason: z.string().trim().min(1).max(600).optional(),
-  publications: z.array(publicationSchema).max(10),
+  publications: z.array(publicationSchema).max(PLATFORM_IDS.length),
   queueRank: z.number().finite().nullable().optional(),
   recording: campaignRecordingWorkflowSchema.optional(),
   revision: z.number().int().positive(),
@@ -466,6 +466,35 @@ export const updateCampaignSchema = z.object({
   stage: campaignActiveStageSchema.optional(),
 }).refine(value => value.nextAction !== undefined || value.stage !== undefined, {
   message: 'At least one campaign field must be updated',
+})
+
+export const updateCampaignDistributionSchema = z.object({
+  expectedRevision: z.number().int().positive(),
+  publicationQueue: z.array(campaignPublicationWaveSchema).min(1).max(PLATFORM_IDS.length),
+}).superRefine((value, context) => {
+  const waveIds = new Set<string>()
+  const platforms = new Set<string>()
+  value.publicationQueue.forEach((wave, waveIndex) => {
+    if (waveIds.has(wave.id)) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Publication queue wave IDs must be unique',
+        path: ['publicationQueue', waveIndex, 'id'],
+      })
+    }
+    waveIds.add(wave.id)
+
+    wave.platforms.forEach((platform, platformIndex) => {
+      if (platforms.has(platform)) {
+        context.addIssue({
+          code: 'custom',
+          message: 'A platform can appear in only one publication queue wave',
+          path: ['publicationQueue', waveIndex, 'platforms', platformIndex],
+        })
+      }
+      platforms.add(platform)
+    })
+  })
 })
 
 export const updateCampaignContentSchema = z.object({

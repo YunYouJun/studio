@@ -11,6 +11,7 @@ import {
   platformSchema,
   publicationPackSchema,
   skillReceiptSchema,
+  updateCampaignDistributionSchema,
 } from './studio-schemas'
 
 const validInput = {
@@ -97,8 +98,26 @@ describe('campaign cover receipt schema', () => {
     }).success).toBe(false)
   })
 
-  it('accepts Xiaohongshu and WeChat Official Account as campaign publication targets', () => {
+  it('validates relationship-feed distribution waves without duplicate platforms', () => {
+    const input = {
+      expectedRevision: 3,
+      publicationQueue: [
+        { id: 'wave-1', label: 'X', platforms: ['x'] },
+        { id: 'wave-2', label: 'Bilibili', platforms: ['bilibili'] },
+        { id: 'wave-3', label: 'Relationship feeds', platforms: ['qzone', 'wechat_moments'] },
+      ],
+    }
+    expect(updateCampaignDistributionSchema.safeParse(input).success).toBe(true)
+    expect(updateCampaignDistributionSchema.safeParse({
+      ...input,
+      publicationQueue: [...input.publicationQueue, { id: 'wave-4', label: 'Duplicate', platforms: ['qzone'] }],
+    }).success).toBe(false)
+  })
+
+  it('accepts visual and relationship feeds as campaign publication targets', () => {
     expect(platformSchema.parse('xiaohongshu')).toBe('xiaohongshu')
+    expect(platformSchema.parse('qzone')).toBe('qzone')
+    expect(platformSchema.parse('wechat_moments')).toBe('wechat_moments')
     expect(platformSchema.parse('wechat_official')).toBe('wechat_official')
     expect(createCampaignSchema.safeParse({
       nextAction: 'Prepare the Xiaohongshu note pack',
@@ -174,6 +193,38 @@ describe('campaign cover receipt schema', () => {
       assetIds: ['drive-slide-1', 'drive-slide-2'],
       format: 'dynamic',
     })
+  })
+
+  it.each(['qzone', 'wechat_moments'] as const)('rejects an incomplete ready %s dynamic pack', (platform) => {
+    const campaign = {
+      assets: [],
+      createdAt: '2026-08-16T00:00:00.000Z',
+      id: `${platform}-launch`,
+      nextAction: 'Review the dynamic pack',
+      projectUrl: 'https://github.com/YunYouJun/ak-ui',
+      publications: [{
+        pack: {
+          assetIds: [],
+          body: 'Incomplete dynamic',
+          contentHash: 'a'.repeat(64),
+          preparedAt: '2026-08-16T00:00:00.000Z',
+          sourceRevision: 1,
+          summary: 'Missing format and image',
+          tags: [],
+          title: 'ak-ui is back',
+        },
+        platform,
+        status: 'ready',
+      }],
+      revision: 1,
+      stage: 'draft',
+      summary: 'A revived design reference and Agent Skill.',
+      targetPlatforms: [platform],
+      title: 'ak-ui revival',
+      updatedAt: '2026-08-16T00:00:00.000Z',
+    }
+
+    expect(campaignSchema.safeParse(campaign).success).toBe(false)
   })
 
   it('rejects a durable Xiaohongshu publication with an incomplete ready pack', () => {

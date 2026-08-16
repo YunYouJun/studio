@@ -72,6 +72,18 @@ describe('publication approval gate', () => {
     })).toEqual([])
   })
 
+  it.each(['qzone', 'wechat_moments'] as const)('requires a dynamic format and ordered media for %s', (platform) => {
+    expect(getMissingPublicationPackFields(platform, {
+      assetIds: [],
+      tags: [],
+    })).toEqual(['format', 'assetIds'])
+    expect(getMissingPublicationPackFields(platform, {
+      assetIds: ['drive-slide-1'],
+      format: 'dynamic',
+      tags: [],
+    })).toEqual([])
+  })
+
   it('allows an unchanged, unexpired approved publication', () => {
     const campaign = createApprovedCampaign()
 
@@ -93,6 +105,18 @@ describe('publication approval gate', () => {
 
     expect(publication).not.toHaveProperty('approval')
     expect(publication).toMatchObject({ platform: 'x', status: 'ready' })
+  })
+
+  it('preserves the approval audit state of an already published platform', () => {
+    const campaign = createApprovedCampaign()
+    campaign.publications[0]!.status = 'published'
+    const [publication] = invalidatePublicationApprovals(campaign.publications)
+
+    expect(publication).toMatchObject({
+      approval: expect.any(Object),
+      platform: 'x',
+      status: 'published',
+    })
   })
 
   it('rejects an approval that does not cover the exact pack asset set', () => {

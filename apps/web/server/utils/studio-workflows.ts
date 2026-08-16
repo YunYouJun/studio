@@ -2,6 +2,7 @@ import type {
   AssetReference,
   Campaign,
   CampaignCoverReceipt,
+  CampaignPublicationWave,
   CampaignRecordingWorkflow,
   PlatformId,
   Publication,
@@ -18,6 +19,7 @@ import {
   invalidatePublicationApprovals,
   isPublicationApprovedForPublish,
   isPublicationPackCurrent,
+  isSocialDynamicPlatform,
   PLATFORM_LABELS,
 } from '@yunyoujun/studio-core'
 import { createError } from 'h3'
@@ -85,7 +87,7 @@ function assertPlatformPackRequirements(campaign: Campaign, platform: PlatformId
     })
   }
 
-  if (platform !== 'bilibili' || !input.format)
+  if ((platform !== 'bilibili' && !isSocialDynamicPlatform(platform)) || !input.format)
     return
 
   const allowedKinds = input.format === 'dynamic'
@@ -97,7 +99,7 @@ function assertPlatformPackRequirements(campaign: Campaign, platform: PlatformId
 
   if (incompatibleAsset) {
     throw createError({
-      message: `Bilibili ${input.format} does not support ${incompatibleAsset.kind} asset ${incompatibleAsset.assetId}`,
+      message: `${PLATFORM_LABELS[platform]} ${input.format} does not support ${incompatibleAsset.kind} asset ${incompatibleAsset.assetId}`,
       statusCode: 400,
     })
   }
@@ -144,6 +146,37 @@ export function prepareCampaignPublication(
   return {
     nextAction: '核对平台发布包，并完成一次明确的人工批准',
     publications,
+  }
+}
+
+export function updateCampaignDistribution(
+  campaign: Campaign,
+  expectedRevision: number,
+  publicationQueue: CampaignPublicationWave[],
+): Pick<Campaign, 'nextAction' | 'publicationQueue' | 'publications' | 'targetPlatforms'> {
+  assertRevision(campaign, expectedRevision)
+
+  const waveIds = publicationQueue.map(wave => wave.id)
+  const targetPlatforms = publicationQueue.flatMap(wave => wave.platforms)
+  if (!publicationQueue.length || new Set(waveIds).size !== waveIds.length || new Set(targetPlatforms).size !== targetPlatforms.length) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: 'Publication queue waves and platforms must be unique',
+    })
+  }
+
+  const publicationByPlatform = new Map(campaign.publications.map(publication => [publication.platform, publication]))
+  const requiredPublications = targetPlatforms.map(platform => publicationByPlatform.get(platform) ?? {
+    platform,
+    status: 'planned' as const,
+  })
+  const optionalPublications = campaign.publications.filter(publication => !targetPlatforms.includes(publication.platform))
+
+  return {
+    nextAction: '核对新增平台发布包，并按队列完成明确的人工批准',
+    publicationQueue,
+    publications: invalidatePublicationApprovals([...requiredPublications, ...optionalPublications]),
+    targetPlatforms,
   }
 }
 

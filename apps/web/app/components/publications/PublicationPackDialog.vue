@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { AssetReference, Campaign, PlatformId, PublicationFormat } from '@yunyoujun/studio-core'
 import { FileText, Save } from '@lucide/vue'
+import { isSocialDynamicPlatform } from '@yunyoujun/studio-core'
 import { $fetch } from 'ofetch'
 import { computed, shallowRef, watch } from '#imports'
 import { useWorkbenchMutation } from '../../composables/useWorkbenchMutation'
@@ -47,10 +48,11 @@ const { errorMessage, pending, run } = useWorkbenchMutation()
 
 const publication = computed(() => props.campaign.publications.find(candidate => candidate.platform === props.platform))
 const isBilibili = computed(() => props.platform === 'bilibili')
+const isSocialDynamic = computed(() => isSocialDynamicPlatform(props.platform))
 const isXiaohongshu = computed(() => props.platform === 'xiaohongshu')
-const requiresFormat = computed(() => isBilibili.value || isXiaohongshu.value)
-const requiresAssets = computed(() => isBilibili.value || isXiaohongshu.value)
-const usesOrderedMedia = computed(() => isXiaohongshu.value || (isBilibili.value && format.value === 'dynamic'))
+const requiresFormat = computed(() => isBilibili.value || isSocialDynamic.value || isXiaohongshu.value)
+const requiresAssets = computed(() => isBilibili.value || isSocialDynamic.value || isXiaohongshu.value)
+const usesOrderedMedia = computed(() => isSocialDynamic.value || isXiaohongshu.value || (isBilibili.value && format.value === 'dynamic'))
 const assetRequirementMet = computed(() => !requiresAssets.value || assetIds.value.length > 0)
 
 watch([open, publication], ([isOpen, current]) => {
@@ -63,7 +65,7 @@ watch([open, publication], ([isOpen, current]) => {
   coverProjectRef.value = current?.pack?.coverProjectRef ?? ''
   ctaText.value = current?.pack?.ctaText ?? ''
   ctaUrl.value = current?.pack?.ctaUrl ?? ''
-  format.value = current?.pack?.format ?? ''
+  format.value = current?.pack?.format ?? (isSocialDynamic.value ? 'dynamic' : '')
   artifactRef.value = current?.pack?.artifactRef ?? ''
   tags.value = current?.pack?.tags.join(', ') ?? ''
   assetIds.value = current?.pack?.assetIds ?? []
@@ -77,7 +79,7 @@ function setAsset(assetId: string, enabled: boolean): void {
 }
 
 function isAssetCompatible(asset: AssetReference): boolean {
-  if (!isBilibili.value || !format.value)
+  if ((!isBilibili.value && !isSocialDynamic.value) || !format.value)
     return true
   if (format.value === 'dynamic')
     return asset.kind === 'cover' || asset.kind === 'image'
@@ -92,7 +94,7 @@ function selectedAssetOrder(assetId: string): number | undefined {
 }
 
 watch(format, () => {
-  if (!isBilibili.value || !format.value)
+  if ((!isBilibili.value && !isSocialDynamic.value) || !format.value)
     return
   assetIds.value = assetIds.value.filter((assetId) => {
     const asset = props.campaign.assets.find(candidate => candidate.assetId === assetId)
@@ -157,6 +159,9 @@ async function submit(): Promise<void> {
                 <option value="note">图文笔记</option>
                 <option value="video-note">视频笔记</option>
               </template>
+              <template v-else-if="isSocialDynamic">
+                <option value="dynamic">图文动态</option>
+              </template>
               <template v-else>
                 <option value="dynamic">图文动态</option>
                 <option value="video">视频投稿</option>
@@ -192,10 +197,10 @@ async function submit(): Promise<void> {
         <fieldset class="pack-assets">
           <legend>绑定素材</legend>
           <p v-if="usesOrderedMedia && props.campaign.assets.length">
-            按勾选顺序写入发布包；第 1 项作为{{ isBilibili ? '动态首图' : '小红书首图或视频封面候选' }}。
+            按勾选顺序写入发布包；第 1 项作为{{ isBilibili || isSocialDynamic ? '动态首图' : '小红书首图或视频封面候选' }}。
           </p>
           <p v-if="requiresAssets && !props.campaign.assets.length">
-            {{ isBilibili ? 'B 站发布包' : '小红书发布包' }}至少需要一项已固定 SHA-256 的素材。
+            当前平台发布包至少需要一项已固定 SHA-256 的素材。
           </p>
           <p v-else-if="!props.campaign.assets.length">
             当前项目没有素材；纯文本平台可以继续保存。

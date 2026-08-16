@@ -3,6 +3,10 @@ import { isPublicationPackCurrent } from './content'
 
 export type RequiredPlatformPackField = 'assetIds' | 'coverText' | 'ctaText' | 'format' | 'tags'
 
+export function isSocialDynamicPlatform(platform: PlatformId): boolean {
+  return platform === 'qzone' || platform === 'wechat_moments'
+}
+
 export function getMissingPublicationPackFields(
   platform: PlatformId,
   pack: {
@@ -13,6 +17,13 @@ export function getMissingPublicationPackFields(
     tags: readonly string[]
   },
 ): RequiredPlatformPackField[] {
+  if (isSocialDynamicPlatform(platform)) {
+    return [
+      pack.format !== 'dynamic' && 'format',
+      pack.assetIds.length === 0 && 'assetIds',
+    ].filter((field): field is RequiredPlatformPackField => Boolean(field))
+  }
+
   if (platform === 'bilibili') {
     if (!pack.format)
       return []
@@ -105,7 +116,7 @@ export function isPublicationApprovedForPublish(
 
 export function invalidatePublicationApprovals(publications: Publication[]): Publication[] {
   return publications.map((publication) => {
-    if (!publication.approval)
+    if (!publication.approval || publication.status === 'published')
       return publication
 
     const { approval: _approval, ...rest } = publication

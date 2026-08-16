@@ -1,6 +1,6 @@
 ---
 name: studio-campaign-distribution
-description: Prepare source-revision-bound, platform-tailored publication packs and release waves for YunYouJun Studio Campaigns across GitHub Release, X, V2EX, Weibo, WeChat Official Account, Xiaohongshu, Juejin, Douyin, and Bilibili. Use when adapting one Campaign source into channel-specific drafts, deciding required versus optional channels, reviewing content reuse, or preparing an approval-gated publication queue without publishing externally.
+description: Prepare source-revision-bound, platform-tailored publication packs and release waves for YunYouJun Studio Campaigns across GitHub Release, X, V2EX, Weibo, QQ Zone, WeChat Moments, WeChat Official Account, Xiaohongshu, Juejin, Douyin, and Bilibili. Use when adapting one Campaign source into channel-specific drafts, deciding required versus optional channels, reviewing content reuse, or preparing an approval-gated publication queue without publishing externally.
 ---
 
 # Studio Campaign Distribution
@@ -24,6 +24,7 @@ Turn one approved fact core into platform-native drafts while keeping durable st
 - Prefer one master script and media source. Reframe for 9:16 rather than creating a second factual narrative.
 - Reuse the WeChat narrative for Xiaohongshu and Juejin only after rewriting it for visual scanning or technical proof.
 - Reuse the X hook for Weibo, but write a self-contained Chinese post and pair it with an approved image or watermark-free demo.
+- Reuse an approved Bilibili dynamic image sequence for QQ Zone and WeChat Moments, but rewrite both captions for personal relationship feeds. Do not treat the WeChat Official Account article as a Moments post.
 - Write V2EX as a builder retrospective and feedback request, not as a press release.
 - Invalidate earlier approvals whenever content, assets, Campaign revision, or source revision changes.
 

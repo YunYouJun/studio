@@ -26,6 +26,7 @@ export {
   invalidatePublicationApprovals,
   isPublicationApprovedForPublish,
   isPublicationQueueUnlocked,
+  isSocialDynamicPlatform,
 } from './publications'
 export type { RequiredPlatformPackField } from './publications'
 export { defaultContentSeries, getNextSeriesEpisodeNumber, getSeriesCampaigns } from './series'

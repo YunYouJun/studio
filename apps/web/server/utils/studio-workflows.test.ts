@@ -9,6 +9,7 @@ import {
   prepareCampaignPublication,
   recordCampaignPublication,
   setCampaignRecordingTakeSelection,
+  updateCampaignDistribution,
 } from './studio-workflows'
 
 function createCampaign(): Campaign {
@@ -65,6 +66,14 @@ function createBilibiliDynamicCampaign(): Campaign {
   }
 }
 
+function createSocialDynamicCampaign(platform: 'qzone' | 'wechat_moments'): Campaign {
+  return {
+    ...createBilibiliDynamicCampaign(),
+    publications: [{ platform, status: 'planned' }],
+    targetPlatforms: [platform],
+  }
+}
+
 describe('studio publication workflow', () => {
   function createPreparedXiaohongshuCampaign(): Campaign {
     const campaign = {
@@ -106,6 +115,33 @@ describe('studio publication workflow', () => {
     })
   })
 
+  it('extends an existing queue while preserving prepared packs and adding planned targets', () => {
+    const campaign = {
+      ...createCampaign(),
+      publicationQueue: [{ id: 'wave-1', label: 'X', platforms: ['x' as const] }],
+    }
+    const prepared = prepareCampaignPublication(campaign, 3, 'x', {
+      assetIds: [],
+      body: 'ak-ui is back.',
+      summary: 'X launch post',
+      tags: ['opensource'],
+      title: 'ak-ui is back',
+    })
+    const update = updateCampaignDistribution({ ...campaign, publications: prepared.publications }, 3, [
+      { id: 'wave-1', label: 'X', platforms: ['x'] },
+      { id: 'wave-2', label: 'Bilibili', platforms: ['bilibili'] },
+      { id: 'wave-3', label: 'Relationship feeds', platforms: ['qzone', 'wechat_moments'] },
+    ])
+
+    expect(update.targetPlatforms).toEqual(['x', 'bilibili', 'qzone', 'wechat_moments'])
+    expect(update.publications).toEqual([
+      expect.objectContaining({ pack: expect.any(Object), platform: 'x', status: 'ready' }),
+      { platform: 'bilibili', status: 'planned' },
+      { platform: 'qzone', status: 'planned' },
+      { platform: 'wechat_moments', status: 'planned' },
+    ])
+  })
+
   it('prepares a Bilibili dynamic with ordered integrity-pinned images', () => {
     const update = prepareCampaignPublication(createBilibiliDynamicCampaign(), 3, 'bilibili', {
       assetIds: ['drive-slide-2', 'drive-slide-1'],
@@ -141,6 +177,34 @@ describe('studio publication workflow', () => {
       ...input,
       assetIds: ['drive-demo-video'],
       format: 'dynamic',
+    })).toThrow('does not support video asset')
+  })
+
+  it.each(['qzone', 'wechat_moments'] as const)('prepares an ordered image dynamic for %s', (platform) => {
+    const campaign = createSocialDynamicCampaign(platform)
+    const update = prepareCampaignPublication(campaign, 3, platform, {
+      assetIds: ['drive-slide-2', 'drive-slide-1'],
+      body: '七年前做了一半的 ak-ui，最近用 AI 重新启动了。',
+      format: 'dynamic',
+      summary: '个人关系链动态，复用已核验横版图片',
+      tags: [],
+      title: 'ak-ui 回来了',
+    })
+
+    expect(update.publications[0]).toMatchObject({
+      pack: {
+        assetIds: ['drive-slide-2', 'drive-slide-1'],
+        format: 'dynamic',
+      },
+      status: 'ready',
+    })
+    expect(() => prepareCampaignPublication(campaign, 3, platform, {
+      assetIds: ['drive-demo-video'],
+      body: 'ak-ui is back',
+      format: 'dynamic',
+      summary: 'Reject a video in an image dynamic',
+      tags: [],
+      title: 'ak-ui is back',
     })).toThrow('does not support video asset')
   })
 

@@ -91,6 +91,11 @@ function openDispatch(): void {
   dispatchDialogOpen.value = true
 }
 
+function editDispatchPack(): void {
+  dispatchDialogOpen.value = false
+  openPack('x')
+}
+
 async function approveSelected(): Promise<void> {
   const campaign = selectedCampaign.value
   if (!campaign || !selectedPlatforms.value.length)
@@ -164,6 +169,7 @@ async function approveSelected(): Promise<void> {
       :adapter="props.adapters.x"
       :campaign="selectedCampaign"
       :publication="dispatchPublication"
+      @edit="editDispatchPack"
       @saved="emit('changed')"
     />
     <PublicationPreviewDialog

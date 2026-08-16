@@ -44,7 +44,8 @@ const canSelect = computed(() => (
 const canDispatch = computed(() => props.publication.platform === 'x'
   && props.publication.status === 'ready'
   && Boolean(props.publication.pack)
-  && queueBlockers.value.length === 0)
+  && queueBlockers.value.length === 0
+  && Boolean(props.adapter?.configured || props.adapter?.browserHandoff))
 const approvalExpiry = computed(() => {
   if (!props.publication.approval)
     return ''
@@ -124,11 +125,10 @@ const approvalExpiry = computed(() => {
       <Button
         v-if="canDispatch"
         size="sm"
-        :disabled="!props.adapter?.configured"
         :title="props.adapter?.detail"
         @click="emit('dispatch')"
       >
-        <Send :size="15" />最终确认并发布
+        <Send :size="15" />最终确认并{{ props.adapter?.configured ? '发布' : '接力' }}
       </Button>
       <a v-if="props.publication.url" class="publication-link" :href="props.publication.url" rel="noreferrer" target="_blank">
         查看已发布内容 <ArrowUpRight :size="15" />
@@ -137,7 +137,7 @@ const approvalExpiry = computed(() => {
         <Send :size="15" />等待 Adapter 结果
       </Button>
       <Button v-else size="sm" :variant="props.publication.pack ? 'outline' : 'default'" @click="emit('prepare')">
-        <CheckCircle2 :size="15" />{{ props.publication.pack ? '检查并更新发布包' : '准备发布包' }}
+        <CheckCircle2 :size="15" />{{ props.publication.pack ? '快速编辑' : '准备发布包' }}
       </Button>
     </div>
   </article>

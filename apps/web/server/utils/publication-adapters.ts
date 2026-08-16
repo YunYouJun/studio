@@ -18,11 +18,12 @@ export function getPublicationAdapterSnapshot(event: H3Event): PublicationAdapte
   )
   return {
     x: {
+      browserHandoff: true,
       configured: xConfigured && driveConfigured,
       detail: !xConfigured
-        ? '缺少 X OAuth 2.0 Client ID、Client Secret 或 offline.access Refresh Token'
+        ? 'X API 凭据未配置；可改用人工确认后的浏览器接力发布'
         : !driveConfigured
-            ? '缺少 Studio→Drive 私有素材读取凭据'
+            ? 'Studio→Drive 私有素材读取凭据未配置；可改用浏览器接力发布'
             : 'X OAuth 与 Drive 精确素材读取通道已配置',
     },
   }

@@ -14,11 +14,11 @@ const { data, error, refresh, status } = await useFetch<WorkbenchSnapshot>('/api
   key: 'studio-publications-workbench',
 })
 const { data: adapters } = await useFetch<PublicationAdapterSnapshot>('/api/publication-adapters', {
-  default: () => ({ x: { configured: false, detail: 'Adapter 状态读取失败' } }),
+  default: () => ({ x: { browserHandoff: true, configured: false, detail: 'Adapter 状态读取失败，可使用浏览器接力' } }),
   key: 'studio-publication-adapters',
 })
 const adapterSnapshot = computed(() => adapters.value ?? {
-  x: { configured: false, detail: 'Adapter 状态读取失败' },
+  x: { browserHandoff: true, configured: false, detail: 'Adapter 状态读取失败，可使用浏览器接力' },
 })
 const publicationCampaigns = computed(() => data.value?.campaigns.filter(campaign => campaign.publications.length > 0) ?? [])
 </script>

@@ -572,6 +572,11 @@ export const publicationDispatchRequestSchema = z.object({
   expectedRevision: z.number().int().positive(),
 })
 
+export const publicationBrowserHandoffRequestSchema = z.object({
+  confirmation: z.literal('publish-approved-x-browser-handoff'),
+  expectedRevision: z.number().int().positive(),
+})
+
 export const platformFeedbackSchema = z.object({
   summary: z.string().trim().min(3).max(600),
 })

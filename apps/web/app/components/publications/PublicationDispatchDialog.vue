@@ -1,7 +1,11 @@
 <script setup lang="ts">
-import type { Campaign, Publication } from '@yunyoujun/studio-core'
-import type { PublicationAdapterAvailability, PublicationDispatchApiResult } from '../../../shared/publication-adapters'
-import { ExternalLink, Send, ShieldCheck, TriangleAlert } from '@lucide/vue'
+import type { Campaign, Publication, StudioReceipt } from '@yunyoujun/studio-core'
+import type {
+  PublicationAdapterAvailability,
+  PublicationBrowserHandoffApiResult,
+  PublicationDispatchApiResult,
+} from '../../../shared/publication-adapters'
+import { Copy, Download, ExternalLink, FilePenLine, Send, ShieldCheck } from '@lucide/vue'
 import { buildXPublicationText, countXWeightedCharacters } from '@yunyoujun/studio-core'
 import { $fetch } from 'ofetch'
 import { computed, shallowRef, watch } from '#imports'
@@ -16,6 +20,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '../ui/dialog'
+import { Input } from '../ui/input'
 
 interface Props {
   adapter: PublicationAdapterAvailability
@@ -24,14 +29,24 @@ interface Props {
 }
 
 interface Emits {
+  edit: []
   saved: []
 }
+
+interface PublicationRecordResponse {
+  campaign: Campaign
+  receipt: StudioReceipt
+}
+
+type DispatchResult = PublicationBrowserHandoffApiResult | PublicationDispatchApiResult
 
 const props = defineProps<Props>()
 const emit = defineEmits<Emits>()
 const open = defineModel<boolean>('open', { required: true })
 const confirmed = shallowRef(false)
-const result = shallowRef<PublicationDispatchApiResult>()
+const publicationUrl = shallowRef('')
+const result = shallowRef<DispatchResult>()
+const copyStatus = shallowRef('')
 const { errorMessage, pending, run } = useWorkbenchMutation()
 
 const postText = computed(() => props.publication.pack ? buildXPublicationText(props.publication.pack) : '')
@@ -39,7 +54,11 @@ const weightedCharacters = computed(() => countXWeightedCharacters(postText.valu
 const pinnedAssets = computed(() => props.publication.pack?.assetIds.map((assetId) => {
   return props.campaign.assets.find(asset => asset.assetId === assetId)
 }) ?? [])
-const canDispatch = computed(() => props.adapter.configured
+const browserMode = computed(() => !props.adapter.configured && props.adapter.browserHandoff)
+const handoff = computed(() => result.value?.outcome === 'handoff' ? result.value : undefined)
+const completedResult = computed(() => result.value?.outcome === 'handoff' ? undefined : result.value)
+const validPublicationUrl = computed(() => isXStatusUrl(publicationUrl.value))
+const canDispatch = computed(() => (props.adapter.configured || props.adapter.browserHandoff)
   && props.publication.status === 'ready'
   && Boolean(props.publication.pack)
   && weightedCharacters.value > 0
@@ -49,26 +68,99 @@ watch(open, (isOpen) => {
   if (!isOpen)
     return
   confirmed.value = false
+  copyStatus.value = ''
+  publicationUrl.value = ''
   result.value = undefined
 })
 
 async function dispatch(): Promise<void> {
   if (!canDispatch.value || !confirmed.value)
     return
-  const response = await run(() => $fetch<PublicationDispatchApiResult>(
-    `/api/campaigns/${props.campaign.id}/publications/x/dispatch`,
+  const popup = browserMode.value ? window.open('about:blank', '_blank') : null
+  if (popup)
+    popup.opener = null
+  const endpoint = browserMode.value ? 'handoff' : 'dispatch'
+  const response = await run(() => $fetch<DispatchResult>(
+    `/api/campaigns/${props.campaign.id}/publications/x/${endpoint}`,
     {
       body: {
-        confirmation: 'publish-approved-x-pack',
+        confirmation: browserMode.value
+          ? 'publish-approved-x-browser-handoff'
+          : 'publish-approved-x-pack',
         expectedRevision: props.campaign.revision,
       },
       method: 'POST',
     },
   ))
+  if (!response) {
+    popup?.close()
+    return
+  }
+  result.value = response
+  if (response.outcome === 'handoff') {
+    if (popup)
+      popup.location.href = response.targetUrl
+    await copyPostText(response.postText)
+  }
+  emit('saved')
+}
+
+function editPack(): void {
+  open.value = false
+  emit('edit')
+}
+
+function openHandoffTarget(): void {
+  if (handoff.value)
+    window.open(handoff.value.targetUrl, '_blank', 'noopener,noreferrer')
+}
+
+async function copyPostText(value = postText.value): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(value)
+    copyStatus.value = '正文已复制'
+  }
+  catch {
+    copyStatus.value = '浏览器未授权自动复制，请手动选取上方正文'
+  }
+}
+
+async function recordBrowserPublication(): Promise<void> {
+  const currentHandoff = handoff.value
+  if (!currentHandoff || !validPublicationUrl.value)
+    return
+  const url = publicationUrl.value.trim()
+  const contentId = extractXStatusId(url)
+  const response = await run(() => $fetch<PublicationRecordResponse>(
+    `/api/campaigns/${props.campaign.id}/publications/x`,
+    {
+      body: {
+        ...(contentId ? { contentId } : {}),
+        expectedRevision: currentHandoff.campaignRevision,
+        publishedAt: new Date().toISOString(),
+        url,
+      },
+      method: 'PATCH',
+    },
+  ))
   if (!response)
     return
-  result.value = response
+  result.value = {
+    campaignRevision: response.campaign.revision,
+    detail: response.receipt.summary,
+    outcome: 'published',
+    receiptId: response.receipt.id,
+    url,
+  }
   emit('saved')
+}
+
+function extractXStatusId(value: string): string | undefined {
+  return value.trim().match(/^https:\/\/(?:www\.)?(?:x|twitter)\.com\/\w{1,15}\/status\/(\d+)(?:[/?#]|$)/iu)?.[1]
+}
+
+function isXStatusUrl(value: string): boolean {
+  return Boolean(extractXStatusId(value))
 }
 </script>
 
@@ -77,8 +169,8 @@ async function dispatch(): Promise<void> {
     <DialogContent class="publication-dispatch-dialog">
       <DialogHeader>
         <span class="dialog-signal"><Send :size="17" /></span>
-        <DialogTitle>最终确认并发布到 X</DialogTitle>
-        <DialogDescription>这一步会同时固定批准快照并启动 X Adapter。成功才解锁 B 站；失败或结果未知都会停在 X。</DialogDescription>
+        <DialogTitle>最终确认并{{ browserMode ? '接力发布' : '发布到 X' }}</DialogTitle>
+        <DialogDescription>{{ browserMode ? '确认后会原子化记录批准，打开原帖并固定四张素材。回复 URL 写回前，队列始终停在 X。' : '这一步会同时固定批准快照并启动 X API Adapter。成功才解锁后续平台。' }}</DialogDescription>
       </DialogHeader>
 
       <div class="dispatch-review">
@@ -94,7 +186,7 @@ async function dispatch(): Promise<void> {
           <div><dt>PACK</dt><dd>{{ props.publication.pack?.contentHash.slice(0, 12) }}</dd></div>
           <div><dt>SOURCE</dt><dd>REV {{ props.publication.pack?.sourceRevision }}</dd></div>
           <div><dt>CAMPAIGN</dt><dd>REV {{ props.campaign.revision }}</dd></div>
-          <div><dt>ADAPTER</dt><dd>{{ props.adapter.configured ? 'READY' : 'BLOCKED' }}</dd></div>
+          <div><dt>ADAPTER</dt><dd>{{ props.adapter.configured ? 'API' : 'BROWSER' }}</dd></div>
         </dl>
 
         <div v-if="pinnedAssets.length" class="dispatch-assets">
@@ -104,24 +196,58 @@ async function dispatch(): Promise<void> {
           </span>
         </div>
 
-        <div class="dispatch-adapter-status" :data-ready="props.adapter.configured">
-          <ShieldCheck v-if="props.adapter.configured" :size="17" />
-          <TriangleAlert v-else :size="17" />
-          <p><strong>{{ props.adapter.configured ? 'Adapter 已就绪' : 'Adapter 尚未就绪' }}</strong>{{ props.adapter.detail }}</p>
+        <div class="dispatch-adapter-status" :data-ready="props.adapter.configured || props.adapter.browserHandoff">
+          <ShieldCheck :size="17" />
+          <p><strong>{{ props.adapter.configured ? 'API Adapter 已就绪' : '浏览器接力已就绪' }}</strong>{{ props.adapter.detail }}</p>
         </div>
 
         <label v-if="!result" class="dispatch-confirmation">
           <Checkbox v-model="confirmed" :disabled="!canDispatch || pending" />
-          <span>我已核对正文、标签、素材哈希与 source revision，并确认现在发布这条 X 帖子。</span>
+          <span>我已核对正文、四张素材及哈希、原帖链接与 source revision，并确认现在启动 X 发布流程。</span>
         </label>
 
-        <div v-if="result" class="dispatch-result" :data-outcome="result.outcome">
-          <strong>{{ result.outcome === 'published' ? '发布成功' : result.outcome === 'unknown' ? '结果待核对' : '发布失败' }}</strong>
-          <p>{{ result.detail }}</p>
-          <a v-if="result.url" :href="result.url" rel="noreferrer" target="_blank">
+        <div v-if="handoff" class="dispatch-handoff">
+          <div class="dispatch-result" data-outcome="handoff">
+            <strong>最终批准已记录，队列已停在 X</strong>
+            <p>{{ handoff.detail }}</p>
+            <code>ATTEMPT {{ handoff.attemptId }}</code>
+          </div>
+
+          <div class="dispatch-handoff-actions">
+            <Button type="button" size="sm" @click="openHandoffTarget">
+              <ExternalLink :size="15" />打开原帖回复
+            </Button>
+            <Button type="button" size="sm" variant="outline" @click="copyPostText()">
+              <Copy :size="15" />复制正文
+            </Button>
+            <small>{{ copyStatus }}</small>
+          </div>
+
+          <div class="dispatch-downloads">
+            <strong>四张已固定素材</strong>
+            <a v-for="(asset, index) in handoff.assets" :key="asset.assetId" :href="asset.downloadUrl" rel="noreferrer" target="_blank">
+              <Download :size="14" />{{ index + 1 }}. {{ asset.label }}<code>{{ asset.sha256.slice(0, 12) }}…</code>
+            </a>
+          </div>
+
+          <form class="dispatch-url-form" @submit.prevent="recordBrowserPublication">
+            <label>
+              <span>回复 URL</span>
+              <Input v-model="publicationUrl" type="url" required placeholder="https://x.com/YunYouJun/status/…" />
+            </label>
+            <Button type="submit" :disabled="!validPublicationUrl || pending">
+              <ShieldCheck :size="15" />{{ pending ? '正在写回' : '写回 URL 并完成' }}
+            </Button>
+          </form>
+        </div>
+
+        <div v-else-if="completedResult" class="dispatch-result" :data-outcome="completedResult.outcome">
+          <strong>{{ completedResult.outcome === 'published' ? '发布成功' : completedResult.outcome === 'unknown' ? '结果待核对' : '发布失败' }}</strong>
+          <p>{{ completedResult.detail }}</p>
+          <a v-if="completedResult.url" :href="completedResult.url" rel="noreferrer" target="_blank">
             查看 X 帖子 <ExternalLink :size="14" />
           </a>
-          <code>RECEIPT {{ result.receiptId }}</code>
+          <code>RECEIPT {{ completedResult.receiptId }}</code>
         </div>
 
         <p v-if="errorMessage" class="form-error" role="alert">
@@ -130,8 +256,11 @@ async function dispatch(): Promise<void> {
       </div>
 
       <DialogFooter>
+        <Button v-if="!result" type="button" variant="outline" @click="editPack">
+          <FilePenLine :size="16" />快速编辑
+        </Button>
         <Button type="button" variant="ghost" @click="open = false">
-          {{ result ? '完成' : '取消' }}
+          {{ handoff ? '关闭（保持等待）' : result ? '完成' : '取消' }}
         </Button>
         <Button
           v-if="!result"
@@ -139,7 +268,7 @@ async function dispatch(): Promise<void> {
           :disabled="!canDispatch || !confirmed || pending"
           @click="dispatch"
         >
-          <Send :size="16" />{{ pending ? '正在发布，请勿关闭' : '确认发布到 X' }}
+          <Send :size="16" />{{ pending ? '正在固定批准' : browserMode ? '确认并打开原帖' : '确认发布到 X' }}
         </Button>
       </DialogFooter>
     </DialogContent>
@@ -280,9 +409,67 @@ async function dispatch(): Promise<void> {
   font-size: 0.62rem;
 }
 
+.dispatch-handoff {
+  display: grid;
+  gap: 10px;
+}
+
+.dispatch-handoff-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dispatch-handoff-actions small {
+  color: var(--ink-soft);
+  font-size: 0.68rem;
+}
+
+.dispatch-downloads {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface-raised) 78%, transparent);
+}
+
+.dispatch-downloads a {
+  display: grid;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink);
+  font-size: 0.72rem;
+  grid-template-columns: auto 1fr auto;
+}
+
+.dispatch-downloads code {
+  color: var(--ink-soft);
+  font-size: 0.6rem;
+}
+
+.dispatch-url-form {
+  display: grid;
+  align-items: end;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.dispatch-url-form label {
+  display: grid;
+  gap: 6px;
+  color: var(--ink-soft);
+  font-size: 0.7rem;
+}
+
 @media (max-width: 640px) {
   .dispatch-audit-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dispatch-url-form {
+    grid-template-columns: 1fr;
   }
 }
 </style>

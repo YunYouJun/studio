@@ -2338,7 +2338,7 @@ button.nav-link {
   font-size: 0.7rem;
   font-weight: 600;
   letter-spacing: 0.025em;
-  transition: border-color 150ms ease, color 150ms ease, background 150ms ease, transform 150ms ease;
+  transition: border-color 150ms ease, color 150ms ease, background 150ms ease, box-shadow 150ms ease, transform 150ms ease;
 }
 
 .ui-button:hover:not(:disabled) {
@@ -2351,7 +2351,7 @@ button.nav-link {
 }
 
 .ui-button--primary {
-  border-color: var(--signal);
+  border-color: transparent;
   color: var(--accent-foreground);
   background: var(--signal);
 }
@@ -2361,13 +2361,14 @@ button.nav-link {
 }
 
 .ui-button--outline {
-  border-color: var(--line-strong);
+  border-color: var(--line);
   color: var(--ink);
   background: var(--control-background);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
 }
 
 .ui-button--outline:hover:not(:disabled) {
-  border-color: var(--line-strong);
+  border-color: var(--line);
   color: var(--ink);
   background: var(--control-hover);
 }
@@ -2383,7 +2384,7 @@ button.nav-link {
 }
 
 .ui-button--warning {
-  border-color: var(--coral);
+  border-color: transparent;
   color: var(--warning-foreground);
   background: var(--coral);
 }

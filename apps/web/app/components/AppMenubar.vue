@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   Blocks,
+  BookOpenText,
   ChartNoAxesGantt,
   Check,
   ChevronDown,
@@ -35,7 +36,7 @@ const { theme, toggleTheme } = useStudioTheme()
 
 const displayName = computed(() => user.value?.name || user.value?.handle || 'YunYouJun')
 const driveOrigin = computed(() => String(config.public.driveOrigin))
-const workspaceCurrent = computed(() => isCurrent('/', '/series') || route.path.startsWith('/campaigns/'))
+const creationCurrent = computed(() => isCurrent('/', '/series') || route.path.startsWith('/campaigns/'))
 
 function isCurrent(...paths: string[]): boolean {
   return paths.includes(route.path)
@@ -53,7 +54,7 @@ async function signOut(): Promise<void> {
 
 <template>
   <header class="studio-topbar">
-    <NuxtLink class="studio-brand topbar-brand focus-ring" to="/" aria-label="返回 Studio 控制台">
+    <NuxtLink class="studio-brand topbar-brand" to="/" aria-label="返回 Studio 控制台">
       <span class="brand-mark" aria-hidden="true"><span /></span>
       <div class="brand-meta">
         <p class="utility-label">
@@ -67,11 +68,11 @@ async function signOut(): Promise<void> {
 
     <Menubar class="studio-command-menu" aria-label="Studio 主菜单">
       <MenubarMenu>
-        <MenubarTrigger :class="{ 'is-current': workspaceCurrent }">
-          工作区
+        <MenubarTrigger :class="{ 'is-current': creationCurrent }">
+          创作
         </MenubarTrigger>
         <MenubarContent>
-          <MenubarLabel>Workspace</MenubarLabel>
+          <MenubarLabel>Creation</MenubarLabel>
           <MenubarItem :current="isCurrent('/')" @select="goTo('/')">
             <ChartNoAxesGantt :size="15" />
             <span>创作控制台</span>
@@ -127,6 +128,21 @@ async function signOut(): Promise<void> {
             <span>发布管理</span>
             <Check v-if="isCurrent('/publications')" class="menu-check" :size="14" />
             <MenubarShortcut>05</MenubarShortcut>
+          </MenubarItem>
+        </MenubarContent>
+      </MenubarMenu>
+
+      <MenubarMenu>
+        <MenubarTrigger :class="{ 'is-current': isCurrent('/help') }">
+          帮助
+        </MenubarTrigger>
+        <MenubarContent>
+          <MenubarLabel>Studio manual</MenubarLabel>
+          <MenubarItem :current="isCurrent('/help')" @select="goTo('/help')">
+            <BookOpenText :size="15" />
+            <span>工作流与安全边界</span>
+            <Check v-if="isCurrent('/help')" class="menu-check" :size="14" />
+            <MenubarShortcut>?</MenubarShortcut>
           </MenubarItem>
         </MenubarContent>
       </MenubarMenu>

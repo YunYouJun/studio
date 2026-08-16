@@ -1,169 +1,181 @@
 <script setup lang="ts">
 import type { CampaignWorkbenchView } from '@yunyoujun/studio-core'
+import { TabsList, TabsTrigger } from '../ui/tabs'
 
 interface Props {
-  activeView: CampaignWorkbenchView
   counts: Record<CampaignWorkbenchView, number>
-}
-
-interface Emits {
-  (event: 'select', view: CampaignWorkbenchView): void
 }
 
 interface ViewOption {
   description: string
   label: string
-  number: string
   value: CampaignWorkbenchView
 }
 
 const props = defineProps<Props>()
-const emit = defineEmits<Emits>()
 const options: ViewOption[] = [
-  { description: '候选池与近期队列', label: '规划', number: '01', value: 'planning' },
-  { description: '脚本、录制与发布准备', label: '制作', number: '02', value: 'production' },
-  { description: '已发布、复盘与归档', label: '完成', number: '03', value: 'complete' },
+  { description: '候选池与近期队列', label: '规划', value: 'planning' },
+  { description: '脚本、录制与发布准备', label: '制作', value: 'production' },
+  { description: '已发布、复盘与归档', label: '完成', value: 'complete' },
 ]
 </script>
 
 <template>
-  <nav class="workbench-switcher" aria-label="宣传企划工作视图">
-    <button
-      v-for="option in options"
-      :key="option.value"
-      :aria-current="props.activeView === option.value ? 'page' : undefined"
-      type="button"
-      @click="emit('select', option.value)"
-    >
-      <span class="view-number">{{ option.number }}</span>
-      <span class="view-copy">
-        <strong>{{ option.label }}</strong>
-        <small>{{ option.description }}</small>
-      </span>
-      <span class="view-count">{{ String(props.counts[option.value]).padStart(2, '0') }}</span>
-    </button>
-  </nav>
+  <div class="workbench-view-bar">
+    <div class="workbench-view-context">
+      <span>Campaign pipeline</span>
+      <strong>按阶段查看企划</strong>
+    </div>
+
+    <TabsList class="workbench-switcher" aria-label="宣传企划工作阶段">
+      <TabsTrigger
+        v-for="option in options"
+        :key="option.value"
+        class="workbench-view-trigger"
+        :value="option.value"
+        :aria-label="`${option.label}，${option.description}，${props.counts[option.value]} 项`"
+        :title="option.description"
+      >
+        <span class="view-label">{{ option.label }}</span>
+        <span class="view-count" aria-hidden="true">{{ String(props.counts[option.value]).padStart(2, '0') }}</span>
+      </TabsTrigger>
+    </TabsList>
+  </div>
 </template>
 
 <style scoped>
-.workbench-switcher {
-  display: grid;
+.workbench-view-bar {
+  display: flex;
+  min-height: 54px;
+  align-items: stretch;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 7px;
   background: var(--panel-background);
-  grid-template-columns: repeat(3, 1fr);
 }
 
-.workbench-switcher button {
-  position: relative;
+.workbench-view-context {
   display: grid;
-  min-width: 0;
-  align-items: center;
-  gap: 10px;
-  padding: 14px 16px;
+  min-width: 190px;
+  flex: 1;
+  align-content: center;
+  gap: 3px;
+  padding: 0 16px;
+}
+
+.workbench-view-context span {
+  color: var(--signal);
+  font-family: 'IBM Plex Mono', 'SFMono-Regular', Consolas, monospace;
+  font-size: 0.48rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.11em;
+}
+
+.workbench-view-context strong {
+  color: var(--ink-soft);
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+:deep(.workbench-switcher.ui-tabs-list) {
+  display: grid;
+  width: min(520px, 52%);
+  flex: none;
+  overflow: visible;
+  padding: 0;
   border: 0;
-  border-right: 1px solid var(--line);
+  background: transparent;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+:deep(.workbench-view-trigger.ui-tabs-trigger) {
+  display: flex;
+  min-width: 0;
+  min-height: 52px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 15px;
+  border: 0;
+  border-left: 1px solid var(--line);
+  border-radius: 0;
   color: var(--ink-soft);
   background: transparent;
-  cursor: pointer;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  box-shadow: none;
+  font-family: 'IBM Plex Sans', 'PingFang SC', sans-serif;
+  font-size: 0.72rem;
   text-align: left;
+  transition: color 110ms ease, background-color 110ms ease, box-shadow 110ms ease;
 }
 
-.workbench-switcher button:last-child {
-  border-right: 0;
+:deep(.workbench-view-trigger.ui-tabs-trigger::after) {
+  right: 13px;
+  left: 13px;
 }
 
-.workbench-switcher button::after {
-  position: absolute;
-  right: 14px;
-  bottom: 0;
-  left: 14px;
-  height: 2px;
-  background: transparent;
-  content: '';
-}
-
-.workbench-switcher button:hover {
+:deep(.workbench-view-trigger.ui-tabs-trigger:not([data-state='active']):hover),
+:deep(.workbench-view-trigger.ui-tabs-trigger:focus-visible) {
   color: var(--ink);
   background: var(--control-hover);
 }
 
-.workbench-switcher button:focus-visible {
-  z-index: 1;
-  outline: 2px solid var(--signal);
-  outline-offset: -3px;
+:deep(.workbench-view-trigger.ui-tabs-trigger:focus-visible) {
+  outline: none;
+  box-shadow: inset 0 -3px 0 var(--signal);
 }
 
-.workbench-switcher button[aria-current='page'] {
+:deep(.workbench-view-trigger.ui-tabs-trigger[data-state='active']) {
   color: var(--ink);
-  background: linear-gradient(100deg, var(--selection-background), transparent);
+  background: linear-gradient(180deg, rgb(var(--interactive-rgb) / 0.07), transparent);
 }
 
-.workbench-switcher button[aria-current='page']::after {
-  background: var(--signal);
-}
-
-.view-number,
-.view-count,
-.view-copy small {
-  font-family: 'IBM Plex Mono', 'SFMono-Regular', Consolas, monospace;
-}
-
-.view-number {
-  align-self: start;
-  color: var(--ink-faint);
-  font-size: 0.5rem;
-}
-
-.view-copy {
-  display: grid;
-  min-width: 0;
-  gap: 3px;
-}
-
-.view-copy strong {
-  font-size: 0.75rem;
-}
-
-.view-copy small {
-  overflow: hidden;
-  color: var(--ink-faint);
-  font-size: 0.52rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.view-label {
+  font-weight: 650;
 }
 
 .view-count {
   display: grid;
-  min-width: 30px;
-  height: 26px;
+  min-width: 27px;
+  height: 22px;
   place-items: center;
   border: 1px solid var(--line);
+  border-radius: 3px;
   color: var(--ink-faint);
   background: var(--surface-subtle);
-  font-size: 0.56rem;
+  font-family: 'IBM Plex Mono', 'SFMono-Regular', Consolas, monospace;
+  font-size: 0.52rem;
 }
 
-.workbench-switcher button[aria-current='page'] .view-count {
+:deep(.workbench-view-trigger.ui-tabs-trigger[data-state='active']) .view-count {
   border-color: rgb(var(--interactive-rgb) / 0.25);
   color: var(--signal);
   background: rgb(var(--interactive-rgb) / 0.07);
 }
 
 @media (max-width: 720px) {
-  .workbench-switcher {
-    grid-template-columns: 1fr;
+  .workbench-view-bar {
+    display: block;
   }
 
-  .workbench-switcher button {
-    border-right: 0;
+  .workbench-view-context {
+    min-height: 42px;
+    align-items: center;
     border-bottom: 1px solid var(--line);
+    grid-template-columns: auto 1fr;
   }
 
-  .workbench-switcher button:last-child {
-    border-bottom: 0;
+  .workbench-view-context strong {
+    text-align: right;
+  }
+
+  :deep(.workbench-switcher.ui-tabs-list) {
+    width: 100%;
+  }
+
+  :deep(.workbench-view-trigger.ui-tabs-trigger) {
+    min-height: 48px;
+    padding-inline: 11px;
   }
 }
 </style>

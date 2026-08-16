@@ -28,23 +28,5 @@ const publicationCampaigns = computed(() => data.value?.campaigns.filter(campaig
       <span />正在同步发布包与批准状态…
     </div>
     <PublicationWorkspace v-else-if="data" :campaigns="publicationCampaigns" @changed="refresh" />
-
-    <section class="receipt-rule">
-      <div>
-        <span class="utility-label">Prepare</span>
-        <strong>固定内容</strong>
-        <p>标题、正文、标签、CTA 与素材共同生成不可变内容哈希。</p>
-      </div>
-      <div>
-        <span class="utility-label">Approve</span>
-        <strong>人工确认</strong>
-        <p>批准记录绑定用户、平台、Campaign revision，并在 30 分钟后过期。</p>
-      </div>
-      <div>
-        <span class="utility-label">Publish adapter</span>
-        <strong>受控执行</strong>
-        <p>平台 Adapter 只能消费仍有效的批准；失败必须写回可审计回执。</p>
-      </div>
-    </section>
   </div>
 </template>

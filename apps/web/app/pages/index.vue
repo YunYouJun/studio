@@ -11,6 +11,7 @@ import WorkbenchViewSwitcher from '../components/home/WorkbenchViewSwitcher.vue'
 import CampaignPlanningWorkspace from '../components/planning/CampaignPlanningWorkspace.vue'
 import ReceiptFeed from '../components/ReceiptFeed.vue'
 import { Button } from '../components/ui/button'
+import { Tabs, TabsContent } from '../components/ui/tabs'
 import WorkflowRail from '../components/WorkflowRail.vue'
 
 useSeoMeta({
@@ -92,6 +93,11 @@ async function selectView(view: CampaignWorkbenchView): Promise<void> {
   await navigateTo({ path: '/', query: { view } }, { replace: true })
 }
 
+async function handleViewUpdate(view: string | number): Promise<void> {
+  if (isWorkbenchView(view))
+    await selectView(view)
+}
+
 async function importDemo(): Promise<void> {
   importing.value = true
   try {
@@ -125,15 +131,6 @@ async function openAkUiCampaign(): Promise<void> {
 
     <StudioMetricsRail v-if="data" :metrics="data.metrics" />
 
-    <WorkbenchViewSwitcher
-      v-if="data"
-      :active-view="activeView"
-      :counts="viewCounts"
-      @select="selectView"
-    />
-
-    <WorkflowRail v-if="data && activeView === 'production'" :campaigns="viewCampaigns" />
-
     <div v-if="error" class="control-error" role="alert">
       <strong>工作台未能读取云端状态</strong>
       <p>{{ error.message }}</p>
@@ -147,65 +144,78 @@ async function openAkUiCampaign(): Promise<void> {
       正在校验会话并同步工作台…
     </div>
 
-    <CampaignPlanningWorkspace
-      v-else-if="data && activeView === 'planning'"
-      :campaigns="data.campaigns"
-      :projects="data.projects"
-      :series-options="data.series"
-      @changed="refresh"
-      @create="createDialogOpen = true"
-    />
+    <Tabs
+      v-else-if="data"
+      class="workbench-tabs"
+      :model-value="activeView"
+      @update:model-value="handleViewUpdate"
+    >
+      <WorkbenchViewSwitcher :counts="viewCounts" />
 
-    <main v-else-if="data && viewCampaigns.length" class="control-grid">
-      <aside class="campaign-selector">
-        <header>
-          <span class="utility-label">{{ activeView === 'production' ? 'In production' : 'Completed' }}</span>
-          <strong>{{ String(viewCampaigns.length).padStart(2, '0') }}</strong>
-        </header>
-        <button
-          v-for="(campaign, index) in viewCampaigns"
-          :key="campaign.id"
-          class="campaign-selector-item focus-ring"
-          :class="{ selected: selectedCampaign?.id === campaign.id }"
-          type="button"
-          @click="selectedCampaignId = campaign.id"
-        >
-          <span>{{ String(index + 1).padStart(2, '0') }}</span>
-          <div>
-            <strong>{{ campaign.title }}</strong>
-            <p>{{ getCampaignSeriesLabel(campaign) || CAMPAIGN_STAGE_LABELS[campaign.stage] }} · {{ campaign.nextAction || campaign.promotionReason }}</p>
+      <TabsContent class="workbench-view-content" :value="activeView">
+        <WorkflowRail v-if="activeView === 'production'" :campaigns="viewCampaigns" />
+
+        <CampaignPlanningWorkspace
+          v-if="activeView === 'planning'"
+          :campaigns="data.campaigns"
+          :projects="data.projects"
+          :series-options="data.series"
+          @changed="refresh"
+          @create="createDialogOpen = true"
+        />
+
+        <main v-else-if="viewCampaigns.length" class="control-grid">
+          <aside class="campaign-selector">
+            <header>
+              <span class="utility-label">{{ activeView === 'production' ? 'In production' : 'Completed' }}</span>
+              <strong>{{ String(viewCampaigns.length).padStart(2, '0') }}</strong>
+            </header>
+            <button
+              v-for="(campaign, index) in viewCampaigns"
+              :key="campaign.id"
+              class="campaign-selector-item focus-ring"
+              :class="{ selected: selectedCampaign?.id === campaign.id }"
+              type="button"
+              @click="selectedCampaignId = campaign.id"
+            >
+              <span>{{ String(index + 1).padStart(2, '0') }}</span>
+              <div>
+                <strong>{{ campaign.title }}</strong>
+                <p>{{ getCampaignSeriesLabel(campaign) || CAMPAIGN_STAGE_LABELS[campaign.stage] }} · {{ campaign.nextAction || campaign.promotionReason }}</p>
+              </div>
+            </button>
+          </aside>
+
+          <CampaignWorkspace
+            v-if="selectedCampaign"
+            :campaign="selectedCampaign"
+            :receipts="data.receipts"
+            @changed="refresh"
+          />
+          <ReceiptFeed :receipts="executionReceipts" />
+        </main>
+
+        <section v-else class="control-empty">
+          <div class="empty-radar" aria-hidden="true">
+            <span />
           </div>
-        </button>
-      </aside>
-
-      <CampaignWorkspace
-        v-if="selectedCampaign"
-        :campaign="selectedCampaign"
-        :receipts="data.receipts"
-        @changed="refresh"
-      />
-      <ReceiptFeed :receipts="executionReceipts" />
-    </main>
-
-    <section v-else-if="data" class="control-empty">
-      <div class="empty-radar" aria-hidden="true">
-        <span />
-      </div>
-      <span class="utility-label">Nothing here yet</span>
-      <h2>{{ activeView === 'production' ? '还没有正在制作的宣传企划。' : '还没有完成或归档的企划。' }}</h2>
-      <p>{{ activeView === 'production' ? '先在规划视图建立候选企划，确认摘要、目标平台与唯一下一步后再开始制作。' : '完成发布或归档后，企划会保留在这里方便回查。' }}</p>
-      <div>
-        <Button @click="selectView('planning')">
-          前往规划
-        </Button>
-        <Button v-if="!data.campaigns.length" variant="outline" :disabled="importing" @click="importDemo">
-          {{ importing ? '正在导入' : '导入示例项目' }}
-        </Button>
-        <Button v-if="!data.campaigns.length && data.sync.driver === 'memory'" variant="outline" @click="openAkUiCampaign">
-          接入 ak-ui 工作区
-        </Button>
-      </div>
-    </section>
+          <span class="utility-label">Nothing here yet</span>
+          <h2>{{ activeView === 'production' ? '还没有正在制作的宣传企划。' : '还没有完成或归档的企划。' }}</h2>
+          <p>{{ activeView === 'production' ? '先在规划视图建立候选企划，确认摘要、目标平台与唯一下一步后再开始制作。' : '完成发布或归档后，企划会保留在这里方便回查。' }}</p>
+          <div>
+            <Button @click="selectView('planning')">
+              前往规划
+            </Button>
+            <Button v-if="!data.campaigns.length" variant="outline" :disabled="importing" @click="importDemo">
+              {{ importing ? '正在导入' : '导入示例项目' }}
+            </Button>
+            <Button v-if="!data.campaigns.length && data.sync.driver === 'memory'" variant="outline" @click="openAkUiCampaign">
+              接入 ak-ui 工作区
+            </Button>
+          </div>
+        </section>
+      </TabsContent>
+    </Tabs>
 
     <CreateCampaignDialog
       v-model:open="createDialogOpen"
@@ -217,3 +227,16 @@ async function openAkUiCampaign(): Promise<void> {
     />
   </div>
 </template>
+
+<style scoped>
+.workbench-tabs {
+  gap: 18px;
+}
+
+.workbench-tabs :deep(.workbench-view-content) {
+  display: grid;
+  min-height: 0;
+  gap: 22px;
+  padding: 0;
+}
+</style>

@@ -12,7 +12,7 @@ const props = defineProps<Props>()
 </script>
 
 <template>
-  <MenubarTrigger v-bind="props" :class="cn('ui-menubar-trigger focus-ring', props.class)">
+  <MenubarTrigger v-bind="props" :class="cn('ui-menubar-trigger', props.class)">
     <slot />
   </MenubarTrigger>
 </template>

@@ -27,5 +27,6 @@
 1. Verify dates, links, commands, project scope, trademark relationship, and capability claims against the source revision.
 2. Confirm the platform title, opening, body structure, CTA, tags, and media plan differ for a reason.
 3. Confirm every referenced asset exists in Drive/COS and has the expected SHA-256.
-4. Confirm later-wave packs remain blocked until earlier-wave publication URLs are recorded.
-5. Confirm Studio, not the Skill, holds the final human approval and published receipt.
+4. Review Studio's simulated platform preview for title length, first-screen density, body structure, tags, CTA, and ordered media. Treat it as a composition check, never as proof of native platform rendering.
+5. Confirm later-wave packs remain blocked until earlier-wave publication URLs are recorded.
+6. Confirm Studio, not the Skill, holds the final human approval and published receipt.

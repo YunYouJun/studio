@@ -6,6 +6,15 @@ export interface PlatformDistributionGuide {
   reuse: string
 }
 
+export type PlatformPreviewLayout = 'article' | 'feed' | 'release' | 'vertical'
+
+export interface PlatformPreviewPreset {
+  accent: string
+  chromeLabel: string
+  layout: PlatformPreviewLayout
+  notice: string
+}
+
 export const PLATFORM_ICON_CLASSES: Record<PlatformId, string> = {
   bilibili: 'i-simple-icons-bilibili',
   douyin: 'i-simple-icons-tiktok',
@@ -32,6 +41,20 @@ export const PLATFORM_PACK_HINTS: Record<PlatformId, string> = {
   weibo: '准备中文短 Hook、可独立理解的单条正文、Demo 图或短动图、少量话题与直接链接。',
   xiaohongshu: '准备自然搜索标题、首图文案、分段笔记正文、有序图文或视频素材、话题与互动 CTA。',
   x: '准备精简构建记录或 Thread 提纲，并保留可直接访问的来源链接。',
+}
+
+export const PLATFORM_PREVIEW_PRESETS: Record<PlatformId, PlatformPreviewPreset> = {
+  bilibili: { accent: '#fb7299', chromeLabel: '动态', layout: 'feed', notice: '图文动态与视频投稿的最终裁切、折叠和互动栏以客户端为准。' },
+  douyin: { accent: '#25f4ee', chromeLabel: '作品预览', layout: 'vertical', notice: '仅检查竖版首屏层级；不模拟安全区、音乐、字幕和平台压缩。' },
+  github_release: { accent: '#2f81f7', chromeLabel: 'Release', layout: 'release', notice: '仅模拟 Release 信息层级；版本、Tag 与产物必须回到 GitHub 核验。' },
+  juejin: { accent: '#1e80ff', chromeLabel: '文章', layout: 'article', notice: '仅检查技术文章首屏与正文密度；Markdown 渲染以平台编辑器为准。' },
+  qzone: { accent: '#f5b400', chromeLabel: '说说', layout: 'feed', notice: '仅模拟关系链动态；链接识别、图片裁切和可见范围以 QQ 空间为准。' },
+  v2ex: { accent: '#778087', chromeLabel: '主题', layout: 'article', notice: '仅模拟主题首屏；节点、排版与回复区以 V2EX 实际页面为准。' },
+  wechat_moments: { accent: '#07c160', chromeLabel: '朋友圈', layout: 'feed', notice: '仅模拟关系链首屏；链接、折叠和图片九宫格以微信客户端为准。' },
+  wechat_official: { accent: '#07c160', chromeLabel: '公众号文章', layout: 'article', notice: '仅检查文章层级；字体、封面、摘要与分享卡片以公众号后台为准。' },
+  weibo: { accent: '#ff8200', chromeLabel: '微博', layout: 'feed', notice: '仅模拟单条微博；正文展开、话题和媒体比例以客户端为准。' },
+  xiaohongshu: { accent: '#ff2442', chromeLabel: '笔记', layout: 'feed', notice: '仅检查首图顺序、搜索标题和正文密度；裁切与标签以客户端为准。' },
+  x: { accent: '#0f1419', chromeLabel: 'Post', layout: 'feed', notice: '仅模拟单帖信息密度；字符计数、链接卡片和媒体裁切以 X 为准。' },
 }
 
 export const PLATFORM_DISTRIBUTION_GUIDES: Record<PlatformId, PlatformDistributionGuide> = {

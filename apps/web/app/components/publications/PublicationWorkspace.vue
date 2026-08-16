@@ -8,6 +8,7 @@ import { useWorkbenchMutation } from '../../composables/useWorkbenchMutation'
 import { Button } from '../ui/button'
 import PublicationApprovalCard from './PublicationApprovalCard.vue'
 import PublicationPackDialog from './PublicationPackDialog.vue'
+import PublicationPreviewDialog from './PublicationPreviewDialog.vue'
 import PublicationQueueDialog from './PublicationQueueDialog.vue'
 import PublicationWorkspaceHeader from './PublicationWorkspaceHeader.vue'
 
@@ -29,8 +30,10 @@ const selectedCampaignId = shallowRef(props.campaigns.some(campaign => campaign.
   : props.campaigns[0]?.id ?? '')
 const selectedPlatforms = shallowRef<PlatformId[]>([])
 const packDialogOpen = shallowRef(false)
+const previewDialogOpen = shallowRef(false)
 const queueDialogOpen = shallowRef(false)
 const packPlatform = shallowRef<PlatformId>('bilibili')
+const previewPlatform = shallowRef<PlatformId>('bilibili')
 const { errorMessage, pending, run } = useWorkbenchMutation()
 
 const selectedCampaign = computed(() => props.campaigns.find(campaign => campaign.id === selectedCampaignId.value) ?? props.campaigns[0])
@@ -40,6 +43,8 @@ const publicationQueueLabel = computed(() => selectedCampaign.value?.publication
 const pendingReviewCount = computed(() => selectedCampaign.value?.publications
   .filter(publication => publication.status === 'ready')
   .length ?? 0)
+const previewPublication = computed(() => selectedCampaign.value?.publications
+  .find(publication => publication.platform === previewPlatform.value && publication.pack))
 
 watch(() => props.campaigns, (campaigns) => {
   if (!campaigns.some(campaign => campaign.id === selectedCampaignId.value))
@@ -69,6 +74,11 @@ function selectPlatform(platform: PlatformId, selected: boolean): void {
 function openPack(platform: PlatformId): void {
   packPlatform.value = platform
   packDialogOpen.value = true
+}
+
+function openPreview(platform: PlatformId): void {
+  previewPlatform.value = platform
+  previewDialogOpen.value = true
 }
 
 async function approveSelected(): Promise<void> {
@@ -121,6 +131,7 @@ async function approveSelected(): Promise<void> {
         :publication="publication"
         :selected="selectedPlatforms.includes(publication.platform)"
         @prepare="openPack(publication.platform)"
+        @preview="openPreview(publication.platform)"
         @select="selected => selectPlatform(publication.platform, selected)"
       />
     </div>
@@ -134,6 +145,12 @@ async function approveSelected(): Promise<void> {
       :campaign="selectedCampaign"
       :platform="packPlatform"
       @saved="emit('changed')"
+    />
+    <PublicationPreviewDialog
+      v-if="previewPublication"
+      v-model:open="previewDialogOpen"
+      :campaign="selectedCampaign"
+      :publication="previewPublication"
     />
     <PublicationQueueDialog
       v-model:open="queueDialogOpen"

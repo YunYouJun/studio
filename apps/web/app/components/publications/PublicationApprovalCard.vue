@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Campaign, Publication } from '@yunyoujun/studio-core'
-import { ArrowUpRight, CheckCircle2, FilePenLine, ShieldCheck } from '@lucide/vue'
+import { ArrowUpRight, CheckCircle2, Eye, FilePenLine, ShieldCheck } from '@lucide/vue'
 import {
   getPublicationQueueBlockers,
   getPublicationWaveIndex,
@@ -23,6 +23,7 @@ interface Props {
 
 interface Emits {
   prepare: []
+  preview: []
   select: [selected: boolean]
 }
 
@@ -98,11 +99,33 @@ const approvalExpiry = computed(() => {
       :project-ref="props.publication.pack?.coverProjectRef"
     />
 
-    <a v-if="props.publication.url" class="publication-link" :href="props.publication.url" rel="noreferrer" target="_blank">
-      查看已发布内容 <ArrowUpRight :size="15" />
-    </a>
-    <Button v-else size="sm" :variant="props.publication.pack ? 'outline' : 'default'" @click="emit('prepare')">
-      <CheckCircle2 :size="15" />{{ props.publication.pack ? '检查并更新发布包' : '准备发布包' }}
-    </Button>
+    <div class="publication-card-actions">
+      <Button v-if="props.publication.pack" size="sm" variant="ghost" @click="emit('preview')">
+        <Eye :size="15" />模拟预览
+      </Button>
+      <a v-if="props.publication.url" class="publication-link" :href="props.publication.url" rel="noreferrer" target="_blank">
+        查看已发布内容 <ArrowUpRight :size="15" />
+      </a>
+      <Button v-else size="sm" :variant="props.publication.pack ? 'outline' : 'default'" @click="emit('prepare')">
+        <CheckCircle2 :size="15" />{{ props.publication.pack ? '检查并更新发布包' : '准备发布包' }}
+      </Button>
+    </div>
   </article>
 </template>
+
+<style scoped>
+.publication-card-actions {
+  display: flex;
+  align-self: end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.publication-card-actions :deep(.ui-button),
+.publication-card-actions > .publication-link {
+  flex: 1;
+  justify-content: center;
+}
+</style>

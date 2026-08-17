@@ -26,6 +26,7 @@ Configure both Preview and Production deliberately. Production requires:
 NUXT_PUBLIC_APP_ORIGIN=https://studio.yunyoujun.cn
 NUXT_PUBLIC_CLOUDBASE_ENV_ID=<yunle.fun production env id>
 NUXT_PUBLIC_DRIVE_ORIGIN=https://drive.yunle.fun
+NUXT_PUBLIC_CLOUD_STACK_ORIGIN=https://cms.yunle.fun
 NUXT_PUBLIC_SSO_CLIENT_ID=studio-web
 NUXT_PUBLIC_SSO_EXCHANGE_URL=https://api.yunle.fun/sso-ticket
 NUXT_PUBLIC_SSO_ORIGIN=https://www.yunle.fun
@@ -38,6 +39,7 @@ NUXT_STUDIO_CLOUDBASE_ENV_ID=yunlefun-8g7ybcxc7345c490
 NUXT_STUDIO_DRIVE_API_BASE=https://drive.yunle.fun/api/v1
 NUXT_STUDIO_DRIVE_CONSUMER_CREDENTIAL=<managed Drive BFF secret>
 NUXT_STUDIO_DRIVE_SPACE_ID=spc_studio
+NUXT_STUDIO_GITHUB_TOKEN=<optional server-only read-only GitHub token>
 NUXT_STUDIO_X_CLIENT_ID=<server-only X OAuth 2.0 client id>
 NUXT_STUDIO_X_CLIENT_SECRET=<server-only X OAuth 2.0 client secret>
 NUXT_STUDIO_X_REFRESH_TOKEN=<server-only X offline.access refresh token>
@@ -66,7 +68,7 @@ If DNS must be rolled back, restore the previous record before removing the Make
 ## Release checklist
 
 1. Run `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build`.
-2. Confirm the `studio_projects` collection and indexes in `docs/architecture/cloud-sync.md` exist before deploying code that reads Projects.
+2. Confirm every collection and index in `docs/architecture/cloud-sync.md` exists. For the archive cutover, run and review the migration dry-run before deploying code that reads drafts or archives.
 3. Confirm the `edgeone-runtime` CI job builds and starts the production server on Node `24.11.0`, then passes the authentication/BFF smoke test.
 4. Commit with Conventional Commits and push `main`.
 5. Confirm the Git deployment uses the expected commit SHA.

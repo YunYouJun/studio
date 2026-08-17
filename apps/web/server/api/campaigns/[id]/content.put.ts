@@ -1,7 +1,7 @@
 import { invalidatePublicationApprovals } from '@yunyoujun/studio-core'
 import { createError, defineEventHandler, getRouterParam } from 'h3'
 import { assertStudioSameOrigin, requireStudioUser } from '../../../utils/studio-auth'
-import { createCampaignContentSource, createStudioReceipt } from '../../../utils/studio-factories'
+import { createCampaignContentSource } from '../../../utils/studio-factories'
 import { getStudioRepository } from '../../../utils/studio-repository'
 import { updateCampaignContentSchema } from '../../../utils/studio-schemas'
 import { readStudioBody } from '../../../utils/studio-validation'
@@ -38,17 +38,5 @@ export default defineEventHandler(async (event) => {
     nextAction: `审阅 SOURCE REV ${content.sourceRevision} 的脚本、分镜、视频预览与平台包`,
     publications: invalidatePublicationApprovals(current.publications),
   })
-  const receipt = await repository.createReceipt(user.uid, createStudioReceipt({
-    campaignId,
-    kind: 'campaign_updated',
-    outputs: [
-      { label: 'Source revision', value: String(content.sourceRevision) },
-      { label: 'Source hash', value: content.contentHash },
-    ],
-    requiresApproval: true,
-    status: 'requires_action',
-    summary: `内容源已更新到 SOURCE REV ${content.sourceRevision}，所有发布批准已失效`,
-  }))
-
-  return { campaign, receipt }
+  return { campaign }
 })

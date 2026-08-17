@@ -168,7 +168,7 @@ export default defineEventHandler(async (event) => {
         title: '七年前咕掉的 ak-ui，被 AI 重新启动了',
       }, now, 'ready'),
       createLocalPublication('wechat_official', {
-        body: extractPublicationBody(productDocument, '### 微信公众号', '### 小红书'),
+        body: extractPublicationBody(productDocument, '### 微信公众号', '### QQ 群转发辅助文案'),
         summary: '长文草稿展开七年时间线、AI 的真实边界、三条接入路径与 Agent Skill 使用方式；发布前需在 Studio 复核摘要、配图与链接。',
         tags: ['AI编程', '独立开发', '开源', '前端开发'],
         title: '七年后，我用 AI 复活了一个停更的 UI 项目',

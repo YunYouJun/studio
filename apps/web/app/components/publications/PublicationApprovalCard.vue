@@ -36,8 +36,7 @@ const emit = defineEmits<Emits>()
 const waveIndex = computed(() => getPublicationWaveIndex(props.campaign, props.publication.platform))
 const queueBlockers = computed(() => getPublicationQueueBlockers(props.campaign, props.publication.platform))
 const canSelect = computed(() => (
-  props.publication.platform !== 'x'
-  && props.publication.status === 'ready'
+  props.publication.status === 'ready'
   && Boolean(props.publication.pack)
   && queueBlockers.value.length === 0
 ))
@@ -75,7 +74,7 @@ const approvalExpiry = computed(() => {
       <Checkbox
         v-if="canSelect"
         :model-value="props.selected"
-        :aria-label="`选择批准 ${PLATFORM_LABELS[props.publication.platform]}`"
+        :aria-label="`选择归档 ${PLATFORM_LABELS[props.publication.platform]}`"
         @update:model-value="value => emit('select', value === true)"
       />
     </header>
@@ -140,6 +139,9 @@ const approvalExpiry = computed(() => {
         <CheckCircle2 :size="15" />{{ props.publication.pack ? '快速编辑' : '准备发布包' }}
       </Button>
     </div>
+    <small v-if="props.publication.url" class="publication-locked-hint">
+      已登记内容不可改写；需要修订时请新建后续 Campaign。
+    </small>
   </article>
 </template>
 
@@ -157,5 +159,12 @@ const approvalExpiry = computed(() => {
 .publication-card-actions > .publication-link {
   flex: 1;
   justify-content: center;
+}
+
+.publication-locked-hint {
+  color: var(--ink-faint);
+  font-size: 0.56rem;
+  line-height: 1.45;
+  text-align: right;
 }
 </style>

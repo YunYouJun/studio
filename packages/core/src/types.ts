@@ -89,10 +89,20 @@ export interface PublicationPack {
   ctaUrl?: string
   format?: PublicationFormat
   preparedAt: string
+  source?: PublicationMarkdownSource
   sourceRevision: number
   summary: string
   tags: string[]
   title: string
+}
+
+export interface PublicationMarkdownSource {
+  branch: string
+  contentHash: string
+  path: string
+  provider: 'github'
+  repository: string
+  revision: string
 }
 
 export interface CampaignContentDocument {

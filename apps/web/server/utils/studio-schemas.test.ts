@@ -195,6 +195,32 @@ describe('campaign cover receipt schema', () => {
     })
   })
 
+  it('persists a revision-pinned GitHub Markdown source', () => {
+    expect(publicationPackSchema.parse({
+      assetIds: [],
+      body: '共用的博客与公众号正文。',
+      contentHash: 'a'.repeat(64),
+      preparedAt: '2026-08-17T00:00:00.000Z',
+      source: {
+        branch: 'valaxy',
+        contentHash: 'b'.repeat(64),
+        path: 'pages/_drafts/studio.md',
+        provider: 'github',
+        repository: 'YunYouJun/yunyoujun.github.io',
+        revision: 'c'.repeat(40),
+      },
+      sourceRevision: 1,
+      summary: '分享摘要',
+      tags: ['Studio'],
+      title: 'Studio 发布流',
+    })).toMatchObject({
+      source: {
+        path: 'pages/_drafts/studio.md',
+        revision: 'c'.repeat(40),
+      },
+    })
+  })
+
   it.each(['qzone', 'wechat_moments'] as const)('rejects an incomplete ready %s dynamic pack', (platform) => {
     const campaign = {
       assets: [],

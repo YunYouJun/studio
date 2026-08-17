@@ -1,0 +1,47 @@
+import { randomUUID } from 'node:crypto'
+import { createError, defineEventHandler, getRouterParam } from 'h3'
+import { createCampaignArchiveArtifact, createCampaignArchivePlan } from '../../../../utils/campaign-archive'
+import { getNextCampaignArchiveVersion } from '../../../../utils/campaign-archive-version'
+import { assertStudioSameOrigin, requireStudioUser } from '../../../../utils/studio-auth'
+import { getStudioRepository } from '../../../../utils/studio-repository'
+import { previewCampaignArchiveSchema } from '../../../../utils/studio-schemas'
+import { readStudioBody } from '../../../../utils/studio-validation'
+
+export default defineEventHandler(async (event) => {
+  assertStudioSameOrigin(event)
+  const user = await requireStudioUser(event)
+  const campaignId = getRouterParam(event, 'id')
+  if (!campaignId)
+    throw createError({ statusCode: 400, statusMessage: 'Campaign ID is required' })
+  const input = await readStudioBody(event, previewCampaignArchiveSchema)
+  const { repository } = getStudioRepository(event)
+  const campaign = await repository.getCampaign(user.uid, campaignId)
+  if (!campaign)
+    throw createError({ statusCode: 404, statusMessage: 'Campaign was not found' })
+  if (campaign.revision !== input.expectedRevision)
+    throw createError({ statusCode: 409, statusMessage: 'Campaign changed in another session' })
+
+  const archives = await repository.listCampaignArchives(user.uid, campaignId)
+  const createdAt = new Date()
+  const plan = createCampaignArchivePlan({
+    archiveId: `archive-${randomUUID()}`,
+    archiveVersion: getNextCampaignArchiveVersion(archives.map(archive => archive.archiveVersion), createdAt),
+    campaign,
+    createdAt,
+    handoffs: input.handoffs,
+    platforms: input.platforms,
+  })
+  const reusable = archives.find(archive => archive.inputHash === plan.inputHash && archive.status === 'pending_approval')
+  if (reusable)
+    return { archive: reusable, reused: true }
+
+  return {
+    artifact: createCampaignArchiveArtifact(plan),
+    createdAt: plan.manifest.createdAt,
+    inputHash: plan.inputHash,
+    manifest: plan.manifest,
+    manifestHash: plan.manifestHash,
+    reused: false,
+    textFiles: plan.textFiles,
+  }
+})

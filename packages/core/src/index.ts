@@ -1,3 +1,24 @@
+export type {
+  ArchiveExecutionLease,
+  ArchiveExecutionLeaseStatus,
+  CampaignArchiveApproval,
+  CampaignArchiveAssetDescriptor,
+  CampaignArchiveBundlePlan,
+  CampaignArchiveDeliverableRecord,
+  CampaignArchiveDeliverableStatus,
+  CampaignArchiveFileDescriptor,
+  CampaignArchiveHandoffDescriptor,
+  CampaignArchiveHandoffInput,
+  CampaignArchiveManifest,
+  CampaignArchivePlatformDescriptor,
+  CampaignArchiveRecord,
+  CampaignArchiveRejection,
+  CampaignArchiveStatus,
+  CampaignArchiveTextFile,
+  CampaignDraftPublication,
+  CampaignDraftRecord,
+  CampaignShareHandoffDraft,
+} from './archive-types'
 export { demoCampaigns, getCampaignProgress } from './campaigns'
 export {
   CAMPAIGN_EXECUTION_STAGES,
@@ -59,6 +80,7 @@ export type {
   PublicationDispatch,
   PublicationDispatchState,
   PublicationFormat,
+  PublicationMarkdownSource,
   PublicationPack,
   PublicationStatus,
   ReceiptArtifact,

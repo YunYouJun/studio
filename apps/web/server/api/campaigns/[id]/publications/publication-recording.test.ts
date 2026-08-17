@@ -1,9 +1,10 @@
-import type { Campaign } from '@yunyoujun/studio-core'
+import type { Campaign, CampaignArchiveRecord } from '@yunyoujun/studio-core'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import handler from './[platform].patch'
 
 const state = vi.hoisted(() => ({
   campaign: undefined as Campaign | undefined,
+  archives: [] as CampaignArchiveRecord[],
   createReceipt: vi.fn(),
   input: {
     expectedRevision: 4,
@@ -23,6 +24,7 @@ vi.mock('../../../../utils/studio-repository', () => ({
     repository: {
       createReceipt: state.createReceipt,
       getCampaign: vi.fn(async () => state.campaign),
+      listCampaignArchives: vi.fn(async () => state.archives),
       updateCampaign: state.updateCampaign,
     },
   }),
@@ -100,6 +102,7 @@ function createEvent(): never {
 beforeEach(() => {
   vi.clearAllMocks()
   state.campaign = undefined
+  state.archives = []
   state.createReceipt.mockImplementation(async (_ownerUid, receipt) => receipt)
   state.updateCampaign.mockImplementation(async (_ownerUid, _campaignId, expectedRevision, update) => ({
     ...state.campaign,
@@ -114,14 +117,36 @@ describe('publication recording API', () => {
 
     await expect(handler(createEvent())).rejects.toMatchObject({
       statusCode: 409,
-      statusMessage: 'Publication approval is not valid: approval_missing',
+      statusMessage: 'The current publication pack is not covered by an approved archive',
     })
     expect(state.updateCampaign).not.toHaveBeenCalled()
     expect(state.createReceipt).not.toHaveBeenCalled()
   })
 
-  it('records an approved publication and its approval audit reference', async () => {
-    state.campaign = createCampaign('approved')
+  it('records an archive-approved publication and its archive audit reference', async () => {
+    state.campaign = createCampaign('ready')
+    state.archives = [{
+      approval: { approvedAt: '2026-08-07T00:30:00.000Z', approvedBy: 'owner-uid' },
+      archiveId: 'archive-1',
+      archiveVersion: '2026.08.07.1',
+      bundleAssetId: 'bundle-1',
+      bundleSha256: 'c'.repeat(64),
+      campaignId: state.campaign.id,
+      createdAt: '2026-08-07T00:30:00.000Z',
+      deliverables: [{
+        assetHashes: { 'drive-cover': 'b'.repeat(64) },
+        contentHash: 'a'.repeat(64),
+        id: 'platform:xiaohongshu',
+        kind: 'platform',
+        platform: 'xiaohongshu',
+        status: 'approved',
+      }],
+      inputHash: 'd'.repeat(64),
+      manifestHash: 'e'.repeat(64),
+      provider: 'drive',
+      schemaVersion: 1,
+      status: 'approved',
+    }]
 
     const result = await handler(createEvent())
 
@@ -133,6 +158,6 @@ describe('publication recording API', () => {
         publications: [expect.objectContaining({ platform: 'xiaohongshu', status: 'published' })],
       }),
     )
-    expect(result.receipt.outputs).toContainEqual({ label: 'Approval ID', value: 'approval-1' })
+    expect(result.receipt.outputs).toContainEqual({ label: 'Archive ID', value: 'archive-1' })
   })
 })

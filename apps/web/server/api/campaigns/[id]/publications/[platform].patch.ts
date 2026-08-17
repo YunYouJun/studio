@@ -1,6 +1,7 @@
 import type { PlatformId } from '@yunyoujun/studio-core'
 import { PLATFORM_LABELS } from '@yunyoujun/studio-core'
 import { createError, defineEventHandler, getRouterParam } from 'h3'
+import { assertCampaignPublicationAuthorizedByArchive } from '../../../../utils/campaign-archive-workflows'
 import { assertStudioSameOrigin, requireStudioUser } from '../../../../utils/studio-auth'
 import { createStudioReceipt } from '../../../../utils/studio-factories'
 import { getStudioRepository } from '../../../../utils/studio-repository'
@@ -25,9 +26,14 @@ export default defineEventHandler(async (event) => {
   const platform: PlatformId = platformResult.data
   if (!current.publications.some(publication => publication.platform === platform))
     throw createError({ statusCode: 404, statusMessage: 'Publication target was not found' })
+  const approvedArchive = assertCampaignPublicationAuthorizedByArchive(
+    current,
+    await repository.listCampaignArchives(user.uid, campaignId),
+    platform,
+  )
 
   const { expectedRevision, ...publicationInput } = input
-  const update = recordCampaignPublication(current, expectedRevision, platform, publicationInput)
+  const update = recordCampaignPublication(current, expectedRevision, platform, publicationInput, new Date(), { archiveAuthorized: true })
   const campaign = await repository.updateCampaign(user.uid, campaignId, expectedRevision, update)
   const publication = campaign.publications.find(candidate => candidate.platform === platform)
   const receipt = await repository.createReceipt(user.uid, createStudioReceipt({
@@ -35,6 +41,7 @@ export default defineEventHandler(async (event) => {
     kind: 'publication_recorded',
     outputs: [
       { label: PLATFORM_LABELS[platform], url: input.url, value: input.url },
+      { label: 'Archive ID', value: approvedArchive.archiveId },
       ...(publication?.approval
         ? [{ label: 'Approval ID', value: publication.approval.approvalId }]
         : []),

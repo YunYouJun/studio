@@ -1,0 +1,119 @@
+import type { CampaignArchiveRecord } from '@yunyoujun/studio-core'
+import { createError, defineEventHandler, getRouterParam } from 'h3'
+import { useRuntimeConfig } from '#imports'
+import { createCampaignArchiveArtifact, createCampaignArchivePlan } from '../../../utils/campaign-archive'
+import { verifyCampaignArchiveArtifact } from '../../../utils/campaign-archive-drive'
+import { getNextCampaignArchiveVersion } from '../../../utils/campaign-archive-version'
+import { getStudioDriveConsumer } from '../../../utils/drive-consumer'
+import { sendFeishuArchiveApprovalNotification } from '../../../utils/feishu-notifier'
+import { assertStudioSameOrigin, requireStudioUser } from '../../../utils/studio-auth'
+import { getStudioRepository } from '../../../utils/studio-repository'
+import { createCampaignArchiveSchema } from '../../../utils/studio-schemas'
+import { readStudioBody } from '../../../utils/studio-validation'
+
+const PREVIEW_TTL_MS = 15 * 60 * 1000
+
+export default defineEventHandler(async (event) => {
+  assertStudioSameOrigin(event)
+  const user = await requireStudioUser(event)
+  const campaignId = getRouterParam(event, 'id')
+  if (!campaignId)
+    throw createError({ statusCode: 400, statusMessage: 'Campaign ID is required' })
+  const input = await readStudioBody(event, createCampaignArchiveSchema)
+  const createdAt = new Date(input.createdAt)
+  if (Math.abs(Date.now() - createdAt.getTime()) > PREVIEW_TTL_MS)
+    throw createError({ statusCode: 409, statusMessage: 'Campaign archive preview expired; preview again' })
+
+  const { repository } = getStudioRepository(event)
+  const campaign = await repository.getCampaign(user.uid, campaignId)
+  if (!campaign)
+    throw createError({ statusCode: 404, statusMessage: 'Campaign was not found' })
+  if (campaign.revision !== input.expectedRevision)
+    throw createError({ statusCode: 409, statusMessage: 'Campaign changed since archive preview' })
+
+  const plan = createCampaignArchivePlan({
+    archiveId: input.archiveId,
+    archiveVersion: input.archiveVersion,
+    campaign,
+    createdAt,
+    handoffs: input.handoffs,
+    platforms: input.platforms,
+  })
+  const archives = await repository.listCampaignArchives(user.uid, campaignId)
+  const reusable = archives.find(archive => archive.inputHash === plan.inputHash && archive.status === 'pending_approval')
+  if (reusable)
+    return { archive: reusable, reused: true }
+  const expectedVersion = getNextCampaignArchiveVersion(archives.map(archive => archive.archiveVersion), createdAt)
+  if (input.archiveVersion !== expectedVersion)
+    throw createError({ statusCode: 409, statusMessage: 'Campaign archive version was allocated elsewhere; preview again' })
+
+  if (input.supersedesArchiveId) {
+    const superseded = archives.find(archive => archive.archiveId === input.supersedesArchiveId)
+    if (!superseded)
+      throw createError({ statusCode: 400, statusMessage: 'Superseded archive belongs to another Campaign or does not exist' })
+  }
+
+  const artifact = createCampaignArchiveArtifact(plan)
+  if (input.bundleSha256.toLowerCase() !== artifact.sha256)
+    throw createError({ statusCode: 409, statusMessage: 'Uploaded archive hash does not match final preview' })
+  await verifyCampaignArchiveArtifact(
+    getStudioDriveConsumer(event, user.uid),
+    input.bundleAssetId,
+    artifact,
+  )
+
+  const archive: CampaignArchiveRecord = {
+    archiveId: input.archiveId,
+    archiveVersion: input.archiveVersion,
+    bundleAssetId: input.bundleAssetId,
+    bundleSha256: artifact.sha256,
+    campaignId,
+    createdAt: input.createdAt,
+    deliverables: [
+      ...plan.manifest.platforms.map(item => ({
+        assetHashes: getArchiveAssetHashes(plan.manifest.assets, item.assetIds),
+        contentHash: item.contentHash,
+        id: `platform:${item.platform}`,
+        kind: 'platform' as const,
+        platform: item.platform,
+        status: 'pending_approval' as const,
+      })),
+      ...plan.manifest.handoffs.map(item => ({
+        assetHashes: getArchiveAssetHashes(plan.manifest.assets, item.assetIds),
+        contentHash: item.contentHash,
+        id: `handoff:${item.id}`,
+        kind: 'handoff' as const,
+        status: 'pending_approval' as const,
+      })),
+    ],
+    inputHash: plan.inputHash,
+    manifestHash: plan.manifestHash,
+    provider: 'drive',
+    schemaVersion: 1,
+    ...(plan.manifest.source ? { sourceRevision: plan.manifest.source.sourceRevision } : {}),
+    status: 'pending_approval',
+    ...(input.supersedesArchiveId ? { supersedesArchiveId: input.supersedesArchiveId } : {}),
+  }
+  const result = await repository.createCampaignArchive(user.uid, archive)
+  const config = useRuntimeConfig(event)
+  const notification = result.reused
+    ? { detail: 'Existing pending archive reused', status: 'disabled' as const }
+    : await sendFeishuArchiveApprovalNotification(String(config.studioFeishuBotWebhookUrl || ''), {
+        appOrigin: String(config.public.appOrigin),
+        archive: result.archive,
+        campaign,
+      })
+  return { ...result, notification }
+})
+
+function getArchiveAssetHashes(
+  assets: Array<{ assetId: string, sha256: string }>,
+  assetIds: string[],
+): Record<string, string> {
+  return Object.fromEntries(assetIds.map((assetId) => {
+    const asset = assets.find(candidate => candidate.assetId === assetId)
+    if (!asset)
+      throw createError({ statusCode: 500, statusMessage: `Archive manifest asset is missing: ${assetId}` })
+    return [assetId, asset.sha256]
+  }))
+}

@@ -8,6 +8,7 @@ import type {
   PlatformId,
   PublicationApproval,
   PublicationFormat,
+  PublicationMarkdownSource,
   PublicationPack,
   ReceiptArtifact,
   ReceiptKind,
@@ -30,6 +31,7 @@ export interface PublicationPackInput {
   ctaText?: string
   ctaUrl?: string
   format?: PublicationFormat
+  source?: PublicationMarkdownSource
   summary: string
   tags: string[]
   title: string
@@ -298,6 +300,7 @@ export function createPublicationPack(
     ctaText: input.ctaText ?? null,
     ctaUrl: input.ctaUrl ?? null,
     format: input.format ?? null,
+    source: input.source ?? null,
     summary: input.summary,
     tags: input.tags,
     title: input.title,

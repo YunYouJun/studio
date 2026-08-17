@@ -22,6 +22,17 @@
 | Douyin | Fast vertical proof | First-second hook, 9:16 shot plan, short caption, first-frame copy, safe-zone check | Reuse master beats and voice facts; reframe rather than shrinking 16:9. Show Skill and paths within 8–10 seconds. |
 | Bilibili | Visual launch update or complete video explanation | Choose `dynamic` or `video`; dynamic requires ordered integrity-pinned images and a self-contained post, while video requires an explanatory title, full description, chapters/demo cues, cover and pinned comment | Reuse approved 16:9 keyframes for a dynamic; reuse the 16:9 master and full narrative for video. Keep source links and the install command in the post, description or pinned comment. |
 
+## Secondary share handoffs
+
+QQ-group promotion is a downstream share handoff, not a public publication target:
+
+- Do not add it to `PlatformId`, `Campaign.targetPlatforms`, `publicationQueue`, or the required-wave completion check. A group message has no stable public publication URL.
+- Generate it only when the Campaign requests group distribution. Bind the copy to the current `sourceRevision` and to one destination: prefer a blog, project, or documentation URL for technical groups, and a WeChat Official Account article for general-interest groups.
+- Produce 2–4 short personal sentences that answer what changed, why the group may care, and what feedback or action is wanted. Append exactly one canonical link; optionally attach one approved image or GIF.
+- Never emit only a bare forwarded card, duplicate a full article, invent a group endorsement, or imply that the message has already been sent.
+- If no destination URL has been verified, keep a visible `{{canonical_url}}` placeholder and report the handoff as blocked rather than substituting a guessed URL.
+- Keep one default group draft. Generate separate technical/general-interest variants only when the intended audiences materially differ.
+
 ## Common approval checklist
 
 1. Verify dates, links, commands, project scope, trademark relationship, and capability claims against the source revision.
@@ -30,3 +41,4 @@
 4. Review Studio's simulated platform preview for title length, first-screen density, body structure, tags, CTA, and ordered media. Treat it as a composition check, never as proof of native platform rendering.
 5. Confirm later-wave packs remain blocked until earlier-wave publication URLs are recorded.
 6. Confirm Studio, not the Skill, holds the final human approval and published receipt. For automatic adapters, approval and the durable `publishing` state must be one Campaign revision; only a canonical URL unlocks the next wave. An indeterminate external response must stop the queue and forbid blind retries.
+7. For a QQ-group handoff, confirm the destination URL is canonical, the introduction is understandable without opening it, and the copy has not been treated as a queue publication.

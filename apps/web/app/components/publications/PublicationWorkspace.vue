@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import type { Campaign, PlatformId } from '@yunyoujun/studio-core'
 import type { PublicationAdapterSnapshot } from '../../../shared/publication-adapters'
-import { ShieldCheck } from '@lucide/vue'
+import { Archive } from '@lucide/vue'
 import { PLATFORM_LABELS } from '@yunyoujun/studio-core'
-import { $fetch } from 'ofetch'
 import { computed, shallowRef, useRoute, useRuntimeConfig, watch } from '#imports'
-import { useWorkbenchMutation } from '../../composables/useWorkbenchMutation'
 import { Button } from '../ui/button'
+import CampaignArchiveDialog from './CampaignArchiveDialog.vue'
 import PublicationApprovalCard from './PublicationApprovalCard.vue'
 import PublicationDispatchDialog from './PublicationDispatchDialog.vue'
+import PublicationEditGuide from './PublicationEditGuide.vue'
 import PublicationPackDialog from './PublicationPackDialog.vue'
 import PublicationPreviewDialog from './PublicationPreviewDialog.vue'
 import PublicationQueueDialog from './PublicationQueueDialog.vue'
@@ -36,9 +36,9 @@ const packDialogOpen = shallowRef(false)
 const dispatchDialogOpen = shallowRef(false)
 const previewDialogOpen = shallowRef(false)
 const queueDialogOpen = shallowRef(false)
+const archiveDialogOpen = shallowRef(typeof route.query.archive === 'string')
 const packPlatform = shallowRef<PlatformId>('bilibili')
 const previewPlatform = shallowRef<PlatformId>('bilibili')
-const { errorMessage, pending, run } = useWorkbenchMutation()
 
 const selectedCampaign = computed(() => props.campaigns.find(campaign => campaign.id === selectedCampaignId.value) ?? props.campaigns[0])
 const publicationQueueLabel = computed(() => selectedCampaign.value?.publicationQueue
@@ -60,6 +60,11 @@ watch(() => props.campaigns, (campaigns) => {
 watch(() => route.query.campaign, (campaignId) => {
   if (typeof campaignId === 'string' && props.campaigns.some(campaign => campaign.id === campaignId))
     selectedCampaignId.value = campaignId
+})
+
+watch(() => route.query.archive, (archiveId) => {
+  if (typeof archiveId === 'string')
+    archiveDialogOpen.value = true
 })
 
 watch(() => selectedCampaign.value?.revision, () => {
@@ -96,21 +101,7 @@ function editDispatchPack(): void {
   openPack('x')
 }
 
-async function approveSelected(): Promise<void> {
-  const campaign = selectedCampaign.value
-  if (!campaign || !selectedPlatforms.value.length)
-    return
-
-  const result = await run(() => $fetch(`/api/campaigns/${campaign.id}/approvals`, {
-    body: {
-      expectedRevision: campaign.revision,
-      platforms: selectedPlatforms.value,
-    },
-    method: 'POST',
-  }))
-  if (!result)
-    return
-
+function handleArchived(): void {
   selectedPlatforms.value = []
   emit('changed')
 }
@@ -127,13 +118,15 @@ async function approveSelected(): Promise<void> {
       @edit-queue="queueDialogOpen = true"
     />
 
+    <PublicationEditGuide />
+
     <div class="approval-action-bar">
       <div>
-        <ShieldCheck :size="20" />
-        <p><strong>{{ selectedPlatforms.length }} 个平台待批准</strong><span>选择已解锁的平台包；内容、素材或 Campaign revision 变化后批准立即失效。</span></p>
+        <Archive :size="20" />
+        <p><strong>{{ selectedPlatforms.length }} 个平台待归档</strong><span>最终预览会冻结所选 Markdown、主链接与素材哈希；普通快速编辑不产生审计历史。</span></p>
       </div>
-      <Button :disabled="pending || selectedPlatforms.length === 0" @click="approveSelected">
-        <ShieldCheck :size="16" />{{ pending ? '正在记录批准' : '人工批准所选发布包' }}
+      <Button :disabled="pendingReviewCount === 0" @click="archiveDialogOpen = true">
+        <Archive :size="16" />最终预览并归档
       </Button>
     </div>
 
@@ -152,10 +145,6 @@ async function approveSelected(): Promise<void> {
         @select="selected => selectPlatform(publication.platform, selected)"
       />
     </div>
-
-    <p v-if="errorMessage" class="form-error" role="alert">
-      {{ errorMessage }}
-    </p>
 
     <PublicationPackDialog
       v-model:open="packDialogOpen"
@@ -182,6 +171,13 @@ async function approveSelected(): Promise<void> {
       v-model:open="queueDialogOpen"
       :campaign="selectedCampaign"
       @saved="emit('changed')"
+    />
+    <CampaignArchiveDialog
+      v-model:open="archiveDialogOpen"
+      :campaign="selectedCampaign"
+      :initial-platforms="selectedPlatforms"
+      :requested-archive-id="typeof route.query.archive === 'string' ? route.query.archive : undefined"
+      @archived="handleArchived"
     />
   </section>
   <section v-else class="control-empty">

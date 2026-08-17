@@ -151,6 +151,32 @@ describe('studio factories', () => {
     expect(pack.contentHash).not.toBe(reordered.contentHash)
   })
 
+  it('includes the pinned Markdown source in the publication pack hash', () => {
+    const input = {
+      assetIds: [],
+      body: '共用的博客与公众号正文。',
+      source: {
+        branch: 'valaxy',
+        contentHash: 'b'.repeat(64),
+        path: 'pages/_drafts/studio.md',
+        provider: 'github' as const,
+        repository: 'YunYouJun/yunyoujun.github.io',
+        revision: 'a'.repeat(40),
+      },
+      summary: '分享摘要',
+      tags: ['Studio'],
+      title: 'Studio 发布流',
+    }
+    const first = createPublicationPack(input, 3, new Date('2026-08-17T00:00:00.000Z'))
+    const refreshed = createPublicationPack({
+      ...input,
+      source: { ...input.source, revision: 'c'.repeat(40) },
+    }, 3, new Date('2026-08-17T00:00:00.000Z'))
+
+    expect(first.source).toEqual(input.source)
+    expect(first.contentHash).not.toBe(refreshed.contentHash)
+  })
+
   it('binds documents, previews and reused vertical variants to one source revision', () => {
     const content = createCampaignContentSource({
       brief: { label: 'Brief', markdown: '# Brief' },

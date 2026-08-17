@@ -25,12 +25,14 @@ YunYouJun/studio (private runtime)
 
 | System | Owns | Does not own |
 | --- | --- | --- |
-| Studio | campaign state, next action, approvals, receipts, publication URLs, metrics | video binaries, public long-form knowledge |
-| Drive / COS | originals, recordings, covers, transcoded media | campaign state, platform copy |
+| Studio | campaign state, current editable draft, next action, approvals, receipts, publication URLs, metrics | media bytes, immutable archive bytes, public long-form knowledge |
+| Drive / COS | originals, recordings, covers, transcoded media, immutable Campaign archive bundles | campaign state, mutable platform copy |
 | YunYouJun/docs | reusable public methods, final case studies, public postmortems | credentials, drafts, unpublished metrics |
 | Publishing platforms | final published copy and platform analytics | canonical internal workflow |
 
 Studio only stores an `assetId`, immutable SHA-256, provider and metadata for media. A Drive adapter resolves a short-lived download or preview URL when needed.
+
+An explicit archive action freezes the current draft into a downloadable Markdown-and-media ZIP registered through Drive. Studio stores only the archive index and bundle `assetId + sha256`; fast edits remain mutable database state and do not create historical copies. See [Campaign archive bundles](./campaign-archives.md).
 
 ## Planning state
 

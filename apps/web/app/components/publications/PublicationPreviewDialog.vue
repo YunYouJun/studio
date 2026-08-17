@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import type { AssetReference, Campaign, Publication } from '@yunyoujun/studio-core'
 import type { CSSProperties } from 'vue'
-import { Eye, Image as ImageIcon, Link2, MessageCircle, Repeat2, ShieldCheck } from '@lucide/vue'
+import { Check, Clipboard, Eye, Image as ImageIcon, Link2, MessageCircle, Repeat2, ShieldCheck } from '@lucide/vue'
 import { buildXPublicationText, countXWeightedCharacters } from '@yunyoujun/studio-core'
-import { computed } from '#imports'
+import { computed, shallowRef, useTemplateRef, watch } from '#imports'
 import { PLATFORM_PREVIEW_PRESETS } from '../../constants/platforms'
 import PlatformLabel from '../PlatformLabel.vue'
 import { Button } from '../ui/button'
@@ -15,6 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '../ui/dialog'
+import PublicationMarkdownArticle from './PublicationMarkdownArticle.vue'
 
 interface Props {
   campaign: Campaign
@@ -30,6 +31,8 @@ interface PreviewAsset {
 
 const props = defineProps<Props>()
 const open = defineModel<boolean>('open', { required: true })
+const wechatArticle = useTemplateRef<HTMLElement>('wechatArticle')
+const copyState = shallowRef<'copied' | 'error' | 'idle'>('idle')
 
 const pack = computed(() => props.publication.pack)
 const preset = computed(() => PLATFORM_PREVIEW_PRESETS[props.publication.platform])
@@ -50,6 +53,7 @@ const previewBody = computed(() => pack.value
 const xWeightedCharacters = computed(() => props.publication.platform === 'x'
   ? countXWeightedCharacters(previewBody.value)
   : 0)
+const isWechatOfficial = computed(() => props.publication.platform === 'wechat_official')
 const interactionLabels = computed(() => {
   if (props.publication.platform === 'github_release')
     return ['Assets', 'Reactions', 'Compare']
@@ -59,6 +63,40 @@ const interactionLabels = computed(() => {
     return ['赞', '评论']
   return ['回复', '转发', '收藏']
 })
+
+watch([open, () => pack.value?.contentHash], () => {
+  copyState.value = 'idle'
+})
+
+async function copyWechatArticle(): Promise<void> {
+  const element = wechatArticle.value
+  if (!element || !pack.value)
+    return
+
+  try {
+    const html = element.innerHTML
+    const plainText = pack.value.body
+    if (typeof ClipboardItem !== 'undefined' && navigator.clipboard.write) {
+      await navigator.clipboard.write([new ClipboardItem({
+        'text/html': new Blob([html], { type: 'text/html' }),
+        'text/plain': new Blob([plainText], { type: 'text/plain' }),
+      })])
+    }
+    else {
+      const selection = window.getSelection()
+      const range = document.createRange()
+      range.selectNodeContents(element)
+      selection?.removeAllRanges()
+      selection?.addRange(range)
+      document.execCommand('copy')
+      selection?.removeAllRanges()
+    }
+    copyState.value = 'copied'
+  }
+  catch {
+    copyState.value = 'error'
+  }
+}
 </script>
 
 <template>
@@ -106,7 +144,10 @@ const interactionLabels = computed(() => {
             <h2 v-if="props.publication.platform !== 'x'">
               {{ pack.title }}
             </h2>
-            <p class="preview-body-copy">
+            <div v-if="isWechatOfficial" ref="wechatArticle" class="wechat-copy-article">
+              <PublicationMarkdownArticle :markdown="pack.body" />
+            </div>
+            <p v-else class="preview-body-copy">
               {{ previewBody }}
             </p>
             <div v-if="previewAssets.length" class="article-asset-list">
@@ -159,11 +200,17 @@ const interactionLabels = computed(() => {
         <aside class="preview-audit-note">
           <ShieldCheck :size="16" />
           <p><strong>模拟边界</strong>{{ preset.notice }}</p>
-          <code>PACK {{ pack.contentHash.slice(0, 12) }} · SOURCE REV {{ pack.sourceRevision }} · CAMPAIGN REV {{ props.campaign.revision }}</code>
+          <code>PACK {{ pack.contentHash.slice(0, 12) }} · SOURCE REV {{ pack.sourceRevision }} · CAMPAIGN REV {{ props.campaign.revision }}<template v-if="pack.source"> · BLOG {{ pack.source.revision.slice(0, 12) }}</template></code>
         </aside>
       </div>
 
       <DialogFooter>
+        <span v-if="copyState === 'error'" class="copy-status copy-status-error" role="alert">浏览器未允许复制，请手动选择正文。</span>
+        <Button v-if="isWechatOfficial" type="button" variant="outline" @click="copyWechatArticle">
+          <Check v-if="copyState === 'copied'" :size="16" />
+          <Clipboard v-else :size="16" />
+          {{ copyState === 'copied' ? '已复制富文本正文' : '复制富文本正文' }}
+        </Button>
         <Button type="button" variant="outline" @click="open = false">
           关闭预览
         </Button>
@@ -263,6 +310,24 @@ const interactionLabels = computed(() => {
   font-size: 0.86rem;
   line-height: 1.72;
   white-space: pre-wrap;
+}
+
+.wechat-copy-article {
+  max-height: 480px;
+  overflow: auto;
+  margin-top: 14px;
+  padding: 0 4px;
+}
+
+.copy-status {
+  align-self: center;
+  margin-right: auto;
+  color: var(--ink-soft);
+  font-size: 0.68rem;
+}
+
+.copy-status-error {
+  color: var(--danger);
 }
 
 .preview-media-grid {

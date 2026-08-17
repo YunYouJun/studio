@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import type { AssetReference, Campaign, PlatformId, PublicationFormat } from '@yunyoujun/studio-core'
+import type { AssetReference, Campaign, PlatformId, PublicationFormat, PublicationMarkdownSource } from '@yunyoujun/studio-core'
+import type { BlogMarkdownImport } from '../../../shared/blog-markdown-source'
 import { FileText, Save } from '@lucide/vue'
 import { isSocialDynamicPlatform } from '@yunyoujun/studio-core'
 import { $fetch } from 'ofetch'
@@ -19,6 +20,7 @@ import {
 } from '../ui/dialog'
 import { Input } from '../ui/input'
 import { Textarea } from '../ui/textarea'
+import PublicationMarkdownSourcePanel from './PublicationMarkdownSourcePanel.vue'
 
 interface Props {
   campaign: Campaign
@@ -42,6 +44,7 @@ const ctaText = shallowRef('')
 const ctaUrl = shallowRef('')
 const format = shallowRef<PublicationFormat | ''>('')
 const artifactRef = shallowRef('')
+const source = shallowRef<PublicationMarkdownSource>()
 const tags = shallowRef('')
 const assetIds = shallowRef<string[]>([])
 const { errorMessage, pending, run } = useWorkbenchMutation()
@@ -50,6 +53,7 @@ const publication = computed(() => props.campaign.publications.find(candidate =>
 const isBilibili = computed(() => props.platform === 'bilibili')
 const isSocialDynamic = computed(() => isSocialDynamicPlatform(props.platform))
 const isXiaohongshu = computed(() => props.platform === 'xiaohongshu')
+const isWechatOfficial = computed(() => props.platform === 'wechat_official')
 const requiresFormat = computed(() => isBilibili.value || isSocialDynamic.value || isXiaohongshu.value)
 const requiresAssets = computed(() => isBilibili.value || isSocialDynamic.value || isXiaohongshu.value)
 const usesOrderedMedia = computed(() => isSocialDynamic.value || isXiaohongshu.value || (isBilibili.value && format.value === 'dynamic'))
@@ -67,6 +71,7 @@ watch([open, publication], ([isOpen, current]) => {
   ctaUrl.value = current?.pack?.ctaUrl ?? ''
   format.value = current?.pack?.format ?? (isSocialDynamic.value ? 'dynamic' : '')
   artifactRef.value = current?.pack?.artifactRef ?? ''
+  source.value = current?.pack?.source
   tags.value = current?.pack?.tags.join(', ') ?? ''
   assetIds.value = current?.pack?.assetIds ?? []
 }, { immediate: true })
@@ -102,6 +107,20 @@ watch(format, () => {
   })
 })
 
+function applyMarkdownImport(value: BlogMarkdownImport): void {
+  artifactRef.value = value.artifactRef
+  body.value = value.body
+  source.value = value.source
+  summary.value = value.summary
+  tags.value = value.tags.join(', ')
+  title.value = value.title
+}
+
+function clearMarkdownSource(): void {
+  artifactRef.value = ''
+  source.value = undefined
+}
+
 async function submit(): Promise<void> {
   const result = await run(() => $fetch(`/api/campaigns/${props.campaign.id}/publications/${props.platform}/pack`, {
     body: {
@@ -114,6 +133,7 @@ async function submit(): Promise<void> {
       ...(ctaUrl.value ? { ctaUrl: ctaUrl.value } : {}),
       expectedRevision: props.campaign.revision,
       ...(format.value ? { format: format.value } : {}),
+      ...(source.value ? { source: source.value } : {}),
       summary: summary.value,
       tags: tags.value.split(',').map(tag => tag.trim()).filter(Boolean),
       title: title.value,
@@ -134,21 +154,28 @@ async function submit(): Promise<void> {
       <DialogHeader>
         <span class="dialog-signal"><FileText :size="17" /></span>
         <DialogTitle>准备 <PlatformLabel :platform="props.platform" /> 发布包</DialogTitle>
-        <DialogDescription>{{ PLATFORM_PACK_HINTS[props.platform] }} 保存后内容会生成 SHA-256；任何再次编辑都会撤销既有批准。</DialogDescription>
+        <DialogDescription>{{ PLATFORM_PACK_HINTS[props.platform] }} 保存会替换当前草稿并生成 SHA-256，不单独保留编辑历史；明确归档后才进入审批。</DialogDescription>
       </DialogHeader>
 
       <form class="studio-form publication-pack-form" @submit.prevent="submit">
+        <PublicationMarkdownSourcePanel
+          v-if="isWechatOfficial"
+          :source="source"
+          @clear="clearMarkdownSource"
+          @imported="applyMarkdownImport"
+        />
         <label>
           <span>标题 / Hook</span>
           <Input v-model="title" required maxlength="240" />
         </label>
         <label>
           <span>正文 / Caption</span>
-          <Textarea v-model="body" required maxlength="10000" rows="8" />
+          <Textarea v-model="body" required :readonly="Boolean(source)" maxlength="120000" rows="8" />
+          <small v-if="source">正文来自博客 Markdown；请在云栈编辑后刷新源稿。</small>
         </label>
         <label>
-          <span>审批摘要</span>
-          <Textarea v-model="summary" required maxlength="600" rows="3" placeholder="说明这版表达、素材与仍需确认的事项" />
+          <span>{{ isWechatOfficial ? '分享摘要' : '审批摘要' }}</span>
+          <Textarea v-model="summary" required maxlength="600" rows="3" :placeholder="isWechatOfficial ? '默认读取 description，可在发布前单独调整' : '说明这版表达、素材与仍需确认的事项'" />
         </label>
         <div class="publication-pack-grid">
           <label v-if="requiresFormat">

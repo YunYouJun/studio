@@ -13,6 +13,7 @@
     "generate": "pnpm --filter @yunyoujun/studio-web run generate",
     "lint": "eslint . --cache --concurrency=auto",
     "lint:fix": "pnpm run lint --fix",
+    "migrate:campaign-archives": "node scripts/migrations/campaign-archive-cutover.mjs",
     "prepare": "simple-git-hooks && pnpm --filter @yunyoujun/studio-web run prepare",
     "recording:process": "node scripts/recordings/process.mjs",
     "recording:receipt": "node scripts/recordings/build-receipt.mjs",

@@ -1,6 +1,6 @@
 import type { Campaign, PublicationPack } from '@yunyoujun/studio-core'
 import { describe, expect, it, vi } from 'vitest'
-import { createFeishuApprovalCard, sendFeishuApprovalNotification } from './feishu-notifier'
+import { createFeishuApprovalCard, createFeishuArchiveApprovalCard, sendFeishuApprovalNotification } from './feishu-notifier'
 
 const campaign: Campaign = {
   assets: [],
@@ -65,5 +65,28 @@ describe('feishu approval notifications', () => {
       status: 'disabled',
     })
     expect(fetcher).not.toHaveBeenCalled()
+  })
+
+  it('builds one archive-level approval card with a deep link', () => {
+    const payload = createFeishuArchiveApprovalCard({
+      appOrigin: 'https://studio.yunyoujun.cn',
+      archive: {
+        archiveId: 'archive-1',
+        archiveVersion: '2026.08.17.1',
+        bundleAssetId: 'bundle-1',
+        bundleSha256: 'b'.repeat(64),
+        campaignId: campaign.id,
+        createdAt: '2026-08-17T00:00:00.000Z',
+        deliverables: [{ assetHashes: {}, contentHash: 'a'.repeat(64), id: 'platform:x', kind: 'platform', platform: 'x', status: 'pending_approval' }],
+        inputHash: 'c'.repeat(64),
+        manifestHash: 'd'.repeat(64),
+        provider: 'drive',
+        schemaVersion: 1,
+        status: 'pending_approval',
+      },
+      campaign,
+    })
+    expect(JSON.stringify(payload)).toContain('archive=archive-1')
+    expect(JSON.stringify(payload)).toContain('归档 2026.08.17.1')
   })
 })

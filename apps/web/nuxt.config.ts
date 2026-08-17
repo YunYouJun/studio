@@ -57,6 +57,7 @@ export default defineNuxtConfig({
     studioCloudbaseEnvId: process.env.NUXT_STUDIO_CLOUDBASE_ENV_ID ?? process.env.NUXT_PUBLIC_CLOUDBASE_ENV_ID ?? '',
     studioDevAuth: String(studioRuntime.devAuthEnabled),
     studioFeishuBotWebhookUrl: process.env.NUXT_STUDIO_FEISHU_BOT_WEBHOOK_URL ?? '',
+    studioGithubToken: process.env.NUXT_STUDIO_GITHUB_TOKEN ?? '',
     studioStorageDriver: process.env.NUXT_STUDIO_STORAGE_DRIVER ?? (process.env.NODE_ENV === 'production' ? 'cloudbase' : 'memory'),
     studioAllowedUserIds: process.env.NUXT_STUDIO_ALLOWED_USER_IDS ?? '',
     studioAutomationToken: process.env.NUXT_STUDIO_AUTOMATION_TOKEN ?? '',
@@ -82,6 +83,7 @@ export default defineNuxtConfig({
     public: {
       appOrigin: studioRuntime.appOrigin,
       cloudbaseEnvId: process.env.NUXT_PUBLIC_CLOUDBASE_ENV_ID ?? '',
+      cloudStackOrigin: process.env.NUXT_PUBLIC_CLOUD_STACK_ORIGIN ?? 'https://cms.yunle.fun',
       coverEditorOrigin: process.env.NUXT_PUBLIC_COVER_EDITOR_ORIGIN ?? 'https://dao.yunle.fun',
       driveOrigin: process.env.NUXT_PUBLIC_DRIVE_ORIGIN ?? 'https://drive.yunle.fun',
       ssoClientId: process.env.NUXT_PUBLIC_SSO_CLIENT_ID ?? 'studio-web',

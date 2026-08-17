@@ -613,12 +613,13 @@ export function recordCampaignPublication(
   platform: PlatformId,
   input: { contentId?: string, publishedAt: string, url: string },
   now = new Date(),
+  options: { archiveAuthorized?: boolean } = {},
 ): Pick<Campaign, 'nextAction' | 'publications' | 'stage'> {
   assertRevision(campaign, expectedRevision)
   const index = findPublicationIndex(campaign, platform)
   const current = campaign.publications[index] as Publication
 
-  if (current.status !== 'published') {
+  if (current.status !== 'published' && !options.archiveAuthorized) {
     const approval = isPublicationApprovedForPublish(campaign, platform, now)
     if (!approval.approved) {
       throw createError({

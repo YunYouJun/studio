@@ -49,6 +49,9 @@ catalogs:
     simple-git-hooks:
       specifier: ^2.13.1
       version: 2.13.1
+    tsx:
+      specifier: ^4.23.1
+      version: 4.23.1
     typescript:
       specifier: ^5.9.3
       version: 5.9.3
@@ -114,6 +117,9 @@ importers:
       '@unocss/eslint-plugin':
         specifier: catalog:build
         version: 66.7.5(eslint@10.8.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@5.9.3)
+      '@yunyoujun/studio-core':
+        specifier: workspace:*
+        version: link:packages/core
       eslint:
         specifier: catalog:dev
         version: 10.8.0(jiti@2.7.0)(supports-color@10.2.2)
@@ -123,6 +129,9 @@ importers:
       simple-git-hooks:
         specifier: catalog:dev
         version: 2.13.1
+      tsx:
+        specifier: catalog:dev
+        version: 4.23.1
       typescript:
         specifier: catalog:dev
         version: 5.9.3
@@ -11091,7 +11100,6 @@ snapshots:
       esbuild: 0.28.1
     optionalDependencies:
       fsevents: 2.3.3
-    optional: true
 
   type-check@0.4.0:
     dependencies:

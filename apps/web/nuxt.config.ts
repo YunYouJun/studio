@@ -1,4 +1,5 @@
 import { createRequire } from 'node:module'
+import { resolve } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 import { resolveStudioRuntimeDefaults } from './config/studio-runtime'
@@ -8,6 +9,7 @@ const studioRequire = createRequire(import.meta.url)
 const cloudbaseServerEntry = fileURLToPath(import.meta.resolve('@cloudbase/js-sdk'))
 const websocketServerEntry = fileURLToPath(import.meta.resolve('ws'))
 const websocketCommonJsEntry = studioRequire.resolve('ws')
+const studioRepositoryRoot = fileURLToPath(new URL('../..', import.meta.url))
 const studioRuntime = resolveStudioRuntimeDefaults({
   appOrigin: process.env.NUXT_PUBLIC_APP_ORIGIN,
   devAuth: process.env.NUXT_STUDIO_DEV_AUTH,
@@ -55,10 +57,20 @@ export default defineNuxtConfig({
 
   runtimeConfig: {
     studioCloudbaseEnvId: process.env.NUXT_STUDIO_CLOUDBASE_ENV_ID ?? process.env.NUXT_PUBLIC_CLOUDBASE_ENV_ID ?? '',
+    studioContentBranch: process.env.NUXT_STUDIO_CONTENT_BRANCH ?? 'main',
+    studioContentConnectionStatePath: process.env.NUXT_STUDIO_CONTENT_CONNECTION_STATE_PATH ?? resolve(studioRepositoryRoot, '.studio/content-connection.json'),
+    studioContentDriver: process.env.NUXT_STUDIO_CONTENT_DRIVER ?? (process.env.NODE_ENV === 'production' ? 'github' : 'local'),
+    studioContentRepository: process.env.NUXT_STUDIO_CONTENT_REPOSITORY ?? '',
+    studioContentOwnerUid: process.env.NUXT_STUDIO_CONTENT_OWNER_UID ?? process.env.NUXT_STUDIO_AUTOMATION_USER_ID ?? '',
+    studioContentRepositoryPath: process.env.NUXT_STUDIO_CONTENT_REPOSITORY_PATH ?? resolve(studioRepositoryRoot, '.studio/content'),
     studioDevAuth: String(studioRuntime.devAuthEnabled),
     studioDevUserId: process.env.NUXT_STUDIO_DEV_USER_ID ?? '',
     studioFeishuBotWebhookUrl: process.env.NUXT_STUDIO_FEISHU_BOT_WEBHOOK_URL ?? '',
     studioGithubToken: process.env.NUXT_STUDIO_GITHUB_TOKEN ?? '',
+    studioGithubAppId: process.env.NUXT_STUDIO_GITHUB_APP_ID ?? '',
+    studioGithubInstallationId: process.env.NUXT_STUDIO_GITHUB_INSTALLATION_ID ?? '',
+    studioGithubPrivateKey: process.env.NUXT_STUDIO_GITHUB_PRIVATE_KEY ?? '',
+    studioGithubWebhookSecret: process.env.NUXT_STUDIO_GITHUB_WEBHOOK_SECRET ?? '',
     studioStorageDriver: process.env.NUXT_STUDIO_STORAGE_DRIVER ?? (process.env.NODE_ENV === 'production' ? 'cloudbase' : 'memory'),
     studioReadOnly: process.env.NUXT_STUDIO_READ_ONLY ?? 'false',
     studioAllowedUserIds: process.env.NUXT_STUDIO_ALLOWED_USER_IDS ?? '',

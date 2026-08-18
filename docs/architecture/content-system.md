@@ -10,13 +10,14 @@ Project 是稳定的作品身份，保存规范链接与名称；Campaign 是围
 
 ```text
 YunYouJun/studio (private runtime)
-  ├─ content campaign and workflow state
+  ├─ campaign workflow control state
   ├─ approvals, receipts and publication URLs
   ├─ metrics collection schedule
   └─ adapters that invoke skills
           │
           ├─ Drive / COS: binary media and derived files
-          ├─ GitHub: project facts and release context
+          ├─ Git content repo: editable campaign text and history
+          ├─ GitHub projects: project facts and release context
           ├─ Platform: manual publishing in MVP
           └─ YunYouJun/docs: one-way public knowledge export
 ```
@@ -25,14 +26,15 @@ YunYouJun/studio (private runtime)
 
 | System | Owns | Does not own |
 | --- | --- | --- |
-| Studio | campaign state, current editable draft, next action, approvals, receipts, publication URLs, metrics | media bytes, immutable archive bytes, public long-form knowledge |
+| Studio / CloudBase | campaign identity, current commit pointer, next action, approvals, dispatch, receipts, publication URLs, metrics | editable text bytes, media bytes, immutable archive bytes |
+| Private Git content repo | Campaign Markdown, pack/handoff drafts, stable asset references, diff/history/rollback | credentials, approval/lease state, media binaries |
 | Drive / COS | originals, recordings, covers, transcoded media, immutable Campaign archive bundles | campaign state, mutable platform copy |
 | YunYouJun/docs | reusable public methods, final case studies, public postmortems | credentials, drafts, unpublished metrics |
 | Publishing platforms | final published copy and platform analytics | canonical internal workflow |
 
 Studio only stores an `assetId`, immutable SHA-256, provider and metadata for media. A Drive adapter resolves a short-lived download or preview URL when needed.
 
-An explicit archive action freezes the current draft into a downloadable Markdown-and-media ZIP registered through Drive. Studio stores only the archive index and bundle `assetId + sha256`; fast edits remain mutable database state and do not create historical copies. See [Campaign archive bundles](./campaign-archives.md).
+An explicit archive action reads an exact commit, freezes selected files into a Drive artifact and binds the archive record to that `contentRef`. Git history remains editing history; Drive archive bytes remain approval evidence. See [Campaign archive bundles](./campaign-archives.md).
 
 ## Planning state
 
@@ -47,7 +49,7 @@ Project 1 ── * Campaign
 
 ## Campaign content source
 
-Campaign 的工作材料以一个可选的 `content` source bundle 持久化：
+Campaign 的工作材料以 Git directory 持久化；UI 读取时与 CloudBase controls 组合成 `Campaign` view：
 
 ```text
 SOURCE REV N
@@ -59,7 +61,7 @@ SOURCE REV N
   └─ publication packs derived from REV N
 ```
 
-`Campaign.revision` 继续负责并发控制和批准失效；`content.sourceRevision` 只描述内容血缘。Brief、脚本、分镜、视频预览和平台变体必须绑定同一个 source revision。发布包的 `sourceRevision` 与当前内容源不一致时，Studio 会将它视为过期产物并阻止批准或发布。
+`Campaign.revision` 负责控制面并发，Git subtree `treeSha` 负责内容面并发；`content.sourceRevision` 只描述内容血缘。外部 push 通过 webhook 加速 reconcile，读取与批准前仍实时核对 branch head。远端冲突不会 silent last-write-wins。
 
 平台变体不复制母稿。比如抖音 9:16 版本只保存来源预览、复用的 beat IDs、目标时长和安全区／节奏覆盖项；二进制视频仍由 Drive / COS 持有。
 

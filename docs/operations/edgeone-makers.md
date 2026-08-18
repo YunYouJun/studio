@@ -36,10 +36,18 @@ NUXT_STUDIO_ALLOWED_USER_IDS=<owner CloudBase UID>
 NUXT_STUDIO_AUTOMATION_TOKEN=<separate random value with at least 32 characters>
 NUXT_STUDIO_AUTOMATION_USER_ID=<same allowlisted owner CloudBase UID>
 NUXT_STUDIO_CLOUDBASE_ENV_ID=yunlefun-8g7ybcxc7345c490
+NUXT_STUDIO_CONTENT_BRANCH=main
+NUXT_STUDIO_CONTENT_DRIVER=github
+NUXT_STUDIO_CONTENT_OWNER_UID=<same allowlisted owner CloudBase UID>
+NUXT_STUDIO_CONTENT_REPOSITORY=YunYouJun/studio-content
 NUXT_STUDIO_DRIVE_API_BASE=https://drive.yunle.fun/api/v1
 NUXT_STUDIO_DRIVE_CONSUMER_CREDENTIAL=<managed Drive BFF secret>
 NUXT_STUDIO_DRIVE_SPACE_ID=spc_studio
 NUXT_STUDIO_GITHUB_TOKEN=<optional server-only read-only GitHub token>
+NUXT_STUDIO_GITHUB_APP_ID=<private GitHub App id>
+NUXT_STUDIO_GITHUB_INSTALLATION_ID=<content repo installation id>
+NUXT_STUDIO_GITHUB_PRIVATE_KEY=<server-only PEM private key>
+NUXT_STUDIO_GITHUB_WEBHOOK_SECRET=<random webhook secret>
 NUXT_STUDIO_X_CLIENT_ID=<server-only X OAuth 2.0 client id>
 NUXT_STUDIO_X_CLIENT_SECRET=<server-only X OAuth 2.0 client secret>
 NUXT_STUDIO_X_REFRESH_TOKEN=<server-only X offline.access refresh token>
@@ -50,7 +58,7 @@ NUXT_STUDIO_SSO_JWKS_URL=https://api.yunle.fun/sso-ticket
 CLOUDBASE_APIKEY=<server-only CloudBase API key>
 ```
 
-Never expose `CLOUDBASE_APIKEY`, the planning automation token, X OAuth values or the Drive consumer credential with a `NUXT_PUBLIC_` prefix, and never copy Drive COS
+The content GitHub App is installed on exactly `studio-content` with Contents read/write and Metadata read; it does not request Administration, Workflows or repository-hook management. Use GitHub's UI to create the private repository and then select it during App installation. Never expose its key, `CLOUDBASE_APIKEY`, the planning automation token, X OAuth values or the Drive consumer credential with a `NUXT_PUBLIC_` prefix, and never copy Drive COS
 credentials into this project. The consumer credential authorizes only the Studio BFF; the browser receives only one
 short-lived exact-item download capability after its Studio session, same-origin checks and atomic publication approval pass. The X refresh token must include `tweet.write`, `media.write`, `users.read` and `offline.access`; rotate it by updating the server variable without writing it to CloudBase Campaign data or Git.
 
@@ -68,11 +76,11 @@ If DNS must be rolled back, restore the previous record before removing the Make
 ## Release checklist
 
 1. Run `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build`.
-2. Confirm every collection and index in `docs/architecture/cloud-sync.md` exists. For the archive cutover, run and review the migration dry-run before deploying code that reads drafts or archives.
+2. Confirm every control collection/index exists, the GitHub App can read/write the selected content repo, and `main` rejects force-push/deletion. For cutover, complete preview/apply/smoke before running the separate draft cleanup.
 3. Confirm the `edgeone-runtime` CI job builds and starts the production server on Node `24.11.0`, then passes the authentication/BFF smoke test.
 4. Commit with Conventional Commits and push `main`.
 5. Confirm the Git deployment uses the expected commit SHA.
-6. Verify `/login`, `/icon.svg`, authenticated `/`, candidate creation, planning queue transitions, `/assets` and `/publications`.
+6. Verify `/login`, `/icon.svg`, authenticated `/`, repository status, Campaign create/checkpoint/read, candidate queue transitions, archive preview, `/assets` and `/publications`.
 7. Before enabling the X Adapter, confirm `GET /api/publication-adapters` reports it ready, preview the exact post in Studio, and verify Bilibili remains locked while X is `ready` or `publishing`.
 8. Record the deployment URL and publication-operating changes in the campaign receipt.
 

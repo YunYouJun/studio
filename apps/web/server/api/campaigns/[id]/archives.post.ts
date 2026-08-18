@@ -26,18 +26,28 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 409, statusMessage: 'Campaign archive preview expired; preview again' })
 
   const { repository } = getStudioRepository(event)
-  const campaign = await repository.getCampaign(user.uid, campaignId)
-  if (!campaign)
-    throw createError({ statusCode: 404, statusMessage: 'Campaign was not found' })
+  const { campaign } = await repository.reconcileCampaignContent(user.uid, campaignId)
+  const workspaceRevision = await repository.getCampaignWorkspace(user.uid, campaignId)
+  if (!workspaceRevision)
+    throw createError({ statusCode: 404, statusMessage: 'Campaign workspace was not found' })
   if (campaign.revision !== input.expectedRevision)
     throw createError({ statusCode: 409, statusMessage: 'Campaign changed since archive preview' })
+  if (workspaceRevision.contentRef.commitSha !== input.expectedCommitSha)
+    throw createError({ statusCode: 409, statusMessage: 'Campaign Git content changed since archive preview' })
+  const handoffs = input.handoffIds.map((handoffId) => {
+    const handoff = workspaceRevision.workspace.handoffs.find(candidate => candidate.id === handoffId)
+    if (!handoff)
+      throw createError({ statusCode: 409, statusMessage: `Campaign handoff was not found at the pinned Git commit: ${handoffId}` })
+    return handoff
+  })
 
   const plan = createCampaignArchivePlan({
     archiveId: input.archiveId,
     archiveVersion: input.archiveVersion,
     campaign,
+    contentRef: workspaceRevision.contentRef,
     createdAt,
-    handoffs: input.handoffs,
+    handoffs,
     platforms: input.platforms,
   })
   const archives = await repository.listCampaignArchives(user.uid, campaignId)
@@ -77,6 +87,7 @@ export default defineEventHandler(async (event) => {
     bundleAssetId: input.bundleAssetId,
     bundleSha256: artifact.sha256,
     campaignId,
+    contentRef: plan.manifest.contentRef,
     createdAt: input.createdAt,
     deliverables: [
       ...plan.manifest.platforms.map(item => ({

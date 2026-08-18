@@ -16,11 +16,20 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: 'Campaign ID is required' })
   const input = await readStudioBody(event, previewCampaignArchiveSchema)
   const { repository } = getStudioRepository(event)
-  const campaign = await repository.getCampaign(user.uid, campaignId)
-  if (!campaign)
-    throw createError({ statusCode: 404, statusMessage: 'Campaign was not found' })
+  const { campaign } = await repository.reconcileCampaignContent(user.uid, campaignId)
+  const workspaceRevision = await repository.getCampaignWorkspace(user.uid, campaignId)
+  if (!workspaceRevision)
+    throw createError({ statusCode: 404, statusMessage: 'Campaign workspace was not found' })
   if (campaign.revision !== input.expectedRevision)
     throw createError({ statusCode: 409, statusMessage: 'Campaign changed in another session' })
+  if (workspaceRevision.contentRef.commitSha !== input.expectedCommitSha)
+    throw createError({ statusCode: 409, statusMessage: 'Campaign Git content changed in another session' })
+  const handoffs = input.handoffIds.map((handoffId) => {
+    const handoff = workspaceRevision.workspace.handoffs.find(candidate => candidate.id === handoffId)
+    if (!handoff)
+      throw createError({ statusCode: 409, statusMessage: `Campaign handoff was not found at the pinned Git commit: ${handoffId}` })
+    return handoff
+  })
 
   const archives = await repository.listCampaignArchives(user.uid, campaignId)
   const createdAt = new Date()
@@ -28,8 +37,9 @@ export default defineEventHandler(async (event) => {
     archiveId: `archive-${randomUUID()}`,
     archiveVersion: getNextCampaignArchiveVersion(archives.map(archive => archive.archiveVersion), createdAt),
     campaign,
+    contentRef: workspaceRevision.contentRef,
     createdAt,
-    handoffs: input.handoffs,
+    handoffs,
     platforms: input.platforms,
   })
   const reusable = archives.find(archive => archive.inputHash === plan.inputHash && archive.status === 'pending_approval')
@@ -38,6 +48,8 @@ export default defineEventHandler(async (event) => {
 
   return {
     artifact: createCampaignArchiveArtifact(plan),
+    campaignRevision: campaign.revision,
+    contentRef: workspaceRevision.contentRef,
     createdAt: plan.manifest.createdAt,
     inputHash: plan.inputHash,
     manifest: plan.manifest,

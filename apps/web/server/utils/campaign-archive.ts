@@ -8,6 +8,7 @@ import type {
   CampaignArchiveManifest,
   CampaignArchivePlatformDescriptor,
   CampaignArchiveTextFile,
+  CampaignContentRef,
   PlatformId,
   PublicationPack,
 } from '@yunyoujun/studio-core'
@@ -18,6 +19,7 @@ export interface CreateCampaignArchivePlanInput {
   archiveId: string
   archiveVersion: string
   campaign: Campaign
+  contentRef: CampaignContentRef
   createdAt?: Date
   handoffs?: CampaignArchiveHandoffInput[]
   platforms?: PlatformId[]
@@ -203,12 +205,13 @@ export function createCampaignArchivePlan(input: CreateCampaignArchivePlanInput)
         sourceRevision: input.campaign.content.sourceRevision,
       }
     : undefined
-  const inputHash = hash(stableJson({ assets, handoffs: handoffDescriptors, platforms, source }))
+  const inputHash = hash(stableJson({ assets, contentRef: input.contentRef, handoffs: handoffDescriptors, platforms, source }))
   const manifest: CampaignArchiveManifest = {
     archiveId: input.archiveId,
     archiveVersion: input.archiveVersion,
     assets,
     campaignId: input.campaign.id,
+    contentRef: input.contentRef,
     createdAt: (input.createdAt ?? new Date()).toISOString(),
     files,
     handoffs: handoffDescriptors,

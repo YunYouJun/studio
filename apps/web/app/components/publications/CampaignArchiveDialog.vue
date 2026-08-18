@@ -13,6 +13,7 @@ import { $fetch } from 'ofetch'
 import { computed, ref, shallowRef, watch } from '#imports'
 import { useDriveUpload } from '../../composables/useDriveUpload'
 import { useWorkbenchMutation } from '../../composables/useWorkbenchMutation'
+import { startBrowserDownload } from '../../utils/browser-download'
 import { Button } from '../ui/button'
 import { Checkbox } from '../ui/checkbox'
 import {
@@ -224,7 +225,7 @@ async function pollGeneratedDownload(archiveId: string, artifactId: string): Pro
       return
     downloads.value = { ...downloads.value, [archiveId]: response.artifact }
     if (response.download?.url) {
-      window.location.assign(response.download.url)
+      startBrowserDownload(response.download.url)
       return
     }
     if (response.artifact.status === 'failed')

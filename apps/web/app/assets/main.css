@@ -31,6 +31,10 @@
   --warning-rgb: 150 100 13;
   --danger: #b84152;
   --danger-rgb: 184 65 82;
+  --info: #3977f6;
+  --info-rgb: 57 119 246;
+  --draft: #7155c6;
+  --draft-rgb: 113 85 198;
   --accent-foreground: #f7fffd;
   --warning-foreground: #211807;
   --dialog-shadow: 0 24px 70px rgb(24 37 31 / 0.16);
@@ -88,6 +92,10 @@
   --warning-rgb: 198 161 90;
   --danger: #d97986;
   --danger-rgb: 217 121 134;
+  --info: #78a5ff;
+  --info-rgb: 120 165 255;
+  --draft: #a994f4;
+  --draft-rgb: 169 148 244;
   --accent-foreground: #0b1613;
   --warning-foreground: #1c1609;
   --dialog-shadow: 0 24px 70px rgb(0 0 0 / 0.38);
@@ -126,6 +134,10 @@
     --warning-rgb: 198 161 90;
     --danger: #d97986;
     --danger-rgb: 217 121 134;
+    --info: #78a5ff;
+    --info-rgb: 120 165 255;
+    --draft: #a994f4;
+    --draft-rgb: 169 148 244;
     --accent-foreground: #0b1613;
     --warning-foreground: #1c1609;
     --dialog-shadow: 0 24px 70px rgb(0 0 0 / 0.38);
@@ -2434,6 +2446,18 @@ button.nav-link {
   background: rgb(var(--interactive-rgb) / 0.07);
 }
 
+.ui-badge--info {
+  border-color: rgb(var(--info-rgb) / 0.42);
+  color: var(--info);
+  background: rgb(var(--info-rgb) / 0.09);
+}
+
+.ui-badge--draft {
+  border-color: rgb(var(--draft-rgb) / 0.4);
+  color: var(--draft);
+  background: rgb(var(--draft-rgb) / 0.08);
+}
+
 .ui-badge--success {
   border-color: rgb(var(--success-rgb) / 0.4);
   color: var(--success);
@@ -2444,6 +2468,12 @@ button.nav-link {
   border-color: rgb(var(--warning-rgb) / 0.45);
   color: var(--coral);
   background: rgb(var(--warning-rgb) / 0.07);
+}
+
+.ui-badge--danger {
+  border-color: rgb(var(--danger-rgb) / 0.44);
+  color: var(--danger);
+  background: rgb(var(--danger-rgb) / 0.08);
 }
 
 .ui-input,
@@ -2835,7 +2865,7 @@ button.nav-link {
 .campaign-selector-item.selected {
   color: var(--ink);
   background: var(--selection-background);
-  box-shadow: inset 2px 0 0 var(--signal);
+  box-shadow: inset 2px 0 0 var(--campaign-accent, var(--signal));
 }
 
 .campaign-selector-item > span {
@@ -2845,7 +2875,7 @@ button.nav-link {
 }
 
 .campaign-selector-item.selected > span {
-  color: var(--signal);
+  color: var(--campaign-accent, var(--signal));
 }
 
 .campaign-selector-item strong {
@@ -2871,6 +2901,33 @@ button.nav-link {
 .campaign-workspace {
   min-width: 0;
   overflow: hidden;
+  box-shadow: inset 0 2px 0 var(--campaign-accent, var(--signal));
+}
+
+[data-campaign-stage='candidate'],
+[data-campaign-stage='draft'] {
+  --campaign-accent: var(--draft);
+}
+
+[data-campaign-stage='queued'],
+[data-campaign-stage='measuring'] {
+  --campaign-accent: var(--warning);
+}
+
+[data-campaign-stage='prepared'] {
+  --campaign-accent: var(--info);
+}
+
+[data-campaign-stage='recorded'] {
+  --campaign-accent: var(--interactive);
+}
+
+[data-campaign-stage='published'] {
+  --campaign-accent: var(--success);
+}
+
+[data-campaign-stage='archived'] {
+  --campaign-accent: var(--ink-faint);
 }
 
 .workspace-head {
@@ -2938,7 +2995,7 @@ button.nav-link {
   display: block;
   width: var(--progress);
   height: 100%;
-  background: var(--signal);
+  background: var(--campaign-accent, var(--signal));
   box-shadow: none;
   content: '';
   transition: width 220ms ease;
@@ -3815,6 +3872,12 @@ button.nav-link {
   border: 1px solid var(--line-strong);
   border-radius: 8px;
   background: var(--surface);
+  box-shadow: inset 0 2px 0 rgb(var(--draft-rgb) / 0.8);
+}
+
+.publication-approval-card[data-status='ready'] {
+  border-color: rgb(var(--warning-rgb) / 0.45);
+  box-shadow: inset 0 2px 0 rgb(var(--warning-rgb) / 0.9);
 }
 
 .publication-approval-card[data-status='approved'],
@@ -3825,6 +3888,17 @@ button.nav-link {
 
 .publication-approval-card[data-status='published'] {
   border-color: rgb(var(--success-rgb) / 0.55);
+  box-shadow: inset 0 2px 0 rgb(var(--success-rgb) / 0.9);
+}
+
+.publication-approval-card[data-status='publishing'] {
+  border-color: rgb(var(--info-rgb) / 0.52);
+  box-shadow: inset 0 2px 0 rgb(var(--info-rgb) / 0.9);
+}
+
+.publication-approval-card[data-status='failed'] {
+  border-color: rgb(var(--danger-rgb) / 0.5);
+  box-shadow: inset 0 2px 0 rgb(var(--danger-rgb) / 0.92);
 }
 
 .publication-approval-card > header,
@@ -3865,6 +3939,22 @@ button.nav-link {
   font-family: 'IBM Plex Mono', monospace;
   font-size: 0.56rem;
   line-height: 1.5;
+}
+
+.publication-pack-preview .publication-blocker {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  padding: 7px 8px;
+  border: 1px solid rgb(var(--warning-rgb) / 0.28);
+  border-radius: 4px;
+  color: var(--warning);
+  background: rgb(var(--warning-rgb) / 0.06);
+}
+
+.publication-blocker svg {
+  flex: none;
+  margin-top: 1px;
 }
 
 .publication-pack-tags {

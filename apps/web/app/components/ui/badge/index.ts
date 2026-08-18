@@ -10,6 +10,9 @@ export const badgeVariants = cva('ui-badge', {
   variants: {
     variant: {
       default: 'ui-badge--default',
+      danger: 'ui-badge--danger',
+      draft: 'ui-badge--draft',
+      info: 'ui-badge--info',
       muted: 'ui-badge--muted',
       signal: 'ui-badge--signal',
       success: 'ui-badge--success',

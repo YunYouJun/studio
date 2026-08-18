@@ -52,6 +52,7 @@ function formatTargetDate(value: string): string {
   <article
     class="planning-card"
     :class="{ 'planning-card--queued': props.mode === 'queued' }"
+    :data-planning-mode="props.mode"
     :draggable="props.draggable"
     @dragstart="emit('dragStart', $event)"
   >
@@ -120,13 +121,16 @@ function formatTargetDate(value: string): string {
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.025);
 }
 
+.planning-card[data-planning-mode='candidate'] {
+  border-left: 2px solid var(--draft);
+}
+
 .planning-card[draggable="true"] {
   cursor: grab;
 }
 
 .planning-card--queued {
-  border-left: 2px solid var(--signal);
-  background: linear-gradient(125deg, rgb(var(--interactive-rgb) / 0.055), transparent 42%), var(--panel-background);
+  border-left: 2px solid var(--warning);
 }
 
 .planning-card-head,
@@ -149,6 +153,14 @@ function formatTargetDate(value: string): string {
   color: var(--ink-faint);
   font-family: 'IBM Plex Mono', monospace;
   font-size: 0.55rem;
+}
+
+.planning-state {
+  color: var(--draft);
+}
+
+.planning-card--queued .planning-position {
+  color: var(--warning);
 }
 
 .planning-position,

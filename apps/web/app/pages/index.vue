@@ -175,6 +175,7 @@ async function openAkUiCampaign(): Promise<void> {
               :key="campaign.id"
               class="campaign-selector-item focus-ring"
               :class="{ selected: selectedCampaign?.id === campaign.id }"
+              :data-campaign-stage="campaign.stage"
               type="button"
               @click="selectedCampaignId = campaign.id"
             >

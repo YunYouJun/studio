@@ -32,6 +32,7 @@ const options: ViewOption[] = [
         v-for="option in options"
         :key="option.value"
         class="workbench-view-trigger"
+        :data-view="option.value"
         :value="option.value"
         :aria-label="`${option.label}，${option.description}，${props.counts[option.value]} 项`"
         :title="option.description"
@@ -127,7 +128,23 @@ const options: ViewOption[] = [
 
 :deep(.workbench-view-trigger.ui-tabs-trigger[data-state='active']) {
   color: var(--ink);
-  background: linear-gradient(180deg, rgb(var(--interactive-rgb) / 0.07), transparent);
+  background: linear-gradient(180deg, rgb(var(--view-rgb) / 0.08), transparent);
+  box-shadow: inset 0 -2px 0 var(--view-color);
+}
+
+:deep(.workbench-view-trigger[data-view='planning']) {
+  --view-color: var(--draft);
+  --view-rgb: var(--draft-rgb);
+}
+
+:deep(.workbench-view-trigger[data-view='production']) {
+  --view-color: var(--info);
+  --view-rgb: var(--info-rgb);
+}
+
+:deep(.workbench-view-trigger[data-view='complete']) {
+  --view-color: var(--success);
+  --view-rgb: var(--success-rgb);
 }
 
 .view-label {
@@ -148,9 +165,9 @@ const options: ViewOption[] = [
 }
 
 :deep(.workbench-view-trigger.ui-tabs-trigger[data-state='active']) .view-count {
-  border-color: rgb(var(--interactive-rgb) / 0.25);
-  color: var(--signal);
-  background: rgb(var(--interactive-rgb) / 0.07);
+  border-color: rgb(var(--view-rgb) / 0.3);
+  color: var(--view-color);
+  background: rgb(var(--view-rgb) / 0.08);
 }
 
 @media (max-width: 720px) {

@@ -85,7 +85,7 @@ function handleDragStart(event: DragEvent, campaignId: string): void {
 }
 
 .planning-column-head strong {
-  color: var(--ink-faint);
+  color: var(--draft);
   font-family: 'IBM Plex Mono', monospace;
   font-size: 0.84rem;
 }
@@ -105,6 +105,7 @@ function handleDragStart(event: DragEvent, campaignId: string): void {
   border: 1px dashed var(--line-strong);
   border-radius: 7px;
   color: var(--ink-faint);
+  background: rgb(var(--draft-rgb) / 0.025);
 }
 
 .planning-column-empty p {

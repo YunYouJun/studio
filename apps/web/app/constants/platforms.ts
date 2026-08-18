@@ -29,6 +29,20 @@ export const PLATFORM_ICON_CLASSES: Record<PlatformId, string> = {
   x: 'i-simple-icons-x',
 }
 
+export const PLATFORM_ICON_COLORS: Record<PlatformId, string> = {
+  bilibili: '#fb7299',
+  douyin: '#fe2c55',
+  github_release: 'currentColor',
+  juejin: '#1e80ff',
+  qzone: '#f5b400',
+  v2ex: '#778087',
+  wechat_moments: '#07c160',
+  wechat_official: '#07c160',
+  weibo: '#ff8200',
+  xiaohongshu: '#ff2442',
+  x: 'currentColor',
+}
+
 export const PLATFORM_PACK_HINTS: Record<PlatformId, string> = {
   bilibili: '选择图文动态或视频投稿；动态按顺序绑定图片，视频准备完整简介、章节提示、封面与来源链接。',
   douyin: '准备首秒 Hook、短口播或镜头结构、精简 Caption、首帧文案与来源链接。',

@@ -8,12 +8,12 @@ import type {
   PlatformId,
 } from '@yunyoujun/studio-core'
 import { Archive, Check, FileText, Link2, PackageCheck, ShieldCheck, Trash2 } from '@lucide/vue'
-import { PLATFORM_LABELS } from '@yunyoujun/studio-core'
 import { $fetch } from 'ofetch'
 import { computed, ref, shallowRef, watch } from '#imports'
 import { useDriveUpload } from '../../composables/useDriveUpload'
 import { useWorkbenchMutation } from '../../composables/useWorkbenchMutation'
 import { startBrowserDownload } from '../../utils/browser-download'
+import PlatformLabel from '../PlatformLabel.vue'
 import { Button } from '../ui/button'
 import { Checkbox } from '../ui/checkbox'
 import {
@@ -320,7 +320,7 @@ async function confirmCleanupArchive(): Promise<void> {
               :model-value="selectedPlatforms.includes(platform)"
               @update:model-value="value => setPlatform(platform, value === true)"
             />
-            <span>{{ PLATFORM_LABELS[platform] }}</span>
+            <PlatformLabel :platform="platform" />
           </label>
           <p v-if="!eligiblePlatforms.length">
             当前没有处于“待审批”的平台发布包。

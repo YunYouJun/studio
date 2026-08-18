@@ -121,7 +121,7 @@ function moveDown(index: number): void {
   padding: 0 12px 12px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: rgb(var(--interactive-rgb) / 0.025);
+  background: rgb(var(--warning-rgb) / 0.025);
 }
 
 .planning-column-head {
@@ -144,7 +144,7 @@ function moveDown(index: number): void {
 }
 
 .planning-column-head strong {
-  color: var(--interactive);
+  color: var(--warning);
   font-family: 'IBM Plex Mono', monospace;
   font-size: 0.76rem;
 }

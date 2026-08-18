@@ -26,6 +26,7 @@ import {
 import { $fetch } from 'ofetch'
 import { NuxtLink } from '#components'
 import { computed, shallowRef, watch } from '#imports'
+import { CAMPAIGN_STAGE_BADGE_VARIANTS, PUBLICATION_STATUS_BADGE_VARIANTS } from '../constants/statuses'
 import { getApiErrorMessage } from '../utils/api-errors'
 import PlatformLabel from './PlatformLabel.vue'
 import RecordingTakeWorkspace from './recordings/RecordingTakeWorkspace.vue'
@@ -68,6 +69,7 @@ const errorMessage = shallowRef('')
 
 const campaignReceipts = computed(() => props.receipts.filter(receipt => receipt.campaignId === props.campaign.id))
 const isExecutionCampaign = computed(() => CAMPAIGN_EXECUTION_STAGES.includes(props.campaign.stage))
+const stageBadgeVariant = computed(() => CAMPAIGN_STAGE_BADGE_VARIANTS[props.campaign.stage])
 
 watch(() => props.campaign, (campaign) => {
   stage.value = campaign.stage
@@ -163,11 +165,11 @@ async function saveFeedback(): Promise<void> {
 </script>
 
 <template>
-  <article class="campaign-workspace">
+  <article class="campaign-workspace" :data-campaign-stage="props.campaign.stage">
     <header class="workspace-head">
       <div>
         <div class="workspace-meta">
-          <Badge :variant="props.campaign.stage === 'published' ? 'success' : props.campaign.stage === 'measuring' ? 'warning' : 'signal'">
+          <Badge :variant="stageBadgeVariant">
             {{ CAMPAIGN_STAGE_LABELS[props.campaign.stage] }}
           </Badge>
           <span>REV {{ String(props.campaign.revision).padStart(2, '0') }}</span>
@@ -252,7 +254,7 @@ async function saveFeedback(): Promise<void> {
           <article v-for="publication in props.campaign.publications" :key="publication.platform">
             <div>
               <PlatformLabel :platform="publication.platform" />
-              <Badge :variant="publication.status === 'published' ? 'success' : publication.status === 'ready' ? 'signal' : publication.status === 'failed' ? 'warning' : 'muted'">
+              <Badge :variant="PUBLICATION_STATUS_BADGE_VARIANTS[publication.status]">
                 {{ PUBLICATION_STATUS_LABELS[publication.status] }}
               </Badge>
             </div>

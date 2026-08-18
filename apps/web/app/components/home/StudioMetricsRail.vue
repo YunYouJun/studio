@@ -11,17 +11,17 @@ const props = defineProps<Props>()
 
 <template>
   <section class="studio-metrics" aria-label="工作台指标">
-    <div class="metric-item">
+    <div class="metric-item" data-metric="candidate">
       <span>Candidates</span>
       <strong>{{ String(props.metrics.candidateCampaigns).padStart(2, '0') }}</strong>
       <p>候选企划</p>
     </div>
-    <div class="metric-item">
+    <div class="metric-item" data-metric="queued">
       <span>Queued</span>
       <strong>{{ String(props.metrics.queuedCampaigns).padStart(2, '0') }}</strong>
       <p>近期承诺</p>
     </div>
-    <div class="metric-item">
+    <div class="metric-item" data-metric="active">
       <span>Active</span>
       <strong>{{ String(props.metrics.activeCampaigns).padStart(2, '0') }}</strong>
       <p>正在推进</p>
@@ -68,6 +68,18 @@ const props = defineProps<Props>()
   font-size: 1.55rem;
   font-weight: 500;
   line-height: 1;
+}
+
+.metric-item[data-metric='candidate'] strong {
+  color: var(--draft);
+}
+
+.metric-item[data-metric='queued'] strong {
+  color: var(--warning);
+}
+
+.metric-item[data-metric='active'] strong {
+  color: var(--info);
 }
 
 .metric-item p,

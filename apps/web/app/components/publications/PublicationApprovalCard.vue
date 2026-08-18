@@ -9,6 +9,7 @@ import {
   PUBLICATION_STATUS_LABELS,
 } from '@yunyoujun/studio-core'
 import { computed } from '#imports'
+import { PUBLICATION_STATUS_BADGE_VARIANTS } from '../../constants/statuses'
 import PlatformLabel from '../PlatformLabel.vue'
 import { Badge } from '../ui/badge'
 import { Button } from '../ui/button'
@@ -45,6 +46,7 @@ const canDispatch = computed(() => props.publication.platform === 'x'
   && Boolean(props.publication.pack)
   && queueBlockers.value.length === 0
   && Boolean(props.adapter?.configured || props.adapter?.browserHandoff))
+const statusBadgeVariant = computed(() => PUBLICATION_STATUS_BADGE_VARIANTS[props.publication.status])
 const approvalExpiry = computed(() => {
   if (!props.publication.approval)
     return ''
@@ -67,7 +69,7 @@ const approvalExpiry = computed(() => {
         <Badge v-else variant="muted">
           候选渠道
         </Badge>
-        <Badge :variant="props.publication.status === 'published' ? 'success' : props.publication.status === 'approved' ? 'signal' : props.publication.status === 'failed' ? 'warning' : 'muted'">
+        <Badge :variant="statusBadgeVariant">
           {{ PUBLICATION_STATUS_LABELS[props.publication.status] }}
         </Badge>
       </div>
@@ -87,7 +89,9 @@ const approvalExpiry = computed(() => {
         <span v-for="tag in props.publication.pack.tags" :key="tag">#{{ tag }}</span>
       </div>
       <small>绑定 {{ props.publication.pack.assetIds.length }} 项素材 · 来源 REV {{ props.publication.pack.sourceRevision }} · 当前 REV {{ props.campaign.revision }}</small>
-      <small v-if="queueBlockers.length">等待 {{ queueBlockers.map(platform => PLATFORM_LABELS[platform]).join(' / ') }} 发布后解锁批准</small>
+      <small v-if="queueBlockers.length" class="publication-blocker">
+        <TriangleAlert :size="12" />等待 {{ queueBlockers.map(platform => PLATFORM_LABELS[platform]).join(' / ') }} 发布后解锁批准
+      </small>
     </div>
     <div v-else class="publication-pack-empty">
       <FilePenLine :size="22" />

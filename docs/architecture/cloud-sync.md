@@ -68,6 +68,19 @@ CLOUDBASE_APIKEY=<server-only API key>
 
 Do not prefix either server credential with `NUXT_PUBLIC_` and do not add Drive/COS credentials. The automation token only authenticates `/api/planning`, candidate creation, and Campaign planning transitions; it cannot approve or publish. Studio stores only stable Drive asset references; media access remains authorized by Drive.
 
+### Local read-only production preview
+
+Developers with the existing server-side CloudBase credential can render production-owned data through the local Nuxt BFF without exposing that credential to the browser. Start the development server with:
+
+```dotenv
+NUXT_STUDIO_DEV_AUTH=true
+NUXT_STUDIO_DEV_USER_ID=<allowlisted production owner UID>
+NUXT_STUDIO_STORAGE_DRIVER=cloudbase
+NUXT_STUDIO_READ_ONLY=true
+```
+
+Then open `/api/session/dev-login` on a loopback origin before visiting the desired page. The configured development user must also appear in `NUXT_STUDIO_ALLOWED_USER_IDS`. Read-only mode rejects non-read API methods except session establishment, preventing the local UI from mutating production Campaign state.
+
 ## Concurrency and receipts
 
 Project, Campaign and series documents contain a monotonic `revision`. Campaign updates match `ownerUid + id + expectedRevision`, then increment the revision. A stale browser or Skill receives HTTP 409 and must refresh instead of overwriting a newer edit.

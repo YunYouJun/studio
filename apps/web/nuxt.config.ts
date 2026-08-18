@@ -56,9 +56,11 @@ export default defineNuxtConfig({
   runtimeConfig: {
     studioCloudbaseEnvId: process.env.NUXT_STUDIO_CLOUDBASE_ENV_ID ?? process.env.NUXT_PUBLIC_CLOUDBASE_ENV_ID ?? '',
     studioDevAuth: String(studioRuntime.devAuthEnabled),
+    studioDevUserId: process.env.NUXT_STUDIO_DEV_USER_ID ?? '',
     studioFeishuBotWebhookUrl: process.env.NUXT_STUDIO_FEISHU_BOT_WEBHOOK_URL ?? '',
     studioGithubToken: process.env.NUXT_STUDIO_GITHUB_TOKEN ?? '',
     studioStorageDriver: process.env.NUXT_STUDIO_STORAGE_DRIVER ?? (process.env.NODE_ENV === 'production' ? 'cloudbase' : 'memory'),
+    studioReadOnly: process.env.NUXT_STUDIO_READ_ONLY ?? 'false',
     studioAllowedUserIds: process.env.NUXT_STUDIO_ALLOWED_USER_IDS ?? '',
     studioAutomationToken: process.env.NUXT_STUDIO_AUTOMATION_TOKEN ?? '',
     studioAutomationUserId: process.env.NUXT_STUDIO_AUTOMATION_USER_ID ?? '',

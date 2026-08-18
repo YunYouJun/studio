@@ -1,11 +1,8 @@
 import type {
   AssetKind,
-  AssetReference,
-  CampaignContentSource,
   PlatformId,
-  Publication,
-  PublicationPack,
 } from './types'
+import type { CampaignContentRef } from './workspace-types'
 
 export type CampaignArchiveStatus
   = | 'approved'
@@ -24,30 +21,6 @@ export type CampaignArchiveDeliverableStatus
     | 'superseded'
 
 export type ArchiveExecutionLeaseStatus = 'active' | 'consumed' | 'expired' | 'revoked'
-
-export interface CampaignDraftPublication {
-  pack?: PublicationPack
-  platform: PlatformId
-}
-
-export interface CampaignShareHandoffDraft {
-  assetIds: string[]
-  body: string
-  destinationUrl: string
-  extra?: Record<string, unknown>
-  id: string
-  title: string
-}
-
-export interface CampaignDraftRecord {
-  assets: AssetReference[]
-  campaignId: string
-  draftRevision: number
-  handoffs: CampaignShareHandoffDraft[]
-  publications: Publication[]
-  source?: CampaignContentSource
-  updatedAt: string
-}
 
 export interface CampaignArchiveHandoffInput {
   assetIds?: string[]
@@ -92,6 +65,7 @@ export interface CampaignArchiveManifest {
   archiveVersion: string
   assets: CampaignArchiveAssetDescriptor[]
   campaignId: string
+  contentRef: CampaignContentRef
   createdAt: string
   files: CampaignArchiveFileDescriptor[]
   handoffs: CampaignArchiveHandoffDescriptor[]
@@ -144,6 +118,7 @@ export interface CampaignArchiveRecord {
   bundleAssetId: string
   bundleSha256: string
   campaignId: string
+  contentRef: CampaignContentRef
   createdAt: string
   deliverables: CampaignArchiveDeliverableRecord[]
   inputHash: string

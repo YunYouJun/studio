@@ -16,9 +16,6 @@ export type {
   CampaignArchiveStatus,
   CampaignArchiveTextFile,
   CampaignArchiveTombstone,
-  CampaignDraftPublication,
-  CampaignDraftRecord,
-  CampaignShareHandoffDraft,
 } from './archive-types'
 export { demoCampaigns, getCampaignProgress } from './campaigns'
 export {
@@ -109,4 +106,28 @@ export type {
   WorkbenchMetrics,
   WorkbenchSnapshot,
 } from './types'
+export {
+  composeCampaign,
+  createCampaignControlRecord,
+  createCampaignWorkspace,
+  createStudioContentRepositoryFiles,
+  decodeCampaignWorkspace,
+  encodeCampaignWorkspace,
+  getCampaignWorkspacePath,
+  mergeCampaignWorkspace,
+  splitCampaignPublications,
+} from './workspace'
+export { STUDIO_CONTENT_REPOSITORY_SCHEMA_VERSION } from './workspace'
+export { CAMPAIGN_WORKSPACE_SCHEMA_VERSION } from './workspace-types'
+export type {
+  CampaignContentDriver,
+  CampaignContentRef,
+  CampaignControlRecord,
+  CampaignPublicationControl,
+  CampaignShareHandoffDraft,
+  CampaignWorkspace,
+  CampaignWorkspaceFiles,
+  CampaignWorkspacePublication,
+  CampaignWorkspaceRevision,
+} from './workspace-types'
 export { buildXPublicationText, countXWeightedCharacters, isXPublicationTextValid } from './x'

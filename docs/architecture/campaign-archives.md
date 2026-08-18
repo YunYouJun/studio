@@ -4,7 +4,7 @@
 
 Studio separates mutable working copy from immutable approval artifacts.
 
-- Ordinary “保存草稿 / 快速编辑” replaces current Markdown and does not create edit or notification receipts.
+- Ordinary “保存 / checkpoint” writes the Campaign working copy as one Git commit and does not create edit or notification receipts.
 - “最终预览并归档” freezes only selected platform/handoff deliverables, their canonical URLs and their Drive `assetId + sha256` references.
 - The archive is the persistent content approval object. Automatic execution uses a separate 30-minute authorization.
 - CloudBase owns operational indexes and approval/publication state. Drive owns canonical archive files, binary media and portable ZIP cache. Studio never handles COS credentials directly.
@@ -23,25 +23,22 @@ Example portable filename: `campaign-ak-ui-x-b-7d62a034-2026.08.17.2.zip`.
 
 ### `studio_campaigns`
 
-Operational Campaign metadata remains queryable in CloudBase. The completed cutover removed the legacy embedded `content`, `publications` and `assets` fields; current working copy data lives only in `studio_campaign_drafts`.
+Operational Campaign metadata remains queryable in CloudBase. It stores platform execution controls and an exact Git content reference; publication pack bodies do not live in the control document.
 
-### `studio_campaign_drafts`
+### Git content repository
 
-Exactly one mutable document per owner/Campaign:
+Exactly one directory per Campaign at a pinned commit:
 
-```ts
-interface CampaignDraftRecord {
-  campaignId: string
-  draftRevision: number
-  source?: CampaignContentSource
-  publications: Publication[]
-  handoffs: CampaignShareHandoffDraft[]
-  assets: AssetReference[]
-  updatedAt: string
-}
+```text
+campaigns/<campaignId>/campaign.json
+campaigns/<campaignId>/assets.json
+campaigns/<campaignId>/brief.md
+campaigns/<campaignId>/script.md
+campaigns/<campaignId>/storyboard.md
+campaigns/<campaignId>/platforms/<platform>.md
 ```
 
-Core frontmatter is controlled by Studio forms; optional platform extensions live under `extra`. This collection is not a history table.
+Git owns editable Markdown, handoff drafts, publication packs and stable Drive asset references. CloudBase owns approval, dispatch, published URL and other mutable control state. Every archive records the same `contentRef` used to render its bytes.
 
 ### `studio_campaign_archives`
 
@@ -102,10 +99,8 @@ Campaign completion depends only on `targetPlatforms`. Optional platforms and ha
 The cutover is a one-time maintenance operation, not a permanent dual-read implementation.
 
 1. Run the migration planner in dry-run mode.
-2. Validate Campaign identities and generated one-document drafts.
-3. Back up Campaigns, drafts and consequential receipts/URL/publication records.
-4. Keep the complete backup, including ordinary receipts accepted for permanent deletion, for 30 days.
-5. Apply only with an explicit confirmation token.
-6. Verify counts/hashes before deleting legacy embedded draft fields and classified receipts.
-
-The snapshot-bound cutover has been applied and verified. Later resource additions (execution leases and Drive generated artifacts) use a separate resource diff and confirmation token.
+2. Validate Campaign identities and deterministic Git files.
+3. Back up Campaign controls and legacy drafts.
+4. Apply only under write freeze with an exact confirmation token and explicit push.
+5. Verify remote commit/tree hashes and CloudBase pointers before deployment.
+6. Delete legacy draft documents in a separate confirmed cleanup and retain the backup for 30 days.

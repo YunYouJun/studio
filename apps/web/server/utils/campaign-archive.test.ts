@@ -57,6 +57,14 @@ function createInput() {
     archiveId: 'archive-001',
     archiveVersion: '2026.08.17.1',
     campaign: createCampaign(),
+    contentRef: {
+      branch: 'main',
+      commitSha: '5'.repeat(40),
+      path: 'campaigns/campaign-1',
+      provider: 'git' as const,
+      repository: 'YunYouJun/studio-content',
+      treeSha: '6'.repeat(40),
+    },
     createdAt: new Date('2026-08-17T01:00:00.000Z'),
     handoffs: [{
       assetIds: ['asset-cover'],

@@ -18,8 +18,8 @@ flowchart LR
 
 ### Ownership
 
-- `studio_campaigns`: operational metadata and pointers.
-- `studio_campaign_drafts`: one mutable draft per owner/Campaign.
+- `studio_campaigns`: operational metadata, publication controls and pinned Git content pointers.
+- private Git content repository: editable Campaign Markdown, packs, handoffs and Drive asset references.
 - `studio_campaign_archives`: immutable archive index and approval/execution state.
 - Drive/COS: canonical text artifact, media objects and generated portable ZIP cache.
 - `studio_receipts`: only consequential archive, approval, execution and publication events.
@@ -60,7 +60,7 @@ The repository seam exposes intent-sized operations: list/lookup, allocate the n
 
 ## Consistency
 
-- Archive creation validates `expectedCampaignRevision`/`expectedDraftRevision` before persisting.
+- Archive creation validates `expectedCampaignRevision` and `expectedCommitSha` before persisting.
 - Daily version allocation uses the latest Campaign/day sequence; a concurrent identical input re-reads and reuses the winning pending archive, while a different input returns `409` and requires a fresh preview.
 - `inputHash` is unique among pending archives for one owner/Campaign.
 - Archive and approval request are one document write/transaction; no archive exists without its pending approval state.
@@ -90,12 +90,12 @@ No visual redesign is planned; components use existing Studio tokens.
 
 ## Migration
 
-The migration is an offline, owner-scoped command with two modes:
+The migration is an offline, owner-scoped, write-frozen command with two phases:
 
-1. `--dry-run` (default): report counts, validation errors, proposed draft/archive records and receipt deletion candidates.
-2. `--apply --confirmation <token>`: create the backup artifact, migrate records, validate counts/hashes, then delete only classified ordinary edit/notification receipts.
+1. `migrate:campaign-content` preview/apply: back up input, create one Git commit per Campaign, push, verify and write exact content pointers/publication controls.
+2. `cleanup:campaign-drafts` preview/apply: re-verify every Git pointer, then delete only legacy draft documents. Collection/index DDL remains an explicit CloudBase console step after the global count reaches zero.
 
-The cutover was applied only after a full snapshot backup and exact confirmation token. It created or advanced current drafts, removed legacy embedded working-copy fields from Campaign documents and deleted classified ordinary receipts. The full backup is retained for 30 days.
+Both phases require snapshot-bound confirmation tokens and retain their backups/receipts for at least 30 days. No dual-read compatibility path remains after cutover.
 
 ## Testing
 

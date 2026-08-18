@@ -30,6 +30,10 @@ export const studioDriveUploadRequestSchema = z.object({
   parentId: z.string().trim().min(1).max(160).nullable().default(null),
 })
 
+export const connectLocalContentRepositorySchema = z.object({
+  repositoryPath: z.string().trim().min(1).max(2048),
+})
+
 export const assetReferenceSchema = z.object({
   assetId: z.string().trim().min(1).max(160),
   kind: z.enum(['audio', 'cover', 'image', 'video']),
@@ -206,6 +210,14 @@ export const campaignArchiveRecordSchema = z.object({
   bundleAssetId: z.string().trim().min(1).max(160),
   bundleSha256: z.string().regex(/^[a-f\d]{64}$/i),
   campaignId: z.string().trim().min(1).max(96),
+  contentRef: z.object({
+    branch: z.string().trim().min(1).max(160),
+    commitSha: z.string().regex(/^[a-f\d]{40}$/i),
+    path: z.string().regex(/^campaigns\/[a-z\d][a-z\d._-]{0,95}$/u),
+    provider: z.literal('git'),
+    repository: z.string().trim().min(1).max(240),
+    treeSha: z.string().regex(/^[a-f\d]{40}$/i),
+  }),
   createdAt: z.iso.datetime({ offset: true }),
   deliverables: z.array(campaignArchiveDeliverableRecordSchema).min(1).max(32),
   inputHash: z.string().regex(/^[a-f\d]{64}$/i),
@@ -274,26 +286,26 @@ export const publicationSchema = z.object({
   }
 })
 
-export const campaignDraftRecordSchema = z.object({
-  assets: z.array(assetReferenceSchema).max(100),
-  campaignId: z.string().trim().min(1).max(96),
-  draftRevision: z.number().int().positive(),
-  handoffs: z.array(z.object({
-    assetIds: z.array(z.string().trim().min(1).max(160)).max(20),
-    body: z.string().trim().min(1).max(120000),
-    destinationUrl: z.url().max(2048),
-    extra: z.record(z.string().max(120), z.unknown()).optional(),
-    id: z.string().regex(/^[a-z\d][a-z\d-]{0,63}$/u),
-    title: z.string().trim().min(1).max(240),
-  })).max(20),
-  publications: z.array(publicationSchema).max(PLATFORM_IDS.length),
-  source: campaignContentSourceSchema.optional(),
-  updatedAt: z.iso.datetime({ offset: true }),
+export const campaignShareHandoffDraftSchema = z.object({
+  assetIds: z.array(z.string().trim().min(1).max(160)).max(20),
+  body: z.string().trim().min(1).max(120000),
+  destinationUrl: z.url().max(2048),
+  extra: z.record(z.string().max(120), z.unknown()).optional(),
+  id: z.string().regex(/^[a-z\d][a-z\d-]{0,63}$/u),
+  title: z.string().trim().min(1).max(240),
 })
 
-export const saveCampaignDraftSchema = z.object({
-  draft: campaignDraftRecordSchema,
-  expectedDraftRevision: z.number().int().nonnegative(),
+export const campaignWorkspaceSchema = z.object({
+  assets: z.array(assetReferenceSchema).max(100),
+  campaignId: z.string().trim().regex(/^[a-z\d][a-z\d._-]{0,95}$/u),
+  handoffs: z.array(campaignShareHandoffDraftSchema).max(20),
+  publications: z.array(z.object({
+    pack: publicationPackSchema,
+    platform: platformSchema,
+  })).max(PLATFORM_IDS.length),
+  schemaVersion: z.literal(1),
+  source: campaignContentSourceSchema.optional(),
+  updatedAt: z.iso.datetime({ offset: true }),
 })
 
 export const campaignPublicationWaveSchema = z.object({
@@ -389,7 +401,7 @@ export const studioProjectSchema = z.object({
   updatedAt: z.iso.datetime({ offset: true }),
 })
 
-export const campaignSchema = z.object({
+const campaignBaseSchema = z.object({
   archivedFrom: campaignArchivableStageSchema.optional(),
   assets: z.array(assetReferenceSchema).max(100),
   content: campaignContentSourceSchema.optional(),
@@ -412,7 +424,9 @@ export const campaignSchema = z.object({
   targetPlatforms: z.array(platformSchema).max(PLATFORM_IDS.length),
   title: z.string().trim().min(1).max(160),
   updatedAt: z.iso.datetime({ offset: true }),
-}).superRefine((value, context) => {
+})
+
+export const campaignSchema = campaignBaseSchema.superRefine((value, context) => {
   const activeResult = campaignActiveStageSchema.safeParse(value.stage)
   if (activeResult.success) {
     if (!value.nextAction) {
@@ -517,6 +531,32 @@ export const campaignSchema = z.object({
     })
   }
 })
+
+export const campaignContentRefSchema = z.object({
+  branch: z.string().trim().min(1).max(160),
+  commitSha: z.string().regex(/^[a-f\d]{40}$/i),
+  path: z.string().regex(/^campaigns\/[a-z\d][a-z\d._-]{0,95}$/u),
+  provider: z.literal('git'),
+  repository: z.string().trim().min(1).max(240),
+  treeSha: z.string().regex(/^[a-f\d]{40}$/i),
+})
+
+export const campaignPublicationControlSchema = z.object({
+  approval: publicationApprovalSchema.optional(),
+  contentId: z.string().trim().max(160).optional(),
+  dispatch: publicationDispatchSchema.optional(),
+  platform: platformSchema,
+  publishedAt: z.iso.datetime({ offset: true }).optional(),
+  status: publicationStatusSchema,
+  url: z.url().max(2048).optional(),
+})
+
+export const campaignControlRecordSchema = campaignBaseSchema
+  .omit({ assets: true, content: true, publications: true })
+  .extend({
+    contentRef: campaignContentRefSchema,
+    publications: z.array(campaignPublicationControlSchema).max(PLATFORM_IDS.length),
+  })
 
 const createActiveCampaignSchema = z.object({
   kind: z.literal('active').optional(),
@@ -681,26 +721,23 @@ export const approvePublicationsSchema = z.object({
   message: 'Publication platforms must be unique',
 })
 
-export const campaignArchiveHandoffInputSchema = z.object({
-  assetIds: z.array(z.string().trim().min(1).max(160)).max(20).default([]),
-  body: z.string().trim().min(1).max(120000),
-  destinationUrl: z.url().max(2048).refine(value => /^https?:\/\//u.test(value), 'Handoff destination must use HTTP(S)'),
-  id: z.string().regex(/^[a-z\d][a-z\d-]{0,63}$/u),
-  title: z.string().trim().min(1).max(240),
+export const updateCampaignHandoffsSchema = z.object({
+  expectedRevision: z.number().int().positive(),
+  handoffs: z.array(campaignShareHandoffDraftSchema).max(20),
 })
 
 const campaignArchiveSelectionSchema = z.object({
+  expectedCommitSha: z.string().regex(/^[a-f\d]{40}$/i),
   expectedRevision: z.number().int().positive(),
-  handoffs: z.array(campaignArchiveHandoffInputSchema).max(20).default([]),
+  handoffIds: z.array(z.string().regex(/^[a-z\d][a-z\d-]{0,63}$/u)).max(20).default([]),
   platforms: z.array(platformSchema).max(PLATFORM_IDS.length).default([]),
 }).superRefine((value, context) => {
-  if (!value.platforms.length && !value.handoffs.length)
+  if (!value.platforms.length && !value.handoffIds.length)
     context.addIssue({ code: 'custom', message: 'At least one archive deliverable must be selected' })
   if (new Set(value.platforms).size !== value.platforms.length)
     context.addIssue({ code: 'custom', message: 'Archive platforms must be unique', path: ['platforms'] })
-  const handoffIds = value.handoffs.map(handoff => handoff.id)
-  if (new Set(handoffIds).size !== handoffIds.length)
-    context.addIssue({ code: 'custom', message: 'Archive handoff IDs must be unique', path: ['handoffs'] })
+  if (new Set(value.handoffIds).size !== value.handoffIds.length)
+    context.addIssue({ code: 'custom', message: 'Archive handoff IDs must be unique', path: ['handoffIds'] })
 })
 
 export const previewCampaignArchiveSchema = campaignArchiveSelectionSchema

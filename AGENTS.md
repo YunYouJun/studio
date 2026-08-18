@@ -23,7 +23,8 @@ pnpm build
 
 ## Boundaries
 
-- Studio owns campaigns, workflow state, approvals, publication URLs, metrics and audit receipts.
+- Studio/CloudBase owns campaign control state, exact Git revision pointers, approvals, publication URLs, metrics and audit receipts.
+- The private Git content repository owns editable Campaign Markdown, pack/handoff drafts and stable asset-reference manifests.
 - Drive/COS owns binary media. Persist asset identifiers, never duplicate video files here.
 - Skills execute bounded actions and return receipts. They do not own durable campaign state.
 - Public operating knowledge belongs in `YunYouJun/docs`; private credentials and runtime data never do.

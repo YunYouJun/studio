@@ -5,6 +5,9 @@ import type {
   CampaignArchiveRecord,
   CampaignArchiveTextFile,
   CampaignArchiveTombstone,
+  CampaignContentRef,
+  CampaignShareHandoffDraft,
+  CampaignWorkspaceRevision,
   PlatformId,
 } from '@yunyoujun/studio-core'
 import { Archive, Check, FileText, Link2, PackageCheck, ShieldCheck, Trash2 } from '@lucide/vue'
@@ -48,7 +51,9 @@ interface ArchiveArtifactPreview {
 
 interface ArchivePreview {
   artifact: ArchiveArtifactPreview
+  campaignRevision: number
   createdAt: string
+  contentRef: CampaignContentRef
   inputHash: string
   manifest: CampaignArchiveManifest
   manifestHash: string
@@ -83,6 +88,8 @@ const downloads = ref<Record<string, GeneratedDownloadState>>({})
 const cleanups = ref<Record<string, GeneratedDownloadState>>({})
 const tombstones = ref<CampaignArchiveTombstone[]>([])
 const cleanupCandidate = shallowRef<CampaignArchiveRecord>()
+const workspaceRevision = shallowRef<CampaignWorkspaceRevision>()
+const workingCampaignRevision = shallowRef(props.campaign.revision)
 const { errorMessage, pending, run } = useWorkbenchMutation()
 const { errorMessage: driveErrorMessage, pending: drivePending, upload } = useDriveUpload()
 
@@ -110,12 +117,23 @@ watch(open, async (value) => {
   qqBody.value = `${props.campaign.title}\n\n${props.campaign.summary}\n\n${props.campaign.projectUrl}`
   qqDestinationUrl.value = props.campaign.projectUrl
   preview.value = undefined
+  workingCampaignRevision.value = props.campaign.revision
   completedArchive.value = undefined
   rejectionReason.value = ''
   cleanupCandidate.value = undefined
-  const result = await run(() => $fetch<{ archives: CampaignArchiveRecord[], tombstones: CampaignArchiveTombstone[] }>(`/api/campaigns/${props.campaign.id}/archives`))
-  archives.value = result?.archives ?? []
-  tombstones.value = result?.tombstones ?? []
+  const result = await run(() => Promise.all([
+    $fetch<{ archives: CampaignArchiveRecord[], tombstones: CampaignArchiveTombstone[] }>(`/api/campaigns/${props.campaign.id}/archives`),
+    $fetch<CampaignWorkspaceRevision>(`/api/campaigns/${props.campaign.id}/workspace`),
+  ]))
+  archives.value = result?.[0].archives ?? []
+  tombstones.value = result?.[0].tombstones ?? []
+  workspaceRevision.value = result?.[1]
+  const qqHandoff = workspaceRevision.value?.workspace.handoffs.find(handoff => handoff.id === 'qq-group')
+  if (qqHandoff) {
+    includeQqGroup.value = true
+    qqBody.value = qqHandoff.body
+    qqDestinationUrl.value = qqHandoff.destinationUrl
+  }
   if (props.requestedArchiveId)
     completedArchive.value = archives.value.find(archive => archive.archiveId === props.requestedArchiveId)
 }, { immediate: true })
@@ -132,10 +150,21 @@ function resetPreview(): void {
 }
 
 async function createPreview(): Promise<void> {
+  const saved = await run(() => $fetch<{ campaign: Campaign, contentRef: CampaignContentRef, handoffs: CampaignShareHandoffDraft[] }>(`/api/campaigns/${props.campaign.id}/handoffs`, {
+    body: {
+      expectedRevision: workingCampaignRevision.value,
+      handoffs: handoffs.value,
+    },
+    method: 'PUT',
+  }))
+  if (!saved)
+    return
+  workingCampaignRevision.value = saved.campaign.revision
   const result = await run(() => $fetch<ArchivePreview | ReusedArchivePreview>(`/api/campaigns/${props.campaign.id}/archives/preview`, {
     body: {
-      expectedRevision: props.campaign.revision,
-      handoffs: handoffs.value,
+      expectedCommitSha: saved.contentRef.commitSha,
+      expectedRevision: saved.campaign.revision,
+      handoffIds: saved.handoffs.map(handoff => handoff.id),
       platforms: selectedPlatforms.value,
     },
     method: 'POST',
@@ -166,8 +195,9 @@ async function archiveAndRequestApproval(): Promise<void> {
       bundleAssetId: uploaded.assetId,
       bundleSha256: uploaded.sha256,
       createdAt: value.createdAt,
-      expectedRevision: props.campaign.revision,
-      handoffs: handoffs.value,
+      expectedCommitSha: value.contentRef.commitSha,
+      expectedRevision: value.campaignRevision,
+      handoffIds: handoffs.value.map(handoff => handoff.id),
       platforms: selectedPlatforms.value,
       ...(value.supersedesArchiveId ? { supersedesArchiveId: value.supersedesArchiveId } : {}),
     },

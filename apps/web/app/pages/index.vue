@@ -4,6 +4,7 @@ import { CAMPAIGN_STAGE_LABELS, getCampaignWorkbenchView } from '@yunyoujun/stud
 import { $fetch } from 'ofetch'
 import { computed, navigateTo, shallowRef, useFetch, useRoute, useSeoMeta, watch } from '#imports'
 import CampaignWorkspace from '../components/CampaignWorkspace.vue'
+import ContentRepositoryControl from '../components/content-repository/ContentRepositoryControl.vue'
 import CreateCampaignDialog from '../components/CreateCampaignDialog.vue'
 import StudioCommandHeader from '../components/home/StudioCommandHeader.vue'
 import StudioMetricsRail from '../components/home/StudioMetricsRail.vue'
@@ -114,10 +115,6 @@ async function handleCampaignCreated(): Promise<void> {
   activeView.value = 'planning'
   await navigateTo({ path: '/', query: { view: 'planning' } }, { replace: true })
 }
-
-async function openAkUiCampaign(): Promise<void> {
-  await navigateTo('/campaigns/ak-ui-ai-2019-ui-7d27bff2')
-}
 </script>
 
 <template>
@@ -128,6 +125,8 @@ async function openAkUiCampaign(): Promise<void> {
       @create="createDialogOpen = true"
       @refresh="refresh"
     />
+
+    <ContentRepositoryControl @changed="refresh" />
 
     <StudioMetricsRail v-if="data" :metrics="data.metrics" />
 
@@ -209,9 +208,6 @@ async function openAkUiCampaign(): Promise<void> {
             </Button>
             <Button v-if="!data.campaigns.length" variant="outline" :disabled="importing" @click="importDemo">
               {{ importing ? '正在导入' : '导入示例项目' }}
-            </Button>
-            <Button v-if="!data.campaigns.length && data.sync.driver === 'memory'" variant="outline" @click="openAkUiCampaign">
-              接入 ak-ui 工作区
             </Button>
           </div>
         </section>

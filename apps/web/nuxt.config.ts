@@ -16,8 +16,8 @@ const studioRuntime = resolveStudioRuntimeDefaults({
   nodeEnvironment: process.env.NODE_ENV,
   sessionPassword: process.env.NUXT_SESSION_PASSWORD,
 })
-const studioGithubPrivateKey = process.env.NUXT_STUDIO_GITHUB_PRIVATE_KEY
-  ?? `${process.env.NUXT_STUDIO_GITHUB_PRIVATE_KEY_PART_1 ?? ''}${process.env.NUXT_STUDIO_GITHUB_PRIVATE_KEY_PART_2 ?? ''}`
+const studioGithubPrivateKeyParts = `${process.env.NUXT_STUDIO_GITHUB_PRIVATE_KEY_PART_1 ?? ''}${process.env.NUXT_STUDIO_GITHUB_PRIVATE_KEY_PART_2 ?? ''}`
+const studioGithubPrivateKey = studioGithubPrivateKeyParts || process.env.NUXT_STUDIO_GITHUB_PRIVATE_KEY || ''
 const studioThemeInitScript = `(() => { try { const stored = localStorage.getItem('${STUDIO_THEME_STORAGE_KEY}'); const theme = stored === 'light' || stored === 'dark' ? stored : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; document.documentElement.dataset.theme = theme; document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '${STUDIO_THEME_COLORS.dark}' : '${STUDIO_THEME_COLORS.light}'); } catch {} })()`
 
 export default defineNuxtConfig({

@@ -65,6 +65,17 @@ function branchPath(branch: string): string {
   return branch.split('/').map(encodeURIComponent).join('/')
 }
 
+export function decodeGitHubAppPrivateKey(value: string): string {
+  const encoded = value.startsWith('base64:') ? value.slice('base64:'.length) : ''
+  if (!encoded)
+    return value.replace(/\\n/gu, '\n')
+
+  const decoded = Buffer.from(encoded, 'base64').toString('utf8')
+  if (!decoded.includes('-----BEGIN ') || !decoded.includes(' PRIVATE KEY-----'))
+    throw new TypeError('GitHub App private key base64 payload is invalid')
+  return decoded
+}
+
 export class GitHubAppClient implements GitHubGitClient {
   private readonly appId: string
   private readonly baseUrl: string
@@ -78,7 +89,7 @@ export class GitHubAppClient implements GitHubGitClient {
     this.baseUrl = options.baseUrl ?? 'https://api.github.com'
     this.fetchImplementation = options.fetch ?? globalThis.fetch
     this.installationId = options.installationId
-    this.privateKey = options.privateKey.replace(/\\n/gu, '\n')
+    this.privateKey = decodeGitHubAppPrivateKey(options.privateKey)
   }
 
   async createBlob(repository: string, content: string): Promise<string> {

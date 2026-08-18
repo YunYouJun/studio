@@ -16,6 +16,8 @@ const studioRuntime = resolveStudioRuntimeDefaults({
   nodeEnvironment: process.env.NODE_ENV,
   sessionPassword: process.env.NUXT_SESSION_PASSWORD,
 })
+const studioGithubPrivateKey = process.env.NUXT_STUDIO_GITHUB_PRIVATE_KEY
+  ?? `${process.env.NUXT_STUDIO_GITHUB_PRIVATE_KEY_PART_1 ?? ''}${process.env.NUXT_STUDIO_GITHUB_PRIVATE_KEY_PART_2 ?? ''}`
 const studioThemeInitScript = `(() => { try { const stored = localStorage.getItem('${STUDIO_THEME_STORAGE_KEY}'); const theme = stored === 'light' || stored === 'dark' ? stored : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; document.documentElement.dataset.theme = theme; document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '${STUDIO_THEME_COLORS.dark}' : '${STUDIO_THEME_COLORS.light}'); } catch {} })()`
 
 export default defineNuxtConfig({
@@ -69,7 +71,7 @@ export default defineNuxtConfig({
     studioGithubToken: process.env.NUXT_STUDIO_GITHUB_TOKEN ?? '',
     studioGithubAppId: process.env.NUXT_STUDIO_GITHUB_APP_ID ?? '',
     studioGithubInstallationId: process.env.NUXT_STUDIO_GITHUB_INSTALLATION_ID ?? '',
-    studioGithubPrivateKey: process.env.NUXT_STUDIO_GITHUB_PRIVATE_KEY ?? '',
+    studioGithubPrivateKey,
     studioGithubWebhookSecret: process.env.NUXT_STUDIO_GITHUB_WEBHOOK_SECRET ?? '',
     studioStorageDriver: process.env.NUXT_STUDIO_STORAGE_DRIVER ?? (process.env.NODE_ENV === 'production' ? 'cloudbase' : 'memory'),
     studioReadOnly: process.env.NUXT_STUDIO_READ_ONLY ?? 'false',

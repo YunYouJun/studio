@@ -53,7 +53,8 @@ export function getCampaignWorkspaceStore(event: H3Event): ResolvedCampaignWorks
 
   const appId = String(config.studioGithubAppId || '')
   const installationId = String(config.studioGithubInstallationId || '')
-  const privateKey = String(config.studioGithubPrivateKey || '')
+  const privateKeyParts = `${String(config.studioGithubPrivateKeyPart1 || '')}${String(config.studioGithubPrivateKeyPart2 || '')}`
+  const privateKey = privateKeyParts || String(config.studioGithubPrivateKey || '')
   const repository = String(config.studioContentRepository || '')
   if (!appId || !installationId || !privateKey || !repository) {
     throw createError({

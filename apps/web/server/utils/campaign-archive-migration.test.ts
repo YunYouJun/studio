@@ -1,4 +1,4 @@
-import type { Campaign, ReceiptKind, StudioReceipt } from '@yunyoujun/studio-core'
+import type { Campaign, CampaignDraftRecord, ReceiptKind, StudioReceipt } from '@yunyoujun/studio-core'
 import { describe, expect, it } from 'vitest'
 import { createCampaignArchiveMigrationPlan } from './campaign-archive-migration'
 
@@ -78,5 +78,71 @@ describe('createCampaignArchiveMigrationPlan', () => {
   it('rejects duplicate Campaign identities before producing a plan', () => {
     expect(() => createCampaignArchiveMigrationPlan([campaign(), campaign()], []))
       .toThrow('duplicate Campaign IDs')
+  })
+
+  it('backs up and advances an existing draft before legacy fields are removed', () => {
+    const existing: CampaignDraftRecord = {
+      assets: [],
+      campaignId: 'campaign-1',
+      draftRevision: 1,
+      handoffs: [{ assetIds: [], body: 'QQ copy', destinationUrl: 'https://example.com', id: 'qq-group', title: 'QQ' }],
+      publications: [],
+      updatedAt: '2026-08-16T00:00:00.000Z',
+    }
+
+    const plan = createCampaignArchiveMigrationPlan([campaign()], [], [existing])
+
+    expect(plan.backup.drafts).toEqual([existing])
+    expect(plan.campaignCleanupIds).toEqual(['campaign-1'])
+    expect(plan.drafts).toEqual([expect.objectContaining({
+      draftRevision: 2,
+      handoffs: existing.handoffs,
+      publications: [expect.objectContaining({ platform: 'x' })],
+    })])
+    expect(plan.summary.draftUpdateCount).toBe(1)
+  })
+
+  it('keeps an existing draft unchanged after legacy Campaign fields were removed', () => {
+    const migratedCampaign = campaign()
+    delete (migratedCampaign as Partial<Campaign>).assets
+    delete (migratedCampaign as Partial<Campaign>).content
+    delete (migratedCampaign as Partial<Campaign>).publications
+    const existing: CampaignDraftRecord = {
+      assets: [],
+      campaignId: 'campaign-1',
+      draftRevision: 4,
+      handoffs: [],
+      publications: [{
+        pack: {
+          assetIds: [],
+          body: 'Current body',
+          contentHash: 'a'.repeat(64),
+          preparedAt: '2026-08-17T00:00:00.000Z',
+          sourceRevision: 1,
+          summary: 'Summary',
+          tags: [],
+          title: 'Title',
+        },
+        platform: 'x',
+        status: 'ready',
+      }],
+      updatedAt: '2026-08-17T01:00:00.000Z',
+    }
+
+    const plan = createCampaignArchiveMigrationPlan([migratedCampaign], [], [existing])
+
+    expect(plan.drafts).toEqual([existing])
+    expect(plan.campaignCleanupIds).toEqual([])
+    expect(plan.summary.draftUpdateCount).toBe(0)
+  })
+
+  it('fails closed when neither legacy fields nor a migrated draft exist', () => {
+    const incompleteCampaign = campaign()
+    delete (incompleteCampaign as Partial<Campaign>).assets
+    delete (incompleteCampaign as Partial<Campaign>).content
+    delete (incompleteCampaign as Partial<Campaign>).publications
+
+    expect(() => createCampaignArchiveMigrationPlan([incompleteCampaign], []))
+      .toThrow('missing both legacy fields and a draft')
   })
 })

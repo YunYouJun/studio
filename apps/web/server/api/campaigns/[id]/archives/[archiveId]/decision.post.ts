@@ -19,10 +19,22 @@ export default defineEventHandler(async (event) => {
   if (!current)
     throw createError({ statusCode: 404, statusMessage: 'Campaign archive was not found' })
 
-  const archive = input.decision === 'approve'
-    ? approveCampaignArchive(archives, archiveId, user.uid).find(candidate => candidate.archiveId === archiveId)
-    : rejectCampaignArchive(current, input.reason, user.uid)
+  const decidedArchives = input.decision === 'approve'
+    ? approveCampaignArchive(archives, archiveId, user.uid)
+    : archives.map(candidate => candidate.archiveId === archiveId
+        ? rejectCampaignArchive(current, input.reason, user.uid)
+        : candidate)
+  const archive = decidedArchives.find(candidate => candidate.archiveId === archiveId)
   if (!archive)
     throw createError({ statusCode: 500, statusMessage: 'Campaign archive decision could not be resolved' })
+  const changed = decidedArchives.filter((candidate) => {
+    const previous = archives.find(record => record.archiveId === candidate.archiveId)
+    return previous && JSON.stringify(previous) !== JSON.stringify(candidate)
+  })
+  for (const candidate of changed.filter(candidate => candidate.archiveId !== archiveId)) {
+    const previous = archives.find(record => record.archiveId === candidate.archiveId)
+    if (previous)
+      await repository.updateCampaignArchive(user.uid, candidate.archiveId, previous.status, candidate)
+  }
   return { archive: await repository.updateCampaignArchive(user.uid, archiveId, current.status, archive) }
 })

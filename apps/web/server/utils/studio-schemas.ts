@@ -220,6 +220,7 @@ export const campaignArchiveRecordSchema = z.object({
   sourceRevision: z.number().int().positive().optional(),
   status: z.enum(['approved', 'partially_published', 'pending_approval', 'published', 'rejected', 'superseded']),
   supersedesArchiveId: z.string().trim().min(1).max(160).optional(),
+  supersededAt: z.iso.datetime({ offset: true }).optional(),
 }).superRefine((value, context) => {
   const deliverableIds = value.deliverables.map(deliverable => deliverable.id)
   if (new Set(deliverableIds).size !== deliverableIds.length)
@@ -230,24 +231,25 @@ export const campaignArchiveRecordSchema = z.object({
     context.addIssue({ code: 'custom', message: 'A rejected archive requires rejection metadata', path: ['rejection'] })
 })
 
-export const campaignDraftRecordSchema = z.object({
-  assets: z.array(assetReferenceSchema).max(100),
+export const campaignArchiveTombstoneSchema = z.object({
+  archiveId: z.string().trim().regex(/^\w[\w.-]{0,159}$/u),
+  archiveVersion: z.string().regex(/^\d{4}\.\d{2}\.\d{2}\.[1-9]\d*$/u),
   campaignId: z.string().trim().min(1).max(96),
-  draftRevision: z.number().int().positive(),
-  handoffs: z.array(z.object({
-    assetIds: z.array(z.string().trim().min(1).max(160)).max(20),
-    body: z.string().trim().min(1).max(120000),
-    destinationUrl: z.url().max(2048),
-    extra: z.record(z.string().max(120), z.unknown()).optional(),
-    id: z.string().regex(/^[a-z\d][a-z\d-]{0,63}$/u),
-    title: z.string().trim().min(1).max(240),
-  })).max(20),
-  publications: z.array(z.object({
-    pack: publicationPackSchema.optional(),
-    platform: platformSchema,
-  })).max(PLATFORM_IDS.length),
-  source: campaignContentSourceSchema.optional(),
-  updatedAt: z.iso.datetime({ offset: true }),
+  deletedAt: z.iso.datetime({ offset: true }),
+  manifestHash: z.string().regex(/^[a-f\d]{64}$/i),
+  terminalStatus: z.enum(['rejected', 'superseded']),
+})
+
+export const archiveExecutionLeaseSchema = z.object({
+  archiveId: z.string().trim().min(1).max(160),
+  campaignId: z.string().trim().min(1).max(96),
+  consumedAt: z.iso.datetime({ offset: true }).optional(),
+  createdAt: z.iso.datetime({ offset: true }),
+  createdBy: z.string().trim().min(1).max(160),
+  deliverableId: z.string().trim().min(1).max(160),
+  expiresAt: z.iso.datetime({ offset: true }),
+  leaseId: z.string().uuid(),
+  status: z.enum(['active', 'consumed', 'expired', 'revoked']),
 })
 
 export const publicationSchema = z.object({
@@ -270,6 +272,28 @@ export const publicationSchema = z.object({
       path: ['pack', field],
     })
   }
+})
+
+export const campaignDraftRecordSchema = z.object({
+  assets: z.array(assetReferenceSchema).max(100),
+  campaignId: z.string().trim().min(1).max(96),
+  draftRevision: z.number().int().positive(),
+  handoffs: z.array(z.object({
+    assetIds: z.array(z.string().trim().min(1).max(160)).max(20),
+    body: z.string().trim().min(1).max(120000),
+    destinationUrl: z.url().max(2048),
+    extra: z.record(z.string().max(120), z.unknown()).optional(),
+    id: z.string().regex(/^[a-z\d][a-z\d-]{0,63}$/u),
+    title: z.string().trim().min(1).max(240),
+  })).max(20),
+  publications: z.array(publicationSchema).max(PLATFORM_IDS.length),
+  source: campaignContentSourceSchema.optional(),
+  updatedAt: z.iso.datetime({ offset: true }),
+})
+
+export const saveCampaignDraftSchema = z.object({
+  draft: campaignDraftRecordSchema,
+  expectedDraftRevision: z.number().int().nonnegative(),
 })
 
 export const campaignPublicationWaveSchema = z.object({
@@ -695,6 +719,10 @@ export const decideCampaignArchiveSchema = z.discriminatedUnion('decision', [
   z.object({ decision: z.literal('reject'), reason: z.string().trim().min(1).max(600) }),
 ])
 
+export const issueArchiveExecutionLeaseSchema = z.object({
+  deliverableId: z.string().trim().min(1).max(160),
+})
+
 export const publicationReceiptSchema = z.object({
   contentId: z.string().trim().max(160).optional(),
   expectedRevision: z.number().int().positive(),
@@ -705,11 +733,13 @@ export const publicationReceiptSchema = z.object({
 export const publicationDispatchRequestSchema = z.object({
   confirmation: z.literal('publish-approved-x-pack'),
   expectedRevision: z.number().int().positive(),
+  leaseId: z.string().uuid(),
 })
 
 export const publicationBrowserHandoffRequestSchema = z.object({
   confirmation: z.literal('publish-approved-x-browser-handoff'),
   expectedRevision: z.number().int().positive(),
+  leaseId: z.string().uuid(),
 })
 
 export const platformFeedbackSchema = z.object({

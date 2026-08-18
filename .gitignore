@@ -3,6 +3,8 @@
 .cache
 .DS_Store
 .env
+.env.local
+.env.*.local
 .edgeone
 .eslintcache
 .idea

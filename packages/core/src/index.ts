@@ -15,6 +15,7 @@ export type {
   CampaignArchiveRejection,
   CampaignArchiveStatus,
   CampaignArchiveTextFile,
+  CampaignArchiveTombstone,
   CampaignDraftPublication,
   CampaignDraftRecord,
   CampaignShareHandoffDraft,

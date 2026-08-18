@@ -4,6 +4,7 @@ import { useRuntimeConfig } from '#imports'
 import { createCampaignArchiveArtifact, createCampaignArchivePlan } from '../../../utils/campaign-archive'
 import { verifyCampaignArchiveArtifact } from '../../../utils/campaign-archive-drive'
 import { getNextCampaignArchiveVersion } from '../../../utils/campaign-archive-version'
+import { resolveRequiredSupersedesArchiveId } from '../../../utils/campaign-archive-workflows'
 import { getStudioDriveConsumer } from '../../../utils/drive-consumer'
 import { sendFeishuArchiveApprovalNotification } from '../../../utils/feishu-notifier'
 import { assertStudioSameOrigin, requireStudioUser } from '../../../utils/studio-auth'
@@ -47,10 +48,18 @@ export default defineEventHandler(async (event) => {
   if (input.archiveVersion !== expectedVersion)
     throw createError({ statusCode: 409, statusMessage: 'Campaign archive version was allocated elsewhere; preview again' })
 
-  if (input.supersedesArchiveId) {
-    const superseded = archives.find(archive => archive.archiveId === input.supersedesArchiveId)
-    if (!superseded)
-      throw createError({ statusCode: 400, statusMessage: 'Superseded archive belongs to another Campaign or does not exist' })
+  const deliverableIds = [
+    ...plan.manifest.platforms.map(item => `platform:${item.platform}`),
+    ...plan.manifest.handoffs.map(item => `handoff:${item.id}`),
+  ]
+  const requiredSupersedesArchiveId = resolveRequiredSupersedesArchiveId(archives, input.archiveVersion, deliverableIds)
+  if (input.supersedesArchiveId !== requiredSupersedesArchiveId) {
+    throw createError({
+      statusCode: 409,
+      statusMessage: requiredSupersedesArchiveId
+        ? 'Archive supersession changed since preview; preview again'
+        : 'Supersedes archive is not older, overlapping and unexecuted',
+    })
   }
 
   const artifact = createCampaignArchiveArtifact(plan)

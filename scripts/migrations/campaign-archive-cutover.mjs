@@ -19,6 +19,7 @@ const args = process.argv.slice(2)
 const apply = args.includes('--apply')
 const backupPath = readArgument('--backup')
 const presentedConfirmation = readArgument('--confirmation')
+loadOperatorEnvironment()
 const environment = requiredEnvironment('NUXT_STUDIO_CLOUDBASE_ENV_ID')
 const ownerUid = requiredEnvironment('STUDIO_MIGRATION_OWNER_UID')
 requiredEnvironment('CLOUDBASE_APIKEY')
@@ -43,6 +44,7 @@ async function createPreview() {
   const plan = createCampaignArchiveMigrationPlan(
     input.campaigns.map(stripStorageFields),
     input.receipts.map(stripStorageFields),
+    input.drafts.map(stripStorageFields),
   )
   const createdAt = new Date().toISOString()
   const snapshotHash = hashJson(input)
@@ -85,24 +87,39 @@ async function applyBackup(path) {
     fail('Live Campaign or receipt input changed after preview; create a fresh backup')
 
   for (const draft of artifact.plan.drafts) {
-    const existing = await database.collection(DRAFT_COLLECTION)
-      .where({ campaignId: draft.campaignId, ownerUid })
-      .limit(1)
-      .get()
-    if (existing.data.length) {
-      const current = stripStorageFields(existing.data[0])
-      if (hashJson(current) !== hashJson(draft))
-        fail(`Existing draft differs for Campaign ${draft.campaignId}`)
+    const existing = liveInput.drafts.find(candidate => candidate.campaignId === draft.campaignId)
+    if (existing && hashJson(stripStorageFields(existing)) !== hashJson(draft)) {
+      const result = await database.collection(DRAFT_COLLECTION).doc(existing._id).update(draft)
+      assertWriteSucceeded(result, `update draft ${draft.campaignId}`)
+      if (result.updated !== 1)
+        fail(`update draft ${draft.campaignId} did not update exactly one document`)
+    }
+    else if (existing) {
       continue
     }
-    const result = await database.collection(DRAFT_COLLECTION).add({ ...draft, ownerUid })
-    assertWriteSucceeded(result, `create draft ${draft.campaignId}`)
+    else {
+      const result = await database.collection(DRAFT_COLLECTION).add({ ...draft, ownerUid })
+      assertWriteSucceeded(result, `create draft ${draft.campaignId}`)
+    }
     const verification = await database.collection(DRAFT_COLLECTION)
       .where({ campaignId: draft.campaignId, ownerUid })
       .limit(1)
       .get()
     if (verification.data.length !== 1 || hashJson(stripStorageFields(verification.data[0])) !== hashJson(draft))
       fail(`Draft verification failed for Campaign ${draft.campaignId}`)
+  }
+
+  const cleanupIds = new Set(artifact.plan.campaignCleanupIds)
+  const command = database.command
+  for (const campaign of liveInput.campaigns.filter(candidate => cleanupIds.has(candidate.id))) {
+    const result = await database.collection(CAMPAIGN_COLLECTION).doc(campaign._id).update({
+      assets: command.remove(),
+      content: command.remove(),
+      publications: command.remove(),
+    })
+    assertWriteSucceeded(result, `remove legacy draft fields from Campaign ${campaign.id}`)
+    if (result.updated !== 1)
+      fail(`Campaign ${campaign.id} legacy field cleanup did not update exactly one document`)
   }
 
   const deletionIds = new Set(artifact.plan.deletionCandidateReceiptIds)
@@ -118,6 +135,7 @@ async function applyBackup(path) {
     mode: 'apply',
     snapshotHash: artifact.snapshotHash,
     draftsCreatedOrVerified: artifact.plan.drafts.length,
+    legacyCampaignsCleaned: artifact.plan.campaignCleanupIds.length,
     receiptsDeleted: deletionDocuments.length,
   }, null, 2))
 }
@@ -134,12 +152,14 @@ async function assertTargetCollectionsExist() {
 }
 
 async function readLiveInput() {
-  const [campaigns, receipts] = await Promise.all([
+  const [campaigns, drafts, receipts] = await Promise.all([
     listOwnedDocuments(CAMPAIGN_COLLECTION),
+    listOwnedDocuments(DRAFT_COLLECTION),
     listOwnedDocuments(RECEIPT_COLLECTION),
   ])
   return {
     campaigns: sortDocuments(campaigns),
+    drafts: sortDocuments(drafts),
     receipts: sortDocuments(receipts),
   }
 }
@@ -187,6 +207,19 @@ function confirmationToken(snapshotHash) {
 function readArgument(name) {
   const index = args.indexOf(name)
   return index === -1 ? '' : String(args[index + 1] || '')
+}
+
+function loadOperatorEnvironment() {
+  for (const path of [resolve('.env.local'), resolve('apps/web/.env')]) {
+    try {
+      process.loadEnvFile(path)
+    }
+    catch (error) {
+      if (error && typeof error === 'object' && 'code' in error && error.code === 'ENOENT')
+        continue
+      throw error
+    }
+  }
 }
 
 function requiredEnvironment(name) {

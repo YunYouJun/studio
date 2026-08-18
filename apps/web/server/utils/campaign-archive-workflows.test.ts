@@ -2,11 +2,14 @@ import type { Campaign, CampaignArchiveRecord } from '@yunyoujun/studio-core'
 import { describe, expect, it } from 'vitest'
 import {
   approveCampaignArchive,
+  assertCampaignArchiveCleanupEligible,
   assertCampaignPublicationAuthorizedByArchive,
   consumeArchiveExecutionLease,
   isArchiveDeliverableExecutionAuthorized,
   issueArchiveExecutionLease,
+  recordArchiveDeliverablePublished,
   rejectCampaignArchive,
+  resolveRequiredSupersedesArchiveId,
 } from './campaign-archive-workflows'
 
 function archive(input: Partial<CampaignArchiveRecord> = {}): CampaignArchiveRecord {
@@ -41,7 +44,13 @@ describe('campaign archive approval workflows', () => {
     const current = archive()
     const result = approveCampaignArchive([previous, current], current.archiveId, 'user-1', new Date('2026-08-17T01:00:00.000Z'))
 
-    expect(result[0]).toEqual(previous)
+    expect(result[0]).toEqual(expect.objectContaining({
+      deliverables: [
+        expect.objectContaining({ id: 'x', status: 'superseded' }),
+        expect.objectContaining({ id: 'qq-group', status: 'published' }),
+      ],
+      status: 'partially_published',
+    }))
     expect(result[1]).toEqual(expect.objectContaining({
       approval: { approvedAt: '2026-08-17T01:00:00.000Z', approvedBy: 'user-1' },
       status: 'approved',
@@ -53,6 +62,19 @@ describe('campaign archive approval workflows', () => {
   it('requires a rejection reason', () => {
     expect(() => rejectCampaignArchive(archive(), ' ', 'user-1')).toThrow('reason is required')
     expect(rejectCampaignArchive(archive(), 'CTA URL is wrong', 'user-1').status).toBe('rejected')
+  })
+
+  it('permits manual cleanup only after a rejected or fully superseded archive is 30 days old', () => {
+    const now = new Date('2026-09-17T00:00:00.000Z')
+    expect(() => assertCampaignArchiveCleanupEligible(archive({
+      rejection: { reason: 'obsolete', rejectedAt: '2026-08-17T00:00:00.000Z', rejectedBy: 'user-1' },
+      status: 'rejected',
+    }), now)).not.toThrow()
+    expect(() => assertCampaignArchiveCleanupEligible(archive({
+      status: 'superseded',
+      supersededAt: '2026-09-01T00:00:00.000Z',
+    }), now)).toThrow('older than 30 days')
+    expect(() => assertCampaignArchiveCleanupEligible(archive({ status: 'approved' }), now)).toThrow('older than 30 days')
   })
 
   it('authorizes only the exact approved pack and asset hashes', () => {
@@ -102,6 +124,102 @@ describe('campaign archive approval workflows', () => {
     expect(() => assertCampaignPublicationAuthorizedByArchive(changed, [approved], 'x'))
       .toThrow('not covered by an approved archive')
   })
+
+  it('does not authorize a matching old archive after a newer overlapping archive is approved', () => {
+    const currentCampaign: Campaign = {
+      assets: [],
+      createdAt: '2026-08-17T00:00:00.000Z',
+      id: 'campaign-1',
+      nextAction: 'Publish',
+      projectUrl: 'https://example.com',
+      publications: [{
+        pack: {
+          assetIds: [],
+          body: 'Old body',
+          contentHash: 'd'.repeat(64),
+          preparedAt: '2026-08-17T00:00:00.000Z',
+          sourceRevision: 1,
+          summary: 'Summary',
+          tags: [],
+          title: 'Title',
+        },
+        platform: 'x',
+        status: 'ready',
+      }],
+      revision: 1,
+      stage: 'prepared',
+      summary: 'Summary',
+      targetPlatforms: ['x'],
+      title: 'Campaign',
+      updatedAt: '2026-08-17T00:00:00.000Z',
+    }
+    const oldArchive = archive({
+      archiveId: 'archive-old',
+      archiveVersion: '2026.08.16.1',
+      deliverables: [{
+        assetHashes: {},
+        contentHash: 'd'.repeat(64),
+        id: 'platform:x',
+        kind: 'platform',
+        platform: 'x',
+        status: 'approved',
+      }],
+      status: 'approved',
+    })
+    const newerArchive = archive({
+      archiveId: 'archive-new',
+      archiveVersion: '2026.08.17.1',
+      deliverables: [{
+        assetHashes: {},
+        contentHash: 'e'.repeat(64),
+        id: 'platform:x',
+        kind: 'platform',
+        platform: 'x',
+        status: 'approved',
+      }],
+      status: 'approved',
+    })
+
+    expect(() => assertCampaignPublicationAuthorizedByArchive(currentCampaign, [oldArchive, newerArchive], 'x'))
+      .toThrow('not covered by an approved archive')
+  })
+
+  it('writes publication evidence back to the exact archive deliverable', () => {
+    const approved = archive({
+      deliverables: [
+        { assetHashes: {}, contentHash: 'd'.repeat(64), id: 'platform:x', kind: 'platform', platform: 'x', status: 'approved' },
+        { assetHashes: {}, contentHash: 'e'.repeat(64), id: 'handoff:qq-group', kind: 'handoff', status: 'approved' },
+      ],
+      status: 'approved',
+    })
+    const first = recordArchiveDeliverablePublished(approved, 'platform:x', {
+      publishedAt: '2026-08-17T02:00:00.000Z',
+      url: 'https://x.com/yunyoujun/status/1',
+    })
+    expect(first.status).toBe('partially_published')
+    const complete = recordArchiveDeliverablePublished(first, 'handoff:qq-group', {
+      publishedAt: '2026-08-17T02:10:00.000Z',
+      url: 'https://example.com/qq-group',
+    })
+    expect(complete.status).toBe('published')
+  })
+
+  it('resolves supersession only from an older overlapping unexecuted deliverable', () => {
+    const old = archive({
+      archiveId: 'archive-old',
+      archiveVersion: '2026.08.16.1',
+      deliverables: [{ assetHashes: {}, contentHash: 'd'.repeat(64), id: 'platform:x', kind: 'platform', platform: 'x', status: 'approved' }],
+      status: 'approved',
+    })
+    const published = archive({
+      archiveId: 'archive-published',
+      archiveVersion: '2026.08.16.2',
+      deliverables: [{ assetHashes: {}, contentHash: 'd'.repeat(64), id: 'platform:x', kind: 'platform', platform: 'x', status: 'published' }],
+      status: 'published',
+    })
+    expect(resolveRequiredSupersedesArchiveId([old, published], '2026.08.17.1', ['platform:x'])).toBe('archive-old')
+    expect(resolveRequiredSupersedesArchiveId([old], '2026.08.15.1', ['platform:x'])).toBeUndefined()
+  })
 })
 
 describe('campaign archive execution leases', () => {
@@ -113,6 +231,7 @@ describe('campaign archive execution leases', () => {
     })
     const prior = {
       archiveId: 'archive-old',
+      campaignId: 'campaign-1',
       createdAt: '2026-08-17T00:50:00.000Z',
       createdBy: 'user-1',
       deliverableId: 'x',

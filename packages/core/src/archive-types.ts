@@ -3,6 +3,7 @@ import type {
   AssetReference,
   CampaignContentSource,
   PlatformId,
+  Publication,
   PublicationPack,
 } from './types'
 
@@ -43,7 +44,7 @@ export interface CampaignDraftRecord {
   campaignId: string
   draftRevision: number
   handoffs: CampaignShareHandoffDraft[]
-  publications: CampaignDraftPublication[]
+  publications: Publication[]
   source?: CampaignContentSource
   updatedAt: string
 }
@@ -153,10 +154,22 @@ export interface CampaignArchiveRecord {
   sourceRevision?: number
   status: CampaignArchiveStatus
   supersedesArchiveId?: string
+  supersededAt?: string
+}
+
+export interface CampaignArchiveTombstone {
+  archiveId: string
+  archiveVersion: string
+  campaignId: string
+  deletedAt: string
+  manifestHash: string
+  terminalStatus: 'rejected' | 'superseded'
 }
 
 export interface ArchiveExecutionLease {
   archiveId: string
+  campaignId: string
+  consumedAt?: string
   createdAt: string
   createdBy: string
   deliverableId: string

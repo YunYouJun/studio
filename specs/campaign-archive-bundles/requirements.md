@@ -4,7 +4,7 @@
 
 Studio currently mixes mutable campaign copy, approval state and publication history in one Campaign document. The new flow treats the current copy as an explicitly saved Markdown draft and treats an archive as the immutable approval artifact. Each selected deliverable has one Markdown file; media is pinned by stable Drive asset ID and SHA-256.
 
-This specification covers archive preview, creation, approval identity, execution authorization, retention and the one-time migration boundary. It does not authorize a production migration or deletion.
+This specification covers archive preview, creation, approval identity, execution authorization, retention and the one-time migration boundary. Production resource changes remain separately approval-gated.
 
 ## User stories
 
@@ -72,7 +72,7 @@ This specification covers archive preview, creation, approval identity, executio
 
 - The migration shall run as a one-time maintenance operation, not a long-lived dual-read flow.
 - Before applying migration, the tool shall back up Campaigns, drafts and consequential publication records.
-- The backup shall intentionally exclude ordinary edit and notification receipts selected for deletion.
+- The backup shall include Campaigns, existing drafts and all receipts, including ordinary receipts selected for deletion.
 - Only ordinary edit and notification receipts may be deleted; approval, publication, failure and URL records shall be retained.
 - The migration command shall default to dry-run and require an explicit apply confirmation token.
 
@@ -82,4 +82,4 @@ This specification covers archive preview, creation, approval identity, executio
 - Per-save draft history.
 - Platform-by-platform approval decisions inside one archive.
 - ZIP import in the first release.
-- Executing the production migration as part of this code change.
+- Automatic cron-based ZIP generation or cleanup.

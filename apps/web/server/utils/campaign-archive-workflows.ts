@@ -7,7 +7,41 @@ import type {
 import { randomUUID } from 'node:crypto'
 import { createError } from 'h3'
 
+const ARCHIVE_CLEANUP_RETENTION_MS = 30 * 24 * 60 * 60 * 1000
+
+export function assertCampaignArchiveCleanupEligible(
+  archive: CampaignArchiveRecord,
+  now = new Date(),
+): asserts archive is CampaignArchiveRecord & { status: 'rejected' | 'superseded' } {
+  const terminalAt = archive.status === 'rejected'
+    ? archive.rejection?.rejectedAt
+    : archive.status === 'superseded'
+      ? archive.supersededAt
+      : undefined
+  if (!terminalAt || now.getTime() - Date.parse(terminalAt) < ARCHIVE_CLEANUP_RETENTION_MS) {
+    throw createError({
+      statusCode: 409,
+      statusMessage: 'Only rejected or fully superseded archives older than 30 days can be cleaned up',
+    })
+  }
+}
+
 const EXECUTION_LEASE_DURATION_MS = 30 * 60 * 1000
+
+export function resolveRequiredSupersedesArchiveId(
+  records: CampaignArchiveRecord[],
+  archiveVersion: string,
+  deliverableIds: string[],
+): string | undefined {
+  const selected = new Set(deliverableIds)
+  return records
+    .filter(record => record.archiveVersion.localeCompare(archiveVersion, 'en', { numeric: true }) < 0)
+    .filter(record => record.deliverables.some(deliverable => (
+      selected.has(deliverable.id) && ['approved', 'pending_approval'].includes(deliverable.status)
+    )))
+    .sort((left, right) => right.archiveVersion.localeCompare(left.archiveVersion, 'en', { numeric: true }))[0]
+    ?.archiveId
+}
 
 export function assertCampaignPublicationAuthorizedByArchive(
   campaign: Campaign,
@@ -24,7 +58,7 @@ export function assertCampaignPublicationAuthorizedByArchive(
     deliverable.id === `platform:${platform}`
     && deliverable.status === 'approved'
     && deliverable.contentHash === publication.pack?.contentHash
-  )))
+  )) && isArchiveDeliverableExecutionAuthorized(archives, candidate.archiveId, `platform:${platform}`))
   if (!archive) {
     throw createError({
       statusCode: 409,
@@ -67,6 +101,8 @@ export function approveCampaignArchive(
     throw createError({ statusCode: 404, statusMessage: 'Campaign archive was not found' })
   assertPendingArchive(target)
 
+  const approvedDeliverableIds = new Set(target.deliverables.map(deliverable => deliverable.id))
+
   return records.map((record) => {
     if (record.archiveId === archiveId) {
       return {
@@ -76,7 +112,19 @@ export function approveCampaignArchive(
         status: 'approved' as const,
       }
     }
-    return record
+    if (record.archiveVersion.localeCompare(target.archiveVersion, 'en', { numeric: true }) >= 0)
+      return record
+
+    const deliverables = record.deliverables.map((deliverable) => {
+      if (!approvedDeliverableIds.has(deliverable.id) || deliverable.status !== 'approved')
+        return deliverable
+      return { ...deliverable, status: 'superseded' as const }
+    })
+    if (deliverables.every(deliverable => ['rejected', 'skipped', 'superseded'].includes(deliverable.status)))
+      return { ...record, deliverables, status: 'superseded' as const, supersededAt: now.toISOString() }
+    if (deliverables.some(deliverable => deliverable.status === 'published'))
+      return { ...record, deliverables, status: 'partially_published' as const }
+    return { ...record, deliverables }
   })
 }
 
@@ -141,6 +189,7 @@ export function issueArchiveExecutionLease(
   const createdAt = now.toISOString()
   const lease: ArchiveExecutionLease = {
     archiveId: record.archiveId,
+    campaignId: record.campaignId,
     createdAt,
     createdBy,
     deliverableId,
@@ -165,5 +214,35 @@ export function consumeArchiveExecutionLease(
     throw createError({ statusCode: 409, statusMessage: 'Archive execution lease is not active' })
   if (new Date(lease.expiresAt).getTime() <= now.getTime())
     return { ...lease, status: 'expired' }
-  return { ...lease, status: 'consumed' }
+  return { ...lease, consumedAt: now.toISOString(), status: 'consumed' }
+}
+
+export function recordArchiveDeliverablePublished(
+  record: CampaignArchiveRecord,
+  deliverableId: string,
+  input: { publishedAt: string, url: string },
+): CampaignArchiveRecord {
+  const deliverable = record.deliverables.find(candidate => candidate.id === deliverableId)
+  if (!deliverable)
+    throw createError({ statusCode: 404, statusMessage: 'Archive deliverable was not found' })
+  if (!['approved', 'published'].includes(deliverable.status)) {
+    throw createError({
+      statusCode: 409,
+      statusMessage: 'Only an approved archive deliverable can be marked published',
+    })
+  }
+  const deliverables = record.deliverables.map(candidate => candidate.id === deliverableId
+    ? { ...candidate, ...input, status: 'published' as const }
+    : candidate)
+  const terminal = deliverables.every(candidate => ['published', 'skipped', 'superseded'].includes(candidate.status))
+  const allExecuted = deliverables.every(candidate => ['published', 'skipped'].includes(candidate.status))
+  return {
+    ...record,
+    deliverables,
+    status: allExecuted
+      ? 'published'
+      : terminal || deliverables.some(candidate => candidate.status === 'published')
+        ? 'partially_published'
+        : record.status,
+  }
 }

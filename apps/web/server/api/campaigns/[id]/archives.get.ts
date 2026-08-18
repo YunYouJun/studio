@@ -11,5 +11,9 @@ export default defineEventHandler(async (event) => {
   const campaign = await repository.getCampaign(user.uid, campaignId)
   if (!campaign)
     throw createError({ statusCode: 404, statusMessage: 'Campaign was not found' })
-  return { archives: await repository.listCampaignArchives(user.uid, campaignId) }
+  const [archives, tombstones] = await Promise.all([
+    repository.listCampaignArchives(user.uid, campaignId),
+    repository.listCampaignArchiveTombstones(user.uid, campaignId),
+  ])
+  return { archives, tombstones }
 })

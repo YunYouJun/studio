@@ -486,21 +486,9 @@ export function beginCampaignPublicationDispatch(
   const now = options.now ?? new Date()
   const attemptId = options.attemptId ?? `dispatch-${randomUUID()}`
   const assetHashes = getAssetHashes(campaign, current.pack.assetIds)
-  const approval = createPublicationApproval({
-    approvedBy: startedBy,
-    assetHashes,
-    campaignRevision: campaign.revision + 1,
-    packHash: current.pack.contentHash,
-    platform,
-  }, {
-    approvalId: `approval-${attemptId}`,
-    now,
-    ttlMs: options.ttlMs,
-  })
   const publications = [...campaign.publications]
   publications[index] = {
     ...current,
-    approval,
     dispatch: {
       adapter: 'x',
       assetHashes,

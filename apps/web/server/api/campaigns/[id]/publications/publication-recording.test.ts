@@ -12,6 +12,7 @@ const state = vi.hoisted(() => ({
     url: 'https://www.xiaohongshu.com/explore/note-123',
   },
   updateCampaign: vi.fn(),
+  updateCampaignArchive: vi.fn(),
 }))
 
 vi.mock('../../../../utils/studio-auth', () => ({
@@ -26,6 +27,7 @@ vi.mock('../../../../utils/studio-repository', () => ({
       getCampaign: vi.fn(async () => state.campaign),
       listCampaignArchives: vi.fn(async () => state.archives),
       updateCampaign: state.updateCampaign,
+      updateCampaignArchive: state.updateCampaignArchive,
     },
   }),
 }))
@@ -109,6 +111,7 @@ beforeEach(() => {
     ...update,
     revision: expectedRevision + 1,
   }))
+  state.updateCampaignArchive.mockImplementation(async (_ownerUid, _archiveId, _expectedStatus, archive) => archive)
 })
 
 describe('publication recording API', () => {
@@ -159,5 +162,11 @@ describe('publication recording API', () => {
       }),
     )
     expect(result.receipt.outputs).toContainEqual({ label: 'Archive ID', value: 'archive-1' })
+    expect(state.updateCampaignArchive).toHaveBeenCalledWith(
+      'owner-uid',
+      'archive-1',
+      'approved',
+      expect.objectContaining({ status: 'published' }),
+    )
   })
 })

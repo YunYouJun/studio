@@ -61,16 +61,14 @@ The repository seam exposes intent-sized operations: list/lookup, allocate the n
 ## Consistency
 
 - Archive creation validates `expectedCampaignRevision`/`expectedDraftRevision` before persisting.
-- Daily version allocation uses the latest Campaign/day sequence; a concurrent version conflict fails with `409` and requires a fresh preview instead of overwriting an archive.
+- Daily version allocation uses the latest Campaign/day sequence; a concurrent identical input re-reads and reuses the winning pending archive, while a different input returns `409` and requires a fresh preview.
 - `inputHash` is unique among pending archives for one owner/Campaign.
 - Archive and approval request are one document write/transaction; no archive exists without its pending approval state.
 - Approving a new archive revokes overlapping unexecuted leases/authorization from older archives.
 
 ## Drive and ZIP seam
 
-Canonical archive persistence sends `manifest.json` and Markdown files to Drive. It does not copy media bytes into the canonical artifact. Portable download resolves every manifest asset from Drive, verifies the hash, writes deterministic paths and caches the ZIP by `manifestHash`. Studio never calls COS directly.
-
-Until a production Drive archive Adapter is configured, production archive creation must fail closed. Memory tests may use an in-memory Adapter.
+Canonical archive persistence sends `manifest.json` and Markdown files to Drive. It does not copy media bytes into the canonical artifact. Portable download resolves every manifest asset inside a dedicated Drive asynchronous worker, verifies the hash, writes deterministic paths and caches the ZIP by `portable-zip/v1 + manifestHash`. The worker is invoked only by an explicit user request; there is no timer or cron. Studio never calls COS directly.
 
 ## API shape
 
@@ -97,7 +95,7 @@ The migration is an offline, owner-scoped command with two modes:
 1. `--dry-run` (default): report counts, validation errors, proposed draft/archive records and receipt deletion candidates.
 2. `--apply --confirmation <token>`: create the backup artifact, migrate records, validate counts/hashes, then delete only classified ordinary edit/notification receipts.
 
-The implementation in this change may prepare this command but shall not invoke `--apply`.
+The cutover was applied only after a full snapshot backup and exact confirmation token. It created or advanced current drafts, removed legacy embedded working-copy fields from Campaign documents and deleted classified ordinary receipts. The full backup is retained for 30 days.
 
 ## Testing
 

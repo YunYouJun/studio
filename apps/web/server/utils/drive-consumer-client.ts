@@ -19,11 +19,37 @@ export interface StudioDriveDownloadCapability {
   url: string
 }
 
+export interface StudioDriveGeneratedArtifact {
+  errorCode?: string
+  id: string
+  requestedFilename: string
+  resultBytes?: number
+  resultItemId?: string
+  resultSha256?: string
+  status: 'cleaned' | 'cleaning' | 'failed' | 'pending' | 'ready' | 'running'
+  updatedAt: string
+}
+
 /** Narrow server-only Drive consumer used by Studio's reserve/complete BFF routes. */
 export interface StudioDriveConsumerClient {
   completeUpload: (uploadId: string, idempotencyKey: string) => Promise<StudioDriveVerifiedUpload>
+  cleanupGeneratedArtifact: (input: {
+    manifestHash: string
+    requestedFilename: string
+    sourceItemId: string
+    sourceSha256: string
+  }) => Promise<{ artifact: StudioDriveGeneratedArtifact }>
   createUpload: (input: StudioDriveUploadRequest, idempotencyKey: string) => Promise<StudioDriveUploadIntent>
   getDownload: (assetId: string) => Promise<StudioDriveDownloadCapability>
+  getGeneratedArtifact: (artifactId: string) => Promise<{ artifact: StudioDriveGeneratedArtifact }>
+  getGeneratedArtifactDownload: (artifactId: string) => Promise<StudioDriveDownloadCapability>
+  requestGeneratedArtifact: (input: {
+    manifestHash: string
+    requestedFilename: string
+    sourceItemId: string
+    sourceSha256: string
+  }) => Promise<{ artifact: StudioDriveGeneratedArtifact }>
+  retryGeneratedArtifact: (artifactId: string) => Promise<{ artifact: StudioDriveGeneratedArtifact }>
 }
 
 /** Creates the transport with an injectable fetch for deterministic contract tests. */
@@ -64,6 +90,12 @@ export function createStudioDriveConsumerClient(input: {
   }
 
   return {
+    cleanupGeneratedArtifact(artifact) {
+      return request('/generated-artifacts/cleanup', {
+        body: JSON.stringify({ ...artifact, spaceId: input.spaceId }),
+        method: 'POST',
+      })
+    },
     completeUpload(uploadId, idempotencyKey) {
       return request(`/uploads/${encodeURIComponent(uploadId)}/complete`, {
         headers: { 'idempotency-key': idempotencyKey },
@@ -79,6 +111,21 @@ export function createStudioDriveConsumerClient(input: {
     },
     getDownload(assetId) {
       return request(`/items/${encodeURIComponent(assetId)}/download`, { method: 'GET' })
+    },
+    getGeneratedArtifact(artifactId) {
+      return request(`/generated-artifacts/${encodeURIComponent(artifactId)}`, { method: 'GET' })
+    },
+    getGeneratedArtifactDownload(artifactId) {
+      return request(`/generated-artifacts/${encodeURIComponent(artifactId)}/download`, { method: 'GET' })
+    },
+    requestGeneratedArtifact(artifact) {
+      return request('/generated-artifacts', {
+        body: JSON.stringify({ ...artifact, spaceId: input.spaceId }),
+        method: 'POST',
+      })
+    },
+    retryGeneratedArtifact(artifactId) {
+      return request(`/generated-artifacts/${encodeURIComponent(artifactId)}/retry`, { method: 'POST' })
     },
   }
 }

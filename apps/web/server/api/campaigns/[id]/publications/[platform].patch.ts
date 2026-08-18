@@ -1,7 +1,7 @@
 import type { PlatformId } from '@yunyoujun/studio-core'
 import { PLATFORM_LABELS } from '@yunyoujun/studio-core'
 import { createError, defineEventHandler, getRouterParam } from 'h3'
-import { assertCampaignPublicationAuthorizedByArchive } from '../../../../utils/campaign-archive-workflows'
+import { assertCampaignPublicationAuthorizedByArchive, recordArchiveDeliverablePublished } from '../../../../utils/campaign-archive-workflows'
 import { assertStudioSameOrigin, requireStudioUser } from '../../../../utils/studio-auth'
 import { createStudioReceipt } from '../../../../utils/studio-factories'
 import { getStudioRepository } from '../../../../utils/studio-repository'
@@ -35,6 +35,11 @@ export default defineEventHandler(async (event) => {
   const { expectedRevision, ...publicationInput } = input
   const update = recordCampaignPublication(current, expectedRevision, platform, publicationInput, new Date(), { archiveAuthorized: true })
   const campaign = await repository.updateCampaign(user.uid, campaignId, expectedRevision, update)
+  const archive = recordArchiveDeliverablePublished(approvedArchive, `platform:${platform}`, {
+    publishedAt: input.publishedAt,
+    url: input.url,
+  })
+  await repository.updateCampaignArchive(user.uid, archive.archiveId, approvedArchive.status, archive)
   const publication = campaign.publications.find(candidate => candidate.platform === platform)
   const receipt = await repository.createReceipt(user.uid, createStudioReceipt({
     campaignId,
@@ -49,5 +54,5 @@ export default defineEventHandler(async (event) => {
     summary: `已登记 ${PLATFORM_LABELS[platform]} 发布链接`,
   }))
 
-  return { campaign, receipt }
+  return { archive, campaign, receipt }
 })

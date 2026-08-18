@@ -2,6 +2,7 @@ import type { PlatformId } from '@yunyoujun/studio-core'
 import { randomUUID } from 'node:crypto'
 import { PLATFORM_LABELS } from '@yunyoujun/studio-core'
 import { createError, defineEventHandler, getRouterParam } from 'h3'
+import { consumeAuthorizedArchiveExecutionLease } from '../../../../../utils/campaign-archive-lease-service'
 import { assertCampaignPublicationAuthorizedByArchive } from '../../../../../utils/campaign-archive-workflows'
 import { assertStudioSameOrigin, requireStudioUser } from '../../../../../utils/studio-auth'
 import { createStudioReceipt } from '../../../../../utils/studio-factories'
@@ -26,11 +27,21 @@ export default defineEventHandler(async (event) => {
   const current = await repository.getCampaign(user.uid, campaignId)
   if (!current)
     throw createError({ statusCode: 404, statusMessage: 'Campaign was not found' })
-  assertCampaignPublicationAuthorizedByArchive(
+  const archives = await repository.listCampaignArchives(user.uid, campaignId)
+  const approvedArchive = assertCampaignPublicationAuthorizedByArchive(
     current,
-    await repository.listCampaignArchives(user.uid, campaignId),
+    archives,
     platform,
   )
+  await consumeAuthorizedArchiveExecutionLease({
+    archive: approvedArchive,
+    archives,
+    campaignId,
+    deliverableId: `platform:${platform}`,
+    leaseId: input.leaseId,
+    ownerUid: user.uid,
+    repository,
+  })
 
   const attemptId = `browser-${randomUUID()}`
   const update = beginCampaignPublicationDispatch(current, input.expectedRevision, platform, user.uid, { attemptId })

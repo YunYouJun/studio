@@ -393,7 +393,7 @@ describe('studio publication workflow', () => {
     })
   })
 
-  it('atomically binds approval and starts the X dispatch before unlocking the next wave', () => {
+  it('starts the X dispatch after archive authorization without creating a legacy TTL approval', () => {
     const base = {
       ...createCampaign(),
       publicationQueue: [
@@ -420,7 +420,6 @@ describe('studio publication workflow', () => {
     })
 
     expect(started.publications[0]).toMatchObject({
-      approval: { campaignRevision: 5 },
       dispatch: {
         attemptId: 'dispatch-x-1',
         packHash: prepared.publications[0]?.pack?.contentHash,
@@ -428,6 +427,7 @@ describe('studio publication workflow', () => {
       },
       status: 'publishing',
     })
+    expect(started.publications[0]).not.toHaveProperty('approval')
     expect(started.nextAction).toContain('结果写回前禁止')
   })
 

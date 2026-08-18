@@ -37,13 +37,13 @@
   - Run CloudBase semantic review and document any runtime/deployment gap.
   - _Requirements: R1–R8_
 
-- [ ] 8. Add Drive-cached portable ZIP download
+- [x] 8. Add Drive-cached portable ZIP download
   - Resolve and hash-check media through Drive, assemble the full ZIP and cache it by `manifestHash`.
-  - Requires the Drive consumer contract to accept server-generated cache artifacts; do not bypass Drive with direct COS ownership in Studio.
+  - Drive owns an on-demand generated-artifact record and asynchronous worker; Studio only requests, polls and downloads.
   - _Requirement: R4_
 
 - [x] 9. Execute the production cutover
   - Provision/verify the two collections, run the reviewed migration in apply mode and deploy.
   - Production collections and indexes were provisioned, the snapshot-bound migration was applied and the post-migration preview reported zero deletion candidates.
-  - Deployment is performed by the same release commit that records this completed checklist.
+  - The draft/archive cutover was applied from its snapshot-bound backup. Later lease and generated-artifact resources remain gated by their own reviewed production diff.
   - _Requirement: R8_

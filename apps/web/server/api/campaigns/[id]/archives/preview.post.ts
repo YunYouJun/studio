@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { createError, defineEventHandler, getRouterParam } from 'h3'
 import { createCampaignArchiveArtifact, createCampaignArchivePlan } from '../../../../utils/campaign-archive'
 import { getNextCampaignArchiveVersion } from '../../../../utils/campaign-archive-version'
+import { resolveRequiredSupersedesArchiveId } from '../../../../utils/campaign-archive-workflows'
 import { assertStudioSameOrigin, requireStudioUser } from '../../../../utils/studio-auth'
 import { getStudioRepository } from '../../../../utils/studio-repository'
 import { previewCampaignArchiveSchema } from '../../../../utils/studio-schemas'
@@ -42,6 +43,10 @@ export default defineEventHandler(async (event) => {
     manifest: plan.manifest,
     manifestHash: plan.manifestHash,
     reused: false,
+    supersedesArchiveId: resolveRequiredSupersedesArchiveId(archives, plan.manifest.archiveVersion, [
+      ...plan.manifest.platforms.map(item => `platform:${item.platform}`),
+      ...plan.manifest.handoffs.map(item => `handoff:${item.id}`),
+    ]),
     textFiles: plan.textFiles,
   }
 })

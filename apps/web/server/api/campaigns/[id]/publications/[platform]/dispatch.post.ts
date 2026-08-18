@@ -2,7 +2,8 @@ import type { PlatformId } from '@yunyoujun/studio-core'
 import { randomUUID } from 'node:crypto'
 import { PLATFORM_LABELS } from '@yunyoujun/studio-core'
 import { createError, defineEventHandler, getRouterParam } from 'h3'
-import { assertCampaignPublicationAuthorizedByArchive } from '../../../../../utils/campaign-archive-workflows'
+import { consumeAuthorizedArchiveExecutionLease } from '../../../../../utils/campaign-archive-lease-service'
+import { assertCampaignPublicationAuthorizedByArchive, recordArchiveDeliverablePublished } from '../../../../../utils/campaign-archive-workflows'
 import { getPublicationAdapterSnapshot, getXPublicationAdapter } from '../../../../../utils/publication-adapters'
 import { assertStudioSameOrigin, requireStudioUser } from '../../../../../utils/studio-auth'
 import { createStudioReceipt } from '../../../../../utils/studio-factories'
@@ -34,11 +35,21 @@ export default defineEventHandler(async (event) => {
   const current = await repository.getCampaign(user.uid, campaignId)
   if (!current)
     throw createError({ statusCode: 404, statusMessage: 'Campaign was not found' })
-  assertCampaignPublicationAuthorizedByArchive(
+  const archives = await repository.listCampaignArchives(user.uid, campaignId)
+  const approvedArchive = assertCampaignPublicationAuthorizedByArchive(
     current,
-    await repository.listCampaignArchives(user.uid, campaignId),
+    archives,
     platform,
   )
+  await consumeAuthorizedArchiveExecutionLease({
+    archive: approvedArchive,
+    archives,
+    campaignId,
+    deliverableId: `platform:${platform}`,
+    leaseId: input.leaseId,
+    ownerUid: user.uid,
+    repository,
+  })
 
   const attemptId = `dispatch-${randomUUID()}`
   const dispatchUpdate = beginCampaignPublicationDispatch(
@@ -120,7 +131,13 @@ export default defineEventHandler(async (event) => {
     { outcome: 'published', ...published },
   )
   const campaign = await repository.updateCampaign(user.uid, campaignId, dispatching.revision, update)
+  const archive = recordArchiveDeliverablePublished(approvedArchive, `platform:${platform}`, {
+    publishedAt: published.publishedAt,
+    url: published.url,
+  })
+  await repository.updateCampaignArchive(user.uid, archive.archiveId, approvedArchive.status, archive)
   return {
+    archiveId: archive.archiveId,
     campaignRevision: campaign.revision,
     detail: receipt.summary,
     outcome: 'published' as const,

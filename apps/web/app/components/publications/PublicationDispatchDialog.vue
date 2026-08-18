@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Campaign, Publication, StudioReceipt } from '@yunyoujun/studio-core'
+import type { ArchiveExecutionLease, Campaign, Publication, StudioReceipt } from '@yunyoujun/studio-core'
 import type {
   PublicationAdapterAvailability,
   PublicationBrowserHandoffApiResult,
@@ -80,6 +80,14 @@ async function dispatch(): Promise<void> {
   if (popup)
     popup.opener = null
   const endpoint = browserMode.value ? 'handoff' : 'dispatch'
+  const authorization = await run(() => $fetch<{ archiveId: string, lease: ArchiveExecutionLease }>(
+    `/api/campaigns/${props.campaign.id}/publications/x/lease`,
+    { method: 'POST' },
+  ))
+  if (!authorization) {
+    popup?.close()
+    return
+  }
   const response = await run(() => $fetch<DispatchResult>(
     `/api/campaigns/${props.campaign.id}/publications/x/${endpoint}`,
     {
@@ -88,6 +96,7 @@ async function dispatch(): Promise<void> {
           ? 'publish-approved-x-browser-handoff'
           : 'publish-approved-x-pack',
         expectedRevision: props.campaign.revision,
+        leaseId: authorization.lease.leaseId,
       },
       method: 'POST',
     },

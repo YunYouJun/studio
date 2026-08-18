@@ -66,6 +66,16 @@ function branchPath(branch: string): string {
 }
 
 export function decodeGitHubAppPrivateKey(value: string): string {
+  const pkcs8Encoded = value.startsWith('base64-pkcs8:') ? value.slice('base64-pkcs8:'.length) : ''
+  if (pkcs8Encoded) {
+    const der = Buffer.from(pkcs8Encoded, 'base64')
+    if (der.length === 0 || der[0] !== 0x30)
+      throw new TypeError('GitHub App PKCS#8 private key payload is invalid')
+
+    const lines = der.toString('base64').match(/.{1,64}/gu) ?? []
+    return `-----BEGIN PRIVATE KEY-----\n${lines.join('\n')}\n-----END PRIVATE KEY-----\n`
+  }
+
   const encoded = value.startsWith('base64:') ? value.slice('base64:'.length) : ''
   if (!encoded)
     return value.replace(/\\n/gu, '\n')

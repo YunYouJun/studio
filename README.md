@@ -11,7 +11,7 @@
 - `.agents/skills/studio-campaign-planning`：通过受限 API 管理候选池与全局近期队列
 - `skills/publish-content`：从项目事实生成多平台发布包并输出可回写回执
 - `docs/architecture`：系统边界、决策与后续集成设计
-- `docs/product`：MVP 范围与路线图
+- `docs/product`：MVP 范围、路线图与[设计系统规范](./docs/product/design-system/semantic-colors.md)
 
 Campaign 的可编辑文本与资产引用保存在专用 Git 内容仓库；Studio 数据库只保存工作流控制状态与精确 commit 指针。视频等二进制仍由 Drive/COS 持有。
 

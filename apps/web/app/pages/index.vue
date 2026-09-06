@@ -6,6 +6,7 @@ import { computed, navigateTo, shallowRef, useFetch, useRoute, useSeoMeta, watch
 import CampaignWorkspace from '../components/CampaignWorkspace.vue'
 import ContentRepositoryControl from '../components/content-repository/ContentRepositoryControl.vue'
 import CreateCampaignDialog from '../components/CreateCampaignDialog.vue'
+import ProjectOverview from '../components/home/ProjectOverview.vue'
 import StudioCommandHeader from '../components/home/StudioCommandHeader.vue'
 import StudioMetricsRail from '../components/home/StudioMetricsRail.vue'
 import WorkbenchViewSwitcher from '../components/home/WorkbenchViewSwitcher.vue'
@@ -127,6 +128,8 @@ async function handleCampaignCreated(): Promise<void> {
     />
 
     <ContentRepositoryControl @changed="refresh" />
+
+    <ProjectOverview :projects="data?.projects ?? []" :campaigns="data?.campaigns ?? []" />
 
     <StudioMetricsRail v-if="data" :metrics="data.metrics" />
 

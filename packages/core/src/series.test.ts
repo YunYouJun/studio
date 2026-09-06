@@ -1,6 +1,6 @@
 import type { Campaign } from './types'
 import { describe, expect, it } from 'vitest'
-import { getNextSeriesEpisodeNumber, getSeriesCampaigns } from './series'
+import { defaultContentSeries, getNextSeriesEpisodeNumber, getSeriesCampaigns, getSeriesVoiceoverProfile } from './series'
 
 function createCampaign(id: string, episodeNumber?: number): Campaign {
   return {
@@ -23,6 +23,32 @@ function createCampaign(id: string, episodeNumber?: number): Campaign {
 }
 
 describe('content series', () => {
+  it('configures the Xiaoyun default and long-form voice direction', () => {
+    expect(defaultContentSeries[0]?.voiceoverProfile).toEqual({
+      defaultVoice: {
+        label: '小云·俏皮萌妹',
+        speed: 1,
+        voiceId: 'qiaopi_mengmei',
+        voiceKind: 'preset',
+      },
+      longFormVoice: {
+        label: '小云·甜美女性',
+        speed: 1,
+        voiceId: 'female-tianmei',
+        voiceKind: 'preset',
+      },
+      model: 'speech-2.8-hd',
+      provider: 'minimax',
+    })
+
+    const seededSeries = defaultContentSeries[0]
+    expect(seededSeries).toBeDefined()
+    if (!seededSeries)
+      return
+    const legacySeries = { ...seededSeries, voiceoverProfile: undefined }
+    expect(getSeriesVoiceoverProfile(legacySeries)?.defaultVoice.voiceId).toBe('qiaopi_mengmei')
+  })
+
   it('sorts episodes and derives the next episode number', () => {
     const campaigns = [createCampaign('second', 2), createCampaign('standalone'), createCampaign('first', 1)]
 

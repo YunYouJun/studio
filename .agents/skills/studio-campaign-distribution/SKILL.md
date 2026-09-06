@@ -22,7 +22,9 @@ Turn one approved fact core into platform-native drafts while keeping durable st
 ## Reuse rules
 
 - Preserve the fact core, dates, project identity, Agent Skill command, capability boundaries, and non-official disclaimer across every variant.
-- Prefer one master script and media source. Reframe for 9:16 rather than creating a second factual narrative.
+- Prefer one recording plan, master script, and media source. When the production budget permits, derive a complete 16:9 master and a concise 9:16 master from them instead of creating a second factual narrative.
+- Use roughly 70% shared facts, footage, and voiceover with 30% platform-native packaging as a planning heuristic, not a validation quota. Adapt the opening hook, cover or first frame, duration, title, caption structure, CTA, and safe area where they materially affect the channel experience.
+- Upload watermark-free source exports natively. Reuse an identical export only when its framing, pacing, text safe area, and duration already satisfy both platform contracts; still create and approve a separate publication pack for each platform.
 - Reuse the WeChat narrative for Xiaohongshu and Juejin only after rewriting it for visual scanning or technical proof.
 - Reuse the X hook for Weibo, but write a self-contained Chinese post and pair it with an approved image or watermark-free demo.
 - Reuse an approved Bilibili dynamic image sequence for QQ Zone and WeChat Moments, but rewrite both captions for personal relationship feeds. Do not treat the WeChat Official Account article as a Moments post.

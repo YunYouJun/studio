@@ -6,6 +6,21 @@
 - Store optional candidate drafts after queued publications. Label them as optional and exclude them from required-wave blockers.
 - Bind every pack to the current `Campaign.content.sourceRevision`; regenerate stale packs before approval.
 
+## Cross-platform media strategy
+
+Keep one approved factual narrative and adapt its presentation to each platform. Different platform packs must not introduce different product claims merely to appear original.
+
+Use this default production model when the Campaign includes video:
+
+1. Record one high-quality source set against one master script.
+2. Produce a complete 16:9 master for explanation-led destinations such as Bilibili, GitHub, and long-form article embeds.
+3. Produce a concise 9:16 master from the same source set for vertical discovery destinations such as Douyin and Xiaohongshu. Reframe shots and text for vertical composition; do not treat a center crop as sufficient adaptation.
+4. Treat roughly 70% shared facts, footage, and voiceover plus 30% platform-native packaging as a cost-planning heuristic. It is not a required numeric score.
+5. Create channel-specific wrappers around the relevant master: a result-first hook for Douyin, a problem or takeaway-led hook for Xiaohongshu, and an update-led hook for Weibo. Adapt the cover or first frame, title, caption structure, CTA, duration, and safe area when needed.
+6. Export from the watermark-free source and upload natively per platform. The same rendered file may be reused only after verifying framing, pacing, on-screen text, safe areas, and duration against each target contract.
+
+Record the selected master asset, edit variant, opening hook, cover or first frame, CTA, and target platforms in the Campaign pack. Sharing a media asset never permits sharing one platform's approval or publication receipt with another platform.
+
 ## Channel matrix
 
 | Platform | Primary job | Required pack shape | Reuse and checks |

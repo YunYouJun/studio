@@ -140,7 +140,29 @@ describe('campaign cover receipt schema', () => {
       tagline: 'Turn strange ideas into playful websites',
       title: '小云梦工坊',
       updatedAt: '2026-08-10T00:00:00+08:00',
-    })).toMatchObject({ id: 'xiaoyun-dream-workshop' })
+      voiceoverProfile: {
+        defaultVoice: {
+          label: '小云·俏皮萌妹',
+          speed: 1,
+          voiceId: 'qiaopi_mengmei',
+          voiceKind: 'preset',
+        },
+        longFormVoice: {
+          label: '小云·甜美女性',
+          speed: 1,
+          voiceId: 'female-tianmei',
+          voiceKind: 'preset',
+        },
+        model: 'speech-2.8-hd',
+        provider: 'minimax',
+      },
+    })).toMatchObject({
+      id: 'xiaoyun-dream-workshop',
+      voiceoverProfile: {
+        defaultVoice: { voiceId: 'qiaopi_mengmei' },
+        longFormVoice: { voiceId: 'female-tianmei' },
+      },
+    })
 
     expect(createCampaignSchema.parse({
       nextAction: 'Record the first episode',

@@ -25,9 +25,10 @@ import {
 } from '@yunyoujun/studio-core'
 import { $fetch } from 'ofetch'
 import { NuxtLink } from '#components'
-import { computed, shallowRef, watch } from '#imports'
+import { computed, shallowRef, useRuntimeConfig, watch } from '#imports'
 import { CAMPAIGN_STAGE_BADGE_VARIANTS, PUBLICATION_STATUS_BADGE_VARIANTS } from '../constants/statuses'
 import { getApiErrorMessage } from '../utils/api-errors'
+import LocalCodexCampaignPanel from './codex/LocalCodexCampaignPanel.vue'
 import PlatformLabel from './PlatformLabel.vue'
 import RecordingTakeWorkspace from './recordings/RecordingTakeWorkspace.vue'
 import { Badge } from './ui/badge'
@@ -55,6 +56,7 @@ interface Emits {
 
 const props = defineProps<Props>()
 const emit = defineEmits<Emits>()
+const runtimeConfig = useRuntimeConfig()
 
 const stage = shallowRef<CampaignStage>(props.campaign.stage)
 const nextAction = shallowRef(props.campaign.nextAction)
@@ -70,6 +72,7 @@ const errorMessage = shallowRef('')
 const campaignReceipts = computed(() => props.receipts.filter(receipt => receipt.campaignId === props.campaign.id))
 const isExecutionCampaign = computed(() => CAMPAIGN_EXECUTION_STAGES.includes(props.campaign.stage))
 const stageBadgeVariant = computed(() => CAMPAIGN_STAGE_BADGE_VARIANTS[props.campaign.stage])
+const localCodexEnabled = computed(() => runtimeConfig.public.studioLocalCodexEnabled === true)
 
 watch(() => props.campaign, (campaign) => {
   stage.value = campaign.stage
@@ -179,6 +182,10 @@ async function saveFeedback(): Promise<void> {
         <p>{{ props.campaign.summary }}</p>
       </div>
       <div class="workspace-project-actions">
+        <NuxtLink class="workspace-project-link focus-ring" :to="`/campaigns/${props.campaign.id}?tab=recording-script`">
+          真人提词
+          <MessageSquarePlus :size="15" />
+        </NuxtLink>
         <NuxtLink class="workspace-project-link focus-ring" :to="`/campaigns/${props.campaign.id}`">
           CONTENT
           <PanelsTopLeft :size="15" />
@@ -208,6 +215,9 @@ async function saveFeedback(): Promise<void> {
         </TabsTrigger>
         <TabsTrigger value="receipts">
           回执 {{ campaignReceipts.length }}
+        </TabsTrigger>
+        <TabsTrigger v-if="localCodexEnabled" value="codex">
+          Codex
         </TabsTrigger>
       </TabsList>
 
@@ -306,6 +316,10 @@ async function saveFeedback(): Promise<void> {
         <div v-else class="workspace-empty">
           这个项目还没有执行回执。
         </div>
+      </TabsContent>
+
+      <TabsContent v-if="localCodexEnabled" value="codex">
+        <LocalCodexCampaignPanel :campaign="props.campaign" />
       </TabsContent>
     </Tabs>
 

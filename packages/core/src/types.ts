@@ -264,6 +264,20 @@ export interface CampaignRecordingWorkflow {
   takes: RecordingTake[]
 }
 
+export interface SeriesVoiceoverVoice {
+  label: string
+  speed: number
+  voiceId: string
+  voiceKind: VoiceoverVoiceKind
+}
+
+export interface SeriesVoiceoverProfile {
+  defaultVoice: SeriesVoiceoverVoice
+  longFormVoice?: SeriesVoiceoverVoice
+  model: string
+  provider: VoiceoverProviderId
+}
+
 export interface ContentSeries {
   createdAt: string
   defaultPlatforms: PlatformId[]
@@ -275,6 +289,7 @@ export interface ContentSeries {
   tagline: string
   title: string
   updatedAt: string
+  voiceoverProfile?: SeriesVoiceoverProfile
 }
 
 export interface ReceiptOutput {

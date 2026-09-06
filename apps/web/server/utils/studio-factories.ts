@@ -104,6 +104,7 @@ export interface ContentSeriesInput {
   summary: string
   tagline: string
   title: string
+  voiceoverProfile?: ContentSeries['voiceoverProfile']
 }
 
 interface ReceiptInputDetails {

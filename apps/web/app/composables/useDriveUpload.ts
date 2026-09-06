@@ -77,6 +77,9 @@ export function studioUploadContentType(file: Pick<File, 'name' | 'type'>): stri
   if (file.type)
     return file.type.toLowerCase()
   const extension = file.name.split('.').pop()?.toLowerCase()
+  const audioTypes: Record<string, string> = { m4a: 'audio/mp4', mp3: 'audio/mpeg', wav: 'audio/wav', aac: 'audio/aac', ogg: 'audio/ogg', flac: 'audio/flac', webm: 'audio/webm' }
+  if (extension && audioTypes[extension])
+    return audioTypes[extension]
   if (extension === 'srt')
     return 'application/x-subrip'
   if (extension === 'vtt')

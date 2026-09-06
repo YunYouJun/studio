@@ -1,0 +1,4 @@
+interface:
+  display_name: "Studio Campaign 视频"
+  short_description: "检查、渲染并验证 Campaign 横竖版视频，准备交接回执"
+  default_prompt: "使用 $studio-campaign-video 检查当前 Campaign 视频工程，完成横竖版验证并准备可审计交接。"

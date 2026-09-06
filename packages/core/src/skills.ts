@@ -38,6 +38,15 @@ export const skillRecipes: SkillRecipe[] = [
     availability: 'ready',
   },
   {
+    id: 'finalize-campaign-video',
+    title: '收口 Campaign 视频',
+    description: '检查 HyperFrames 工程的版本、时长、字幕与音轨漂移，协作完成横竖版渲染，验证成片并准备 Drive 上传与 Studio 回执。',
+    trigger: '脚本、分镜和选定 Take 已冻结，准备预览或导出成片时',
+    inputs: ['Campaign source revision', 'HyperFrames 工程', '横竖版目标规格'],
+    outputs: ['成片 SHA-256 与媒体探测结果', 'Drive 上传交接清单', '审批门控的 Studio 回执草稿'],
+    availability: 'ready',
+  },
+  {
     id: 'prepare-platform-pack',
     title: '生成多平台发布包',
     description: '基于同一份事实素材，为不同平台生成标题、正文、标签、封面文案与发布检查项。',

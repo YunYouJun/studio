@@ -2,10 +2,12 @@
 import type { Campaign, RecordingOperation, RecordingRole, RecordingTake } from '@yunyoujun/studio-core'
 import { CheckCircle2, FileAudio2, FileVideo2, SlidersHorizontal, Sparkles, Undo2 } from '@lucide/vue'
 import { $fetch } from 'ofetch'
+import { NuxtLink } from '#components'
 import { computed, shallowRef } from '#imports'
 import { getApiErrorMessage } from '../../utils/api-errors'
 import { Badge } from '../ui/badge'
 import { Button } from '../ui/button'
+import RecordingTakeUpload from './RecordingTakeUpload.vue'
 
 interface Props {
   campaign: Campaign
@@ -88,6 +90,10 @@ async function setSelected(take: RecordingTake, selected: boolean): Promise<void
 
 <template>
   <div class="recording-workspace">
+    <NuxtLink :to="`/campaigns/${encodeURIComponent(props.campaign.id)}?tab=recording-script`">
+      打开本期真人提词 →
+    </NuxtLink>
+    <RecordingTakeUpload :key="props.campaign.id" :campaign="props.campaign" @changed="emit('changed')" />
     <ol class="recording-flow" aria-label="真人录制处理流程">
       <li><span>01</span><strong>原始录制</strong><small>Drive 冻结源文件</small></li>
       <li><span>02</span><strong>技术处理</strong><small>体检、降噪与剪辑</small></li>
@@ -120,6 +126,18 @@ async function setSelected(take: RecordingTake, selected: boolean): Promise<void
           <div><span>RAW</span><code>{{ take.originalAssetId }}</code></div>
           <i aria-hidden="true">→</i>
           <div><span>EDIT</span><code>{{ take.processedAssetId || '保留原始素材' }}</code></div>
+        </div>
+
+        <div v-if="take.role === 'narration'" class="recording-audio-preview">
+          <template v-for="assetId in [take.originalAssetId, take.processedAssetId].filter(Boolean)" :key="assetId">
+            <label v-if="assetId && /^[a-z0-9][\w.:-]{0,159}$/iu.test(assetId)">
+              {{ assetId === take.originalAssetId ? '原始录音' : '处理后录音' }}
+              <audio controls preload="none" :src="`/api/drive/items/${encodeURIComponent(assetId)}/download`" />
+            </label>
+          </template>
+          <p v-if="take.status === 'captured'">
+            下一步：在本期 Codex 工作区请求「处理录音 {{ take.id }}，保留原件，返回技术检查与处理回执；不要自动选用或发布」。
+          </p>
         </div>
 
         <div v-if="take.operations.length" class="recording-operations">
@@ -165,7 +183,7 @@ async function setSelected(take: RecordingTake, selected: boolean): Promise<void
     <div v-else class="recording-empty">
       <Sparkles :size="20" />
       <strong>尚未导入真人录制 Take</strong>
-      <p>先把原始录音或录屏上传到 Drive，再让处理 recipe 返回带 SHA-256 的 Recording Take 回执。</p>
+      <p>使用上方入口导入 iPhone 录音；技术处理完成后，可在这里对比试听并选用。</p>
     </div>
 
     <p v-if="errorMessage" class="form-error" role="alert">
@@ -173,3 +191,9 @@ async function setSelected(take: RecordingTake, selected: boolean): Promise<void
     </p>
   </div>
 </template>
+
+<style scoped>
+.recording-audio-preview { display: grid; gap: 12px; }
+.recording-audio-preview label { display: grid; gap: 6px; }
+.recording-audio-preview audio { width: 100%; }
+</style>

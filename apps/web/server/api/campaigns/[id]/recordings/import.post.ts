@@ -40,7 +40,7 @@ export default defineEventHandler(async (event) => {
     retryable: false,
     skillId: 'process-recording-take',
     status: 'requires_action',
-    summary: '录制 Take 已归档并完成技术处理，等待人工试听或预览',
+    summary: input.receipt.status === 'captured' ? '原始录制 Take 已归档，等待技术检查与处理' : '录制 Take 已归档并完成技术处理，等待人工试听或预览',
     warnings: input.receipt.warnings,
   }))
 

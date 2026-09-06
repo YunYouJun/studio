@@ -378,6 +378,20 @@ export const campaignRecordingWorkflowSchema = z.object({
   }
 })
 
+const seriesVoiceoverVoiceSchema = z.object({
+  label: z.string().trim().min(1).max(80),
+  speed: z.number().min(0.5).max(2),
+  voiceId: z.string().trim().min(1).max(160),
+  voiceKind: z.enum(['cloned', 'preset']),
+})
+
+const seriesVoiceoverProfileSchema = z.object({
+  defaultVoice: seriesVoiceoverVoiceSchema,
+  longFormVoice: seriesVoiceoverVoiceSchema.optional(),
+  model: z.string().trim().min(1).max(120),
+  provider: z.enum(['elevenlabs', 'minimax']),
+})
+
 export const contentSeriesSchema = z.object({
   createdAt: z.iso.datetime({ offset: true }),
   defaultPlatforms: z.array(platformSchema).min(1).max(PLATFORM_IDS.length),
@@ -389,6 +403,7 @@ export const contentSeriesSchema = z.object({
   tagline: z.string().trim().min(1).max(160),
   title: z.string().trim().min(1).max(160),
   updatedAt: z.iso.datetime({ offset: true }),
+  voiceoverProfile: seriesVoiceoverProfileSchema.optional(),
 })
 
 export const studioProjectSchema = z.object({
@@ -627,6 +642,7 @@ export const createContentSeriesSchema = z.object({
   summary: z.string().trim().min(1).max(600),
   tagline: z.string().trim().min(1).max(160),
   title: z.string().trim().min(1).max(160),
+  voiceoverProfile: seriesVoiceoverProfileSchema.optional(),
 })
 
 export const updateCampaignSchema = z.object({

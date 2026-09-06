@@ -114,6 +114,16 @@ describe('studio factories', () => {
       summary: 'A recurring series for playful developer tools.',
       tagline: 'Turn strange ideas into playful websites',
       title: 'Dream Workshop',
+      voiceoverProfile: {
+        defaultVoice: {
+          label: '小云·俏皮萌妹',
+          speed: 1,
+          voiceId: 'qiaopi_mengmei',
+          voiceKind: 'preset',
+        },
+        model: 'speech-2.8-hd',
+        provider: 'minimax',
+      },
     })
     const receipt = createStudioReceipt({
       kind: 'series_created',
@@ -123,6 +133,7 @@ describe('studio factories', () => {
 
     expect(series.id).toMatch(/^dream-workshop-/)
     expect(series.status).toBe('active')
+    expect(series.voiceoverProfile?.defaultVoice.voiceId).toBe('qiaopi_mengmei')
     expect(receipt).toMatchObject({ kind: 'series_created', seriesId: series.id })
     expect(receipt.campaignId).toBeUndefined()
   })

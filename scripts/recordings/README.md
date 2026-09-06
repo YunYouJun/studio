@@ -2,6 +2,21 @@
 
 这个目录提供 `process-recording-take` 的本地执行入口。它处理本地录音或录屏，保留不可变原件，生成派生文件、技术指标、处理回执和 Drive 上传交接清单；它不持有 COS 密钥、不代理媒体字节，也不发布内容。
 
+## 从 iPhone 开始
+
+录制前，在 Campaign 卡片点「真人提词」，或打开 `/campaigns/<campaignId>?tab=recording-script`。页面从当前版本 `script.md` 中提取 `### 镜头名 / 作者` 的正文，支持调整字号、复制纯口播与展开完整发音备注；不复制维护第二份稿件，也不将预览视为审批。没有明确作者标记时显示提示，不擅自把整份脚本当作真人口播。
+
+本地稿尚未同步到 Campaign 时，可在 `pnpm studio` 启动的本地工作台打开 `/recordings/<campaignId>`：只读预览所连接 Git 工作区中的 `script.md`，明确标记为本地草稿。该入口仅限已认证的本机开发模式，不创建控制记录、不提交 Git、不改变审批。修改文案后点击「重新读取本地文案」；正式制作前仍需对齐 Campaign 版本。此本地启动模式不提供生产 Drive 上传凭据，录音归档须回到已配置 Drive 的工作台。
+
+1. 用「语音备忘录」在安静房间录制。手机距嘴约 15–20 cm、略偏侧，首尾各留 3 秒安静，分两遍录。
+2. 将录音命名为 `ak-ui-开场-take01` / `ak-ui-开场-take02`，分享 → AirDrop → Mac。保留原始 M4A，不通过聊天软件转成语音消息，不预先裁剪、降噪。
+3. 打开 Studio → 本期 Campaign →「录制」→ 选择文件 → 本地试听 →「上传原件并关联本期」。当前单文件限制小于 128 MiB，浏览器必须能读取音频时长。
+4. 导入后状态为 `captured`，不是技术就绪。上传走现有 Drive / COS 短期授权，校验 SHA-256；Campaign 只记录资产 ID 与哈希。若关联失败，留在当前页面重试，已上传的素材不会再次上传；离开页面前记下显示的素材 ID。
+5. 在本期 Codex 工作区请求：`处理录音 <takeId>，保留原件，返回技术检查与处理回执；不要自动选用或发布`。处理端从 Drive 获取该原件、核验哈希，复用同一个 takeId 和 original assetId，按下文完成处理与回执导入。不要将同一个原件重复上传。
+6. 回到「录制」对比原始 / 处理后声音；技术就绪后人工选用，再合成待审视频。
+
+技术处理仍由本地 recipe / Codex 执行，文件上传本身不会自动启动处理或生成成片。真人录音的表现力由人工试听确认；技术就绪仅表示技术检查完成。
+
 ## 处理档位
 
 | profile | 输入 | 输出与用途 |
@@ -34,7 +49,7 @@ pnpm recording:process -- \
 
 ## 2. 通过 Drive 上传
 
-按 `uploadHandoff.items` 逐一调用 Drive 的 `createUpload -> COS 直传 -> completeUpload`，并核对 Drive 返回的权威 SHA-256 与清单完全一致。当前 Studio 仓库不暴露可安全复用的生产直传接口，因此这里有意停在交接清单，不把长期 COS 密钥塞进 Studio。
+按 `uploadHandoff.items` 逐一调用 Drive 的 `createUpload -> COS 直传 -> completeUpload`，并核对 Drive 返回的权威 SHA-256 与清单完全一致。Studio 浏览器入口已通过 `/api/drive/uploads` 和 `/api/drive/uploads/:uploadId/complete` 使用短期授权直传；本地处理脚本仍只生成交接清单，不读取或保存长期 COS 密钥。若原件已从录制页面导入，核验后复用其 assetId，只上传新派生件。
 
 至少上传 `original`；存在 `processed` 或 `transcript` 时也必须分别上传。不要把短时签名 URL、Bucket 或 ObjectKey 写进 Campaign。
 

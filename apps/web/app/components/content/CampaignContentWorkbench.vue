@@ -3,6 +3,8 @@ import type { Campaign } from '@yunyoujun/studio-core'
 import { ArrowLeft, ArrowUpRight, CircleDotDashed, FileText, Film, Layers3, PanelsTopLeft } from '@lucide/vue'
 import { CAMPAIGN_STAGE_LABELS } from '@yunyoujun/studio-core'
 import { NuxtLink } from '#components'
+import { computed, useRoute, useRouter } from '#imports'
+import RecordingScriptPreview from '../recordings/RecordingScriptPreview.vue'
 import { Badge } from '../ui/badge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs'
 import ContentDocumentPanel from './ContentDocumentPanel.vue'
@@ -15,6 +17,13 @@ interface Props {
 }
 
 const props = defineProps<Props>()
+const route = useRoute()
+const router = useRouter()
+const tabNames = ['brief', 'recording-script', 'script', 'storyboard', 'video', 'platforms']
+const activeTab = computed({
+  get: () => typeof route.query.tab === 'string' && tabNames.includes(route.query.tab) ? route.query.tab : 'brief',
+  set: (tab: string | number) => { void router.replace({ query: { ...route.query, tab: String(tab) } }) },
+})
 </script>
 
 <template>
@@ -54,13 +63,16 @@ const props = defineProps<Props>()
     </div>
 
     <div class="content-workbench-grid">
-      <Tabs default-value="brief" class="content-tabs">
+      <Tabs v-model="activeTab" class="content-tabs">
         <TabsList aria-label="Campaign 内容产物">
           <TabsTrigger value="brief">
             <PanelsTopLeft :size="15" />Brief
           </TabsTrigger>
           <TabsTrigger value="script">
             <FileText :size="15" />脚本
+          </TabsTrigger>
+          <TabsTrigger value="recording-script">
+            <FileText :size="15" />真人提词
           </TabsTrigger>
           <TabsTrigger value="storyboard">
             <Layers3 :size="15" />分镜
@@ -78,6 +90,9 @@ const props = defineProps<Props>()
         </TabsContent>
         <TabsContent value="script">
           <ContentDocumentPanel :document="props.campaign.content.script" />
+        </TabsContent>
+        <TabsContent value="recording-script">
+          <RecordingScriptPreview :key="props.campaign.content.script.contentHash" :document="props.campaign.content.script" />
         </TabsContent>
         <TabsContent value="storyboard">
           <ContentDocumentPanel :document="props.campaign.content.storyboard" />
@@ -204,7 +219,7 @@ const props = defineProps<Props>()
   border: 1px solid var(--line-strong);
   border-radius: 0;
   background: var(--control-background);
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(3, 1fr);
 }
 
 .content-tabs :deep(.ui-tabs-trigger) {

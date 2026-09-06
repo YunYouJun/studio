@@ -1,4 +1,21 @@
-import type { Campaign, ContentSeries } from './types'
+import type { Campaign, ContentSeries, SeriesVoiceoverProfile } from './types'
+
+export const XIAOYUN_VOICEOVER_PROFILE = {
+  defaultVoice: {
+    label: '小云·俏皮萌妹',
+    speed: 1,
+    voiceId: 'qiaopi_mengmei',
+    voiceKind: 'preset',
+  },
+  longFormVoice: {
+    label: '小云·甜美女性',
+    speed: 1,
+    voiceId: 'female-tianmei',
+    voiceKind: 'preset',
+  },
+  model: 'speech-2.8-hd',
+  provider: 'minimax',
+} satisfies SeriesVoiceoverProfile
 
 export const defaultContentSeries: ContentSeries[] = [
   {
@@ -12,6 +29,7 @@ export const defaultContentSeries: ContentSeries[] = [
     tagline: '把奇怪的想法，做成好玩的网站',
     title: '小云梦工坊',
     updatedAt: '2026-08-10T00:00:00+08:00',
+    voiceoverProfile: XIAOYUN_VOICEOVER_PROFILE,
   },
 ]
 
@@ -29,4 +47,10 @@ export function getNextSeriesEpisodeNumber(campaigns: Campaign[], seriesId: stri
   return getSeriesCampaigns(campaigns, seriesId).reduce((highest, campaign) => {
     return Math.max(highest, campaign.series?.episodeNumber ?? 0)
   }, 0) + 1
+}
+
+export function getSeriesVoiceoverProfile(series: ContentSeries): SeriesVoiceoverProfile | undefined {
+  if (series.voiceoverProfile)
+    return series.voiceoverProfile
+  return series.id === 'xiaoyun-dream-workshop' ? XIAOYUN_VOICEOVER_PROFILE : undefined
 }

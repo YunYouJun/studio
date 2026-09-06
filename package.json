@@ -10,6 +10,7 @@
   "scripts": {
     "build": "pnpm -r --if-present run build",
     "dev": "pnpm --filter @yunyoujun/studio-web run dev",
+    "studio": "node scripts/start-studio.mjs",
     "generate": "pnpm --filter @yunyoujun/studio-web run generate",
     "lint": "eslint . --cache --concurrency=auto",
     "lint:fix": "pnpm run lint --fix",

@@ -124,3 +124,15 @@ PATCH /api/campaigns/:campaignId/recordings/:takeId
 ```
 
 One Take can be selected per role. Selection changes only the next non-destructive edit input, preserves every other Take, invalidates older publication approvals and records a Campaign audit receipt. Publication remains a separate, approval-gated workflow.
+
+## Campaign video finalization: `$studio-campaign-video`
+
+`$studio-campaign-video` runs after the script, storyboard and selected recording Takes are fixed for an exact source revision. It adds Studio-specific gates around a HyperFrames project: deterministic inspection catches duration, caption, mute, audio-candidate and source-revision drift; HyperFrames remains responsible for composition, preview, snapshots and rendering; and `ffprobe` plus SHA-256 verification describes the exact local output bytes.
+
+Verified binaries are handed to Drive/COS and remain `requires_action` until stable asset IDs and matching hashes exist. The Skill may then prepare a generic audit receipt for:
+
+```text
+POST /api/campaigns/:campaignId/receipts
+```
+
+That receipt does not mutate Campaign content, bind a preview, approve a publication or publish externally. A reviewed video can enter the content source only through a separate revision-checked Studio action. If a requested variant fails or the Campaign revision changes, the Skill preserves local outputs for diagnosis but does not claim a complete finalization.

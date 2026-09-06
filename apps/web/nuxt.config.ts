@@ -10,6 +10,7 @@ const cloudbaseServerEntry = fileURLToPath(import.meta.resolve('@cloudbase/js-sd
 const websocketServerEntry = fileURLToPath(import.meta.resolve('ws'))
 const websocketCommonJsEntry = studioRequire.resolve('ws')
 const studioRepositoryRoot = fileURLToPath(new URL('../..', import.meta.url))
+const studioLocalMode = process.env.NUXT_STUDIO_LOCAL_CODEX === 'true' && process.env.NODE_ENV !== 'production'
 const studioRuntime = resolveStudioRuntimeDefaults({
   appOrigin: process.env.NUXT_PUBLIC_APP_ORIGIN,
   devAuth: process.env.NUXT_STUDIO_DEV_AUTH,
@@ -73,6 +74,9 @@ export default defineNuxtConfig({
     studioGithubPrivateKeyPart1: process.env.NUXT_STUDIO_GITHUB_PRIVATE_KEY_PART1 ?? '',
     studioGithubPrivateKeyPart2: process.env.NUXT_STUDIO_GITHUB_PRIVATE_KEY_PART2 ?? '',
     studioGithubWebhookSecret: process.env.NUXT_STUDIO_GITHUB_WEBHOOK_SECRET ?? '',
+    studioLocalCodex: process.env.NUXT_STUDIO_LOCAL_CODEX ?? 'false',
+    studioLocalOrigin: process.env.NUXT_STUDIO_LOCAL_ORIGIN ?? 'http://localhost:3000',
+    studioRepositoryRoot: process.env.NUXT_STUDIO_REPOSITORY_ROOT ?? studioRepositoryRoot,
     studioStorageDriver: process.env.NUXT_STUDIO_STORAGE_DRIVER ?? (process.env.NODE_ENV === 'production' ? 'cloudbase' : 'memory'),
     studioReadOnly: process.env.NUXT_STUDIO_READ_ONLY ?? 'false',
     studioAllowedUserIds: process.env.NUXT_STUDIO_ALLOWED_USER_IDS ?? '',
@@ -107,6 +111,7 @@ export default defineNuxtConfig({
       ssoOrigin: process.env.NUXT_PUBLIC_SSO_ORIGIN ?? 'https://www.yunle.fun',
       ssoRedirectUri: process.env.NUXT_PUBLIC_SSO_REDIRECT_URI ?? 'https://studio.yunyoujun.cn/',
       studioDevAuthEnabled: studioRuntime.devAuthEnabled,
+      studioLocalCodexEnabled: process.env.NUXT_STUDIO_LOCAL_CODEX === 'true' && !studioRuntime.production,
     },
   },
 
@@ -139,9 +144,9 @@ export default defineNuxtConfig({
     imports: false,
     preset: 'node-server',
     storage: {
-      studio: {
-        driver: 'memory',
-      },
+      studio: studioLocalMode
+        ? { base: resolve(studioRepositoryRoot, '.studio/control'), driver: 'fs' }
+        : { driver: 'memory' },
     },
     routeRules: {
       '/api/**': {

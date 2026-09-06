@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import type { Campaign, ContentSeries } from '@yunyoujun/studio-core'
 import { ArrowRight, Clapperboard, ListChecks, RadioTower } from '@lucide/vue'
-import { getCampaignWorkbenchView, getSeriesCampaigns } from '@yunyoujun/studio-core'
+import { getCampaignWorkbenchView, getSeriesCampaigns, getSeriesVoiceoverProfile } from '@yunyoujun/studio-core'
 import { NuxtLink } from '#components'
 import { computed } from '#imports'
 import PlatformLabel from '../PlatformLabel.vue'
 import { Badge } from '../ui/badge'
 import { Button } from '../ui/button'
+import SeriesVoiceoverProfile from './SeriesVoiceoverProfile.vue'
 
 interface Props {
   campaigns: Campaign[]
@@ -17,6 +18,7 @@ const props = defineProps<Props>()
 
 const episodes = computed(() => getSeriesCampaigns(props.campaigns, props.series.id))
 const createEpisodeUrl = computed(() => `/?view=planning&series=${encodeURIComponent(props.series.id)}&create=1`)
+const voiceoverProfile = computed(() => getSeriesVoiceoverProfile(props.series))
 
 function getCampaignUrl(campaign: Campaign): string {
   const view = getCampaignWorkbenchView(campaign.stage)
@@ -63,6 +65,11 @@ const phaseOneSteps = [
         <div><span>当前下一步</span><strong>{{ props.series.nextAction }}</strong></div>
       </div>
     </section>
+
+    <SeriesVoiceoverProfile
+      v-if="voiceoverProfile"
+      :profile="voiceoverProfile"
+    />
 
     <section class="series-phase">
       <header>

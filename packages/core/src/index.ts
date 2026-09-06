@@ -48,7 +48,13 @@ export {
   isSocialDynamicPlatform,
 } from './publications'
 export type { RequiredPlatformPackField } from './publications'
-export { defaultContentSeries, getNextSeriesEpisodeNumber, getSeriesCampaigns } from './series'
+export {
+  defaultContentSeries,
+  getNextSeriesEpisodeNumber,
+  getSeriesCampaigns,
+  getSeriesVoiceoverProfile,
+  XIAOYUN_VOICEOVER_PROFILE,
+} from './series'
 export { skillRecipes } from './skills'
 export { calculateWorkbenchMetrics, createWorkbenchSnapshot } from './snapshot'
 export type {
@@ -92,6 +98,8 @@ export type {
   RecordingTake,
   RecordingTakeReceipt,
   RecordingTakeStatus,
+  SeriesVoiceoverProfile,
+  SeriesVoiceoverVoice,
   SkillAvailability,
   SkillRecipe,
   StudioProject,

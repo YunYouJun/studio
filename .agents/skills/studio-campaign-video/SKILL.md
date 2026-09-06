@@ -1,0 +1,37 @@
+---
+name: studio-campaign-video
+description: Inspect, finalize, and verify approval-gated HyperFrames video outputs for a YunYouJun Studio Campaign, then prepare Drive/COS upload handoffs and Studio receipt drafts. Use after the Campaign script, storyboard, and selected recording takes are fixed; when checking timeline, audio, caption, or source-revision drift; when producing 16:9 or 9:16 deliverables; or when validating rendered media before human review. Do not use for concept development, scriptwriting, per-Take processing, cover generation, or external publication.
+---
+
+# Studio Campaign Video
+
+Close the gap between an approved Campaign source and reviewable video files without moving creative ownership, media storage, or durable Campaign state into the Skill.
+
+## Workflow
+
+1. Read the current Campaign, content `sourceRevision`, storyboard, selected recording Takes, target publication packs, and existing receipts. Do not infer approval from file presence.
+2. Read [references/contract.md](references/contract.md) before creating a request, upload handoff, or receipt draft.
+3. Create a versioned request JSON in the ignored `.studio` workspace and run `node scripts/studio-video.mjs inspect --request PATH` from this Skill directory.
+4. Stop on every blocking issue. Resolve source-revision, timeline, caption, audio-selection, or muted-track drift before changing animation or rendering.
+5. For HyperFrames composition changes, invoke `$hyperframes` and follow its routed CLI, animation, audio, keyframe, and snapshot guidance. Preserve the Campaign storyboard and selected Takes as the source of truth.
+6. Run the project-provided HyperFrames check and inspect snapshots around openings, cuts, captions, safe areas, and the closing frame. Obtain human preview confirmation before expensive final renders.
+7. Render only the explicitly requested variants. Keep platform-native framing in separate 16:9 and 9:16 outputs when one export cannot satisfy both packs.
+8. Run `node scripts/studio-video.mjs verify --request PATH`. Treat dimensions, duration, required audio, SHA-256, and probe failures as blocking.
+9. Upload verified files through an authorized Drive/COS adapter. Return the upload handoff and a Studio receipt draft; submit a receipt only after uploads succeed and the Campaign revision still matches.
+10. End with human review in Studio. Never approve or publish a platform pack.
+
+## Failure behavior
+
+- If the Campaign or source revision changed, stop and inspect the new snapshot. Do not silently rebase or retry.
+- If a newer or revision-matching audio candidate is not the selected composition source, stop for an explicit selection.
+- If one target fails, keep successful local files but do not claim a complete finalization or submit a partial success receipt.
+- If no Drive/COS adapter is available, return `requires_action` with absolute local paths and integrity metadata. Never invent asset IDs or upload receipts.
+- If the final visual or editorial judgment is uncertain, preserve the preview and ask for review; technical verification is not creative approval.
+
+## Boundaries
+
+- Studio owns Campaign state, exact revisions, selected Takes, approvals, publication packs, and durable receipts.
+- The private content repository owns editable scripts, storyboards, and stable asset-reference manifests.
+- HyperFrames owns composition, animation, audio placement, preview, snapshots, and rendering behavior.
+- Drive/COS owns binary video assets.
+- This Skill owns one bounded inspection/finalization run and no durable state.

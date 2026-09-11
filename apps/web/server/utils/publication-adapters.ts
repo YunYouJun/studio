@@ -17,6 +17,11 @@ export function getPublicationAdapterSnapshot(event: H3Event): PublicationAdapte
     && String(config.studioDriveSpaceId || ''),
   )
   return {
+    bilibili: {
+      browserHandoff: true,
+      configured: false,
+      detail: '通过 B 站创作中心上传完整视频；审核通过并核对公开视频后回写 BV 链接',
+    },
     x: {
       browserHandoff: true,
       configured: xConfigured && driveConfigured,

@@ -2,8 +2,9 @@
 import type { AssetKind, Campaign } from '@yunyoujun/studio-core'
 import { Link2, Plus } from '@lucide/vue'
 import { $fetch } from 'ofetch'
-import { shallowRef, watch } from '#imports'
-import { useDriveUpload } from '../../composables/useDriveUpload'
+import { computed, shallowRef, watch } from '#imports'
+import { STUDIO_DRIVE_SMALL_FILE_MAX_BYTES } from '../../../config/drive-upload'
+import { studioUploadContentType, useDriveUpload } from '../../composables/useDriveUpload'
 import { useWorkbenchMutation } from '../../composables/useWorkbenchMutation'
 import { Button } from '../ui/button'
 import { Input } from '../ui/input'
@@ -27,6 +28,9 @@ const sha256 = shallowRef('')
 const selectedFile = shallowRef<File>()
 const { errorMessage, pending, run } = useWorkbenchMutation()
 const driveUpload = useDriveUpload()
+const uploadCapacityError = computed(() => selectedFile.value && selectedFile.value.size > STUDIO_DRIVE_SMALL_FILE_MAX_BYTES
+  ? '文件超过网页上传的 128 MiB 上限，请通过 Drive 维护导入后在下方关联素材。'
+  : '')
 
 watch(() => props.campaigns, (campaigns) => {
   if (!campaigns.some(campaign => campaign.id === campaignId.value))
@@ -51,11 +55,14 @@ async function uploadSelectedFile(): Promise<void> {
   assetId.value = completed.assetId
   sha256.value = completed.sha256
   label.value ||= file.name
-  if (file.type.startsWith('audio/'))
+  const contentType = studioUploadContentType(file)
+  if (['application/x-subrip', 'text/vtt'].includes(contentType))
+    kind.value = 'subtitle'
+  else if (contentType.startsWith('audio/'))
     kind.value = 'audio'
-  else if (file.type.startsWith('video/'))
+  else if (contentType.startsWith('video/'))
     kind.value = 'video'
-  else if (file.type.startsWith('image/') && kind.value !== 'cover')
+  else if (contentType.startsWith('image/') && kind.value !== 'cover')
     kind.value = 'image'
 }
 
@@ -114,6 +121,7 @@ async function submit(): Promise<void> {
           <option value="audio">音频</option>
           <option value="cover">封面</option>
           <option value="image">图片</option>
+          <option value="subtitle">字幕</option>
         </select>
       </label>
       <label>
@@ -126,13 +134,20 @@ async function submit(): Promise<void> {
       <div>
         <span class="utility-label">Private COS direct upload</span>
         <strong id="asset-direct-upload-title">先上传到 Drive，再自动回填引用</strong>
-        <small>文件字节直达私有 COS；Studio 服务端只转发 reserve / complete 元数据。</small>
+        <small>支持小于 128 MiB 的音频、图片、字幕等文件；较大视频导入 Drive 后可在下方关联。</small>
       </div>
-      <input aria-label="选择要上传到 Drive 的素材文件" type="file" accept="audio/*,image/*,video/*,.json,.srt,.vtt" @change="selectFile">
-      <Button type="button" variant="outline" :disabled="!selectedFile || driveUpload.pending.value" @click="uploadSelectedFile">
-        {{ driveUpload.pending.value ? '正在直传' : '上传并验收' }}
+      <input aria-label="选择要上传到 Drive 的素材文件" type="file" accept="audio/*,image/*,video/*,.json,.srt,.vtt" :disabled="driveUpload.pending.value" @change="selectFile">
+      <Button type="button" variant="outline" :disabled="!selectedFile || driveUpload.pending.value || Boolean(uploadCapacityError)" @click="uploadSelectedFile">
+        {{ driveUpload.pending.value ? '处理中' : driveUpload.errorMessage.value ? '继续重试' : '上传并验收' }}
       </Button>
-      <progress v-if="driveUpload.progress.value" :value="driveUpload.progress.value.percent" max="1" />
+      <small v-if="selectedFile">{{ selectedFile.name }} · {{ (selectedFile.size / 1024 / 1024).toFixed(2) }} MiB</small>
+      <p v-if="uploadCapacityError" class="form-error" role="alert">
+        {{ uploadCapacityError }}
+      </p>
+      <p v-if="driveUpload.stage.value !== 'idle'" role="status" aria-live="polite">
+        {{ { reserving: '正在申请上传授权', uploading: '正在上传文件', verifying: '上传完成，正在校验文件', ready: '校验通过，可以关联素材' }[driveUpload.stage.value] }}
+      </p>
+      <progress v-if="driveUpload.progress.value" aria-label="文件上传进度" :value="driveUpload.progress.value.percent" max="1" />
       <p v-if="driveUpload.errorMessage.value" class="form-error" role="alert">
         {{ driveUpload.errorMessage.value }}
       </p>

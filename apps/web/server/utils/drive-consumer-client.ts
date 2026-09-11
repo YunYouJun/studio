@@ -132,17 +132,22 @@ export function createStudioDriveConsumerClient(input: {
 
 async function mapDriveFailure(response: Response) {
   const payload = await response.json().catch(() => undefined) as unknown
-  const envelope = isRecord(payload) && isRecord(payload.error) ? payload.error : payload
+  const root = isRecord(payload) ? payload : {}
+  const nested = isRecord(root.data) ? root.data : root
+  const envelope = isRecord(nested.error) ? nested.error : isRecord(root.error) ? root.error : nested
   const problem = isRecord(envelope) ? envelope as DriveProblem : {}
-  const statusCode = Number.isSafeInteger(problem.status) ? Number(problem.status) : response.status
+  // An upstream 401 must never masquerade as an expired Studio browser session.
+  const statusCode = response.status === 401 ? 502 : response.status
   return createError({
     data: {
       code: typeof problem.code === 'string' ? problem.code : 'DRIVE_ERROR',
+      origin: 'drive',
       requestId: typeof problem.requestId === 'string' ? problem.requestId : response.headers.get('x-request-id') ?? 'request-unavailable',
       retryable: problem.retryable === true,
+      upstreamStatus: response.status,
     },
     statusCode,
-    statusMessage: typeof problem.message === 'string' ? problem.message : 'Drive upload request failed',
+    statusMessage: typeof problem.message === 'string' ? problem.message : typeof root.statusMessage === 'string' ? root.statusMessage : 'Drive upload request failed',
   })
 }
 

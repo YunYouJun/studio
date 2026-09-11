@@ -6,7 +6,7 @@ import type {
   PublicationDispatchApiResult,
 } from '../../../shared/publication-adapters'
 import { Copy, Download, ExternalLink, FilePenLine, Send, ShieldCheck } from '@lucide/vue'
-import { buildXPublicationText, countXWeightedCharacters } from '@yunyoujun/studio-core'
+import { buildXPublicationText, countXWeightedCharacters, PLATFORM_LABELS, resolveBilibiliVideoUrl } from '@yunyoujun/studio-core'
 import { $fetch } from 'ofetch'
 import { computed, shallowRef, watch } from '#imports'
 import { useWorkbenchMutation } from '../../composables/useWorkbenchMutation'
@@ -49,20 +49,23 @@ const result = shallowRef<DispatchResult>()
 const copyStatus = shallowRef('')
 const { errorMessage, pending, run } = useWorkbenchMutation()
 
-const postText = computed(() => props.publication.pack ? buildXPublicationText(props.publication.pack) : '')
+const isBilibili = computed(() => props.publication.platform === 'bilibili')
+const platformLabel = computed(() => PLATFORM_LABELS[props.publication.platform])
+const postText = computed(() => props.publication.pack ? isBilibili.value ? props.publication.pack.body : buildXPublicationText(props.publication.pack) : '')
 const weightedCharacters = computed(() => countXWeightedCharacters(postText.value))
 const pinnedAssets = computed(() => props.publication.pack?.assetIds.map((assetId) => {
   return props.campaign.assets.find(asset => asset.assetId === assetId)
 }) ?? [])
-const browserMode = computed(() => !props.adapter.configured && props.adapter.browserHandoff)
+const browserMode = computed(() => props.adapter.browserHandoff
+  && (!props.adapter.configured || Boolean(props.publication.dispatch?.attemptId.startsWith('browser-'))))
 const handoff = computed(() => result.value?.outcome === 'handoff' ? result.value : undefined)
 const completedResult = computed(() => result.value?.outcome === 'handoff' ? undefined : result.value)
-const validPublicationUrl = computed(() => isXStatusUrl(publicationUrl.value))
+const validPublicationUrl = computed(() => isBilibili.value ? Boolean(resolveBilibiliVideoUrl(publicationUrl.value.trim())) : isXStatusUrl(publicationUrl.value))
 const canDispatch = computed(() => (props.adapter.configured || props.adapter.browserHandoff)
   && props.publication.status === 'ready'
   && Boolean(props.publication.pack)
   && weightedCharacters.value > 0
-  && weightedCharacters.value <= 280)
+  && (isBilibili.value || weightedCharacters.value <= 280))
 
 watch(open, (isOpen) => {
   if (!isOpen)
@@ -70,7 +73,19 @@ watch(open, (isOpen) => {
   confirmed.value = false
   copyStatus.value = ''
   publicationUrl.value = ''
-  result.value = undefined
+  const dispatch = props.publication.dispatch
+  result.value = props.publication.status === 'publishing' && browserMode.value && dispatch
+    ? {
+        assets: pinnedAssets.value.flatMap(asset => asset?.sha256 ? [{ assetId: asset.assetId, downloadUrl: `/api/drive/items/${encodeURIComponent(asset.assetId)}/download`, label: asset.label, sha256: asset.sha256 }] : []),
+        attemptId: dispatch.attemptId,
+        campaignRevision: props.campaign.revision,
+        detail: '恢复已有投稿记录；先核对稿件管理与公开页面，不要再次上传或重复提交。',
+        outcome: 'handoff',
+        postText: postText.value,
+        receiptId: '',
+        targetUrl: isBilibili.value ? 'https://member.bilibili.com/platform/upload-manager/article' : 'https://x.com',
+      }
+    : undefined
 })
 
 async function dispatch(): Promise<void> {
@@ -81,7 +96,7 @@ async function dispatch(): Promise<void> {
     popup.opener = null
   const endpoint = browserMode.value ? 'handoff' : 'dispatch'
   const authorization = await run(() => $fetch<{ archiveId: string, lease: ArchiveExecutionLease }>(
-    `/api/campaigns/${props.campaign.id}/publications/x/lease`,
+    `/api/campaigns/${props.campaign.id}/publications/${props.publication.platform}/lease`,
     { method: 'POST' },
   ))
   if (!authorization) {
@@ -89,11 +104,11 @@ async function dispatch(): Promise<void> {
     return
   }
   const response = await run(() => $fetch<DispatchResult>(
-    `/api/campaigns/${props.campaign.id}/publications/x/${endpoint}`,
+    `/api/campaigns/${props.campaign.id}/publications/${props.publication.platform}/${endpoint}`,
     {
       body: {
         confirmation: browserMode.value
-          ? 'publish-approved-x-browser-handoff'
+          ? `publish-approved-${props.publication.platform}-browser-handoff`
           : 'publish-approved-x-pack',
         expectedRevision: props.campaign.revision,
         leaseId: authorization.lease.leaseId,
@@ -139,9 +154,9 @@ async function recordBrowserPublication(): Promise<void> {
   if (!currentHandoff || !validPublicationUrl.value)
     return
   const url = publicationUrl.value.trim()
-  const contentId = extractXStatusId(url)
+  const contentId = isBilibili.value ? resolveBilibiliVideoUrl(url)?.contentId : extractXStatusId(url)
   const response = await run(() => $fetch<PublicationRecordResponse>(
-    `/api/campaigns/${props.campaign.id}/publications/x`,
+    `/api/campaigns/${props.campaign.id}/publications/${props.publication.platform}`,
     {
       body: {
         ...(contentId ? { contentId } : {}),
@@ -178,17 +193,21 @@ function isXStatusUrl(value: string): boolean {
     <DialogContent class="publication-dispatch-dialog">
       <DialogHeader>
         <span class="dialog-signal"><Send :size="17" /></span>
-        <DialogTitle>最终确认并{{ browserMode ? '接力发布' : '发布到 X' }}</DialogTitle>
-        <DialogDescription>{{ browserMode ? '确认后会原子化记录批准，打开原帖并固定四张素材。回复 URL 写回前，队列始终停在 X。' : '这一步会同时固定批准快照并启动 X API Adapter。成功才解锁后续平台。' }}</DialogDescription>
+        <DialogTitle>最终确认并{{ browserMode ? '接力发布' : `发布到 ${platformLabel}` }}</DialogTitle>
+        <DialogDescription>{{ browserMode ? '打开平台投稿页并固定本次内容。上传成功或审核中不等于已发布，请在内容公开可访问后登记链接。' : '这一步会同时固定批准快照并启动 X API Adapter。成功才解锁后续平台。' }}</DialogDescription>
       </DialogHeader>
 
       <div class="dispatch-review">
         <section class="dispatch-post-preview">
           <div class="dispatch-post-meta">
-            <strong>@YunYouJun</strong>
-            <span>{{ weightedCharacters }} / 280</span>
+            <strong>{{ platformLabel }}</strong>
+            <span v-if="!isBilibili">{{ weightedCharacters }} / 280</span>
           </div>
+          <h3 v-if="isBilibili">
+            {{ props.publication.pack?.title }}
+          </h3>
           <p>{{ postText }}</p>
+          <small v-if="isBilibili">{{ props.publication.pack?.tags.join(' · ') }}</small>
         </section>
 
         <dl class="dispatch-audit-grid">
@@ -212,19 +231,19 @@ function isXStatusUrl(value: string): boolean {
 
         <label v-if="!result" class="dispatch-confirmation">
           <Checkbox v-model="confirmed" :disabled="!canDispatch || pending" />
-          <span>我已核对正文、四张素材及哈希、原帖链接与 source revision，并确认现在启动 X 发布流程。</span>
+          <span>我已核对投稿内容与素材，并确认现在启动{{ platformLabel }}发布流程。</span>
         </label>
 
         <div v-if="handoff" class="dispatch-handoff">
           <div class="dispatch-result" data-outcome="handoff">
-            <strong>最终批准已记录，队列已停在 X</strong>
+            <strong>投稿流程已启动，等待公开链接</strong>
             <p>{{ handoff.detail }}</p>
             <code>ATTEMPT {{ handoff.attemptId }}</code>
           </div>
 
           <div class="dispatch-handoff-actions">
             <Button type="button" size="sm" @click="openHandoffTarget">
-              <ExternalLink :size="15" />打开原帖回复
+              <ExternalLink :size="15" />打开投稿页面
             </Button>
             <Button type="button" size="sm" variant="outline" @click="copyPostText()">
               <Copy :size="15" />复制正文
@@ -233,7 +252,7 @@ function isXStatusUrl(value: string): boolean {
           </div>
 
           <div class="dispatch-downloads">
-            <strong>四张已固定素材</strong>
+            <strong>本次投稿素材</strong>
             <a v-for="(asset, index) in handoff.assets" :key="asset.assetId" :href="asset.downloadUrl" rel="noreferrer" target="_blank">
               <Download :size="14" />{{ index + 1 }}. {{ asset.label }}<code>{{ asset.sha256.slice(0, 12) }}…</code>
             </a>
@@ -241,8 +260,8 @@ function isXStatusUrl(value: string): boolean {
 
           <form class="dispatch-url-form" @submit.prevent="recordBrowserPublication">
             <label>
-              <span>回复 URL</span>
-              <Input v-model="publicationUrl" type="url" required placeholder="https://x.com/YunYouJun/status/…" />
+              <span>{{ isBilibili ? '审核通过后的公开视频 URL' : '帖子 URL' }}</span>
+              <Input v-model="publicationUrl" type="url" required :placeholder="isBilibili ? 'https://www.bilibili.com/video/BV…' : 'https://x.com/YunYouJun/status/…'" />
             </label>
             <Button type="submit" :disabled="!validPublicationUrl || pending">
               <ShieldCheck :size="15" />{{ pending ? '正在写回' : '写回 URL 并完成' }}
@@ -254,7 +273,7 @@ function isXStatusUrl(value: string): boolean {
           <strong>{{ completedResult.outcome === 'published' ? '发布成功' : completedResult.outcome === 'unknown' ? '结果待核对' : '发布失败' }}</strong>
           <p>{{ completedResult.detail }}</p>
           <a v-if="completedResult.url" :href="completedResult.url" rel="noreferrer" target="_blank">
-            查看 X 帖子 <ExternalLink :size="14" />
+            查看发布内容 <ExternalLink :size="14" />
           </a>
           <code>RECEIPT {{ completedResult.receiptId }}</code>
         </div>
@@ -277,7 +296,7 @@ function isXStatusUrl(value: string): boolean {
           :disabled="!canDispatch || !confirmed || pending"
           @click="dispatch"
         >
-          <Send :size="16" />{{ pending ? '正在固定批准' : browserMode ? '确认并打开原帖' : '确认发布到 X' }}
+          <Send :size="16" />{{ pending ? '正在固定批准' : browserMode ? '确认并打开投稿页' : '确认发布到 X' }}
         </Button>
       </DialogFooter>
     </DialogContent>

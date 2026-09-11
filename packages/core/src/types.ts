@@ -5,7 +5,7 @@ import type {
   RECEIPT_STATUSES,
 } from './constants'
 
-export type AssetKind = 'audio' | 'cover' | 'image' | 'video'
+export type AssetKind = 'audio' | 'cover' | 'image' | 'subtitle' | 'video'
 
 export type VoiceoverProviderId = 'elevenlabs' | 'minimax'
 
@@ -164,7 +164,7 @@ export interface PublicationApproval {
 }
 
 export interface PublicationDispatch {
-  adapter: 'x'
+  adapter: 'x' | 'bilibili-browser'
   assetHashes: Record<string, string>
   attemptId: string
   completedAt?: string
@@ -184,8 +184,19 @@ export interface Publication {
   pack?: PublicationPack
   platform: PlatformId
   publishedAt?: string
+  reconciliation?: PublicationReconciliation
   status: PublicationStatus
   url?: string
+}
+
+/** Owner-verified publication fact; it does not grant permission to publish again. */
+export interface PublicationReconciliation {
+  archiveId?: string
+  assetHashes: Record<string, string>
+  packHash: string
+  recordedAt: string
+  recordedBy: string
+  sourceRevision: number
 }
 
 export interface CampaignPublicationWave {

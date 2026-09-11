@@ -17,6 +17,7 @@ export type {
   CampaignArchiveTextFile,
   CampaignArchiveTombstone,
 } from './archive-types'
+export { resolveBilibiliVideoUrl } from './bilibili-publication'
 export { demoCampaigns, getCampaignProgress } from './campaigns'
 export {
   CAMPAIGN_EXECUTION_STAGES,
@@ -138,4 +139,5 @@ export type {
   CampaignWorkspacePublication,
   CampaignWorkspaceRevision,
 } from './workspace-types'
+
 export { buildXPublicationText, countXWeightedCharacters, isXPublicationTextValid } from './x'

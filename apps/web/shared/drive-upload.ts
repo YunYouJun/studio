@@ -1,5 +1,12 @@
-/** Largest file accepted by the initial synchronous Drive verification path. */
-export const STUDIO_DRIVE_SMALL_FILE_MAX_BYTES = 128 * 1024 * 1024 - 1
+export { STUDIO_DRIVE_SMALL_FILE_MAX_BYTES } from '../config/drive-upload'
+
+export type StudioDriveUploadStage = 'idle' | 'reserving' | 'uploading' | 'verifying' | 'ready'
+
+export interface StudioDriveUploadTransport {
+  reserve: (file: File, idempotencyKey: string) => Promise<StudioDriveUploadIntent>
+  transfer: (file: File, intent: StudioDriveUploadIntent, onProgress: (progress: StudioDriveUploadProgress) => void) => Promise<void>
+  complete: (uploadId: string, idempotencyKey: string) => Promise<StudioDriveVerifiedUpload>
+}
 
 /** Temporary COS values returned only for one exact Drive staging key. */
 export interface StudioDriveUploadCredentials {

@@ -393,6 +393,27 @@ describe('studio publication workflow', () => {
     })
   })
 
+  it('starts and reconciles a Bilibili browser attempt without treating upload as publication', () => {
+    const base: Campaign = { ...createCampaign(), targetPlatforms: ['bilibili'], publications: [{ platform: 'bilibili', status: 'planned' }] }
+    base.assets.push({ assetId: 'cover', kind: 'cover', label: 'Cover', provider: 'drive', sha256: 'b'.repeat(64) })
+    const prepared = prepareCampaignPublication(base, 3, 'bilibili', {
+      assetIds: ['drive-ak-ui-video', 'cover'],
+      body: 'Description',
+      format: 'video',
+      summary: 'Full video',
+      tags: ['UI'],
+      title: 'Title',
+    })
+    const campaign = { ...base, publications: prepared.publications, revision: 4 }
+    const started = beginCampaignPublicationDispatch(campaign, 4, 'bilibili', 'owner', { attemptId: 'bili-1' })
+    expect(started.publications[0]).toMatchObject({ status: 'publishing', dispatch: { adapter: 'bilibili-browser', state: 'in_progress' } })
+    const active = { ...campaign, ...started, revision: 5 }
+    expect(() => beginCampaignPublicationDispatch(active, 5, 'bilibili', 'owner')).toThrow()
+    expect(() => recordCampaignPublication(active, 5, 'bilibili', { publishedAt: '2026-09-10T00:00:00.000Z', url: 'https://member.bilibili.com/platform/home' }, new Date(), { archiveAuthorized: true })).toThrow('BV video URL')
+    const recorded = recordCampaignPublication(active, 5, 'bilibili', { publishedAt: '2026-09-10T00:00:00.000Z', url: 'https://www.bilibili.com/video/BV1uemABCEwY?share=1' }, new Date(), { archiveAuthorized: true })
+    expect(recorded.publications[0]).toMatchObject({ status: 'published', contentId: 'BV1uemABCEwY', url: 'https://www.bilibili.com/video/BV1uemABCEwY', dispatch: { state: 'succeeded' } })
+  })
+
   it('starts the X dispatch after archive authorization without creating a legacy TTL approval', () => {
     const base = {
       ...createCampaign(),

@@ -24,6 +24,7 @@ import {
   isSocialDynamicPlatform,
   isXPublicationTextValid,
   PLATFORM_LABELS,
+  resolveBilibiliVideoUrl,
 } from '@yunyoujun/studio-core'
 import { createError } from 'h3'
 import { createPublicationApproval, createPublicationPack } from './studio-factories'
@@ -464,8 +465,8 @@ export function beginCampaignPublicationDispatch(
 ): Pick<Campaign, 'nextAction' | 'publications'> {
   assertRevision(campaign, expectedRevision)
   assertCampaignHasNoActiveDispatch(campaign)
-  if (platform !== 'x')
-    throw createError({ statusCode: 400, statusMessage: `${PLATFORM_LABELS[platform]} has no automatic publication adapter` })
+  if (platform !== 'x' && platform !== 'bilibili')
+    throw createError({ statusCode: 400, statusMessage: `${PLATFORM_LABELS[platform]} has no publication adapter` })
 
   const index = findPublicationIndex(campaign, platform)
   const current = campaign.publications[index] as Publication
@@ -490,7 +491,7 @@ export function beginCampaignPublicationDispatch(
   publications[index] = {
     ...current,
     dispatch: {
-      adapter: 'x',
+      adapter: platform === 'bilibili' ? 'bilibili-browser' : 'x',
       assetHashes,
       attemptId,
       packHash: current.pack.contentHash,
@@ -503,7 +504,7 @@ export function beginCampaignPublicationDispatch(
   }
 
   return {
-    nextAction: 'X 发布 Adapter 正在执行；结果写回前禁止修改 Campaign 或启动后续平台',
+    nextAction: `${PLATFORM_LABELS[platform]} 发布正在执行；结果写回前禁止修改 Campaign 或启动后续平台`,
     publications,
   }
 }
@@ -606,6 +607,13 @@ export function recordCampaignPublication(
   assertRevision(campaign, expectedRevision)
   const index = findPublicationIndex(campaign, platform)
   const current = campaign.publications[index] as Publication
+
+  if (platform === 'bilibili' && current.pack?.format === 'video') {
+    const resolved = resolveBilibiliVideoUrl(input.url)
+    if (!resolved || (input.contentId && input.contentId !== resolved.contentId))
+      throw createError({ statusCode: 400, statusMessage: 'A matching canonical Bilibili BV video URL is required' })
+    input = { ...input, ...resolved }
+  }
 
   if (current.status !== 'published' && !options.archiveAuthorized) {
     const approval = isPublicationApprovedForPublish(campaign, platform, now)

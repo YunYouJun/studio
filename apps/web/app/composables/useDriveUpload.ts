@@ -1,33 +1,30 @@
 import type {
   StudioDriveUploadIntent,
   StudioDriveUploadProgress,
+  StudioDriveUploadStage,
   StudioDriveVerifiedUpload,
 } from '../../shared/drive-upload'
 import { $fetch } from 'ofetch'
 import { shallowRef } from 'vue'
 import { getApiErrorMessage } from '../utils/api-errors'
+import { createDriveUploadSession } from '../utils/drive-upload-session'
 
-/** Uploads one small file through Studio BFF control-plane calls and direct COS bytes. */
+/** Reserves, transfers and verifies with retry state scoped to this form. */
 export function useDriveUpload() {
   const errorMessage = shallowRef('')
   const pending = shallowRef(false)
   const progress = shallowRef<StudioDriveUploadProgress>()
-
-  async function upload(file: File, expectedSha256?: string): Promise<StudioDriveVerifiedUpload | undefined> {
-    pending.value = true
-    progress.value = undefined
-    errorMessage.value = ''
-    try {
-      const intent = await $fetch<StudioDriveUploadIntent>('/api/drive/uploads', {
-        body: {
-          bytes: file.size,
-          contentType: studioUploadContentType(file),
-          name: file.name,
-          parentId: null,
-        },
-        headers: { 'idempotency-key': `studio-reserve-${crypto.randomUUID()}` },
+  const stage = shallowRef<StudioDriveUploadStage>('idle')
+  const session = createDriveUploadSession({
+    reserve(file, idempotencyKey) {
+      progress.value = undefined
+      return $fetch<StudioDriveUploadIntent>('/api/drive/uploads', {
+        body: { bytes: file.size, contentType: studioUploadContentType(file), name: file.name, parentId: null },
+        headers: { 'idempotency-key': idempotencyKey },
         method: 'POST',
       })
+    },
+    async transfer(file, intent, onProgress) {
       const { default: COS } = await import('cos-js-sdk-v5')
       const credential = intent.capability.credentials
       const cos = new COS({
@@ -43,22 +40,24 @@ export function useDriveUpload() {
         ContentType: studioUploadContentType(file),
         Key: intent.capability.stagingKey,
         Region: credential.region,
-        onProgress(value) {
-          progress.value = {
-            loaded: value.loaded,
-            percent: value.percent,
-            speed: value.speed,
-            total: value.total,
-          }
-        },
+        onProgress,
       })
-      const completed = await $fetch<StudioDriveVerifiedUpload>(`/api/drive/uploads/${encodeURIComponent(intent.uploadId)}/complete`, {
-        headers: { 'idempotency-key': `studio-complete-${crypto.randomUUID()}` },
+    },
+    complete(uploadId, idempotencyKey) {
+      return $fetch<StudioDriveVerifiedUpload>(`/api/drive/uploads/${encodeURIComponent(uploadId)}/complete`, {
+        headers: { 'idempotency-key': idempotencyKey },
         method: 'POST',
       })
-      if (expectedSha256 && completed.sha256.toLowerCase() !== expectedSha256.toLowerCase())
-        throw new Error('Drive returned a different authoritative SHA-256')
-      return completed
+    },
+  }, value => stage.value = value, value => progress.value = value)
+
+  async function upload(file: File, expectedSha256?: string): Promise<StudioDriveVerifiedUpload | undefined> {
+    if (pending.value)
+      return undefined
+    pending.value = true
+    errorMessage.value = ''
+    try {
+      return await session(file, expectedSha256)
     }
     catch (error) {
       errorMessage.value = getApiErrorMessage(error)
@@ -68,8 +67,7 @@ export function useDriveUpload() {
       pending.value = false
     }
   }
-
-  return { errorMessage, pending, progress, upload }
+  return { errorMessage, pending, progress, stage, upload }
 }
 
 /** Supplies safe MIME values for browser formats that often omit `File.type`. */
@@ -77,7 +75,7 @@ export function studioUploadContentType(file: Pick<File, 'name' | 'type'>): stri
   if (file.type)
     return file.type.toLowerCase()
   const extension = file.name.split('.').pop()?.toLowerCase()
-  const audioTypes: Record<string, string> = { m4a: 'audio/mp4', mp3: 'audio/mpeg', wav: 'audio/wav', aac: 'audio/aac', ogg: 'audio/ogg', flac: 'audio/flac', webm: 'audio/webm' }
+  const audioTypes: Record<string, string> = { mp4: 'video/mp4', mov: 'video/quicktime', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', m4a: 'audio/mp4', mp3: 'audio/mpeg', wav: 'audio/wav', aac: 'audio/aac', ogg: 'audio/ogg', flac: 'audio/flac', webm: 'audio/webm' }
   if (extension && audioTypes[extension])
     return audioTypes[extension]
   if (extension === 'srt')

@@ -7,6 +7,7 @@ import { getNextCampaignArchiveVersion } from '../../../utils/campaign-archive-v
 import { resolveRequiredSupersedesArchiveId } from '../../../utils/campaign-archive-workflows'
 import { getStudioDriveConsumer } from '../../../utils/drive-consumer'
 import { sendFeishuArchiveApprovalNotification } from '../../../utils/feishu-notifier'
+import { bindPublishedArchive, reconcilePublishedArchive } from '../../../utils/publication-reconciliation'
 import { assertStudioSameOrigin, requireStudioUser } from '../../../utils/studio-auth'
 import { getStudioRepository } from '../../../utils/studio-repository'
 import { createCampaignArchiveSchema } from '../../../utils/studio-schemas'
@@ -51,9 +52,22 @@ export default defineEventHandler(async (event) => {
     platforms: input.platforms,
   })
   const archives = await repository.listCampaignArchives(user.uid, campaignId)
-  const reusable = archives.find(archive => archive.inputHash === plan.inputHash && archive.status === 'pending_approval')
-  if (reusable)
+  const reusable = archives.find(archive => archive.inputHash === plan.inputHash && ['pending_approval', 'published'].includes(archive.status))
+  async function linkPublishedArchive(archive: CampaignArchiveRecord): Promise<void> {
+    const matched = archive.deliverables.filter(item => item.status === 'published' && item.kind === 'platform')
+    if (!matched.length)
+      return
+    const latest = await repository.getCampaign(user.uid, campaign.id)
+    if (!latest)
+      return
+    const publications = bindPublishedArchive(archive, latest)
+    if (publications !== latest.publications)
+      await repository.updateCampaign(user.uid, latest.id, latest.revision, { publications, nextAction: '已发布版本归档完成，可查看公开页面与素材记录' })
+  }
+  if (reusable) {
+    await linkPublishedArchive(reusable)
     return { archive: reusable, reused: true }
+  }
   const expectedVersion = getNextCampaignArchiveVersion(archives.map(archive => archive.archiveVersion), createdAt)
   if (input.archiveVersion !== expectedVersion)
     throw createError({ statusCode: 409, statusMessage: 'Campaign archive version was allocated elsewhere; preview again' })
@@ -114,9 +128,10 @@ export default defineEventHandler(async (event) => {
     status: 'pending_approval',
     ...(input.supersedesArchiveId ? { supersedesArchiveId: input.supersedesArchiveId } : {}),
   }
-  const result = await repository.createCampaignArchive(user.uid, archive)
+  const result = await repository.createCampaignArchive(user.uid, reconcilePublishedArchive(archive, campaign))
+  await linkPublishedArchive(result.archive)
   const config = useRuntimeConfig(event)
-  const notification = result.reused
+  const notification = result.reused || result.archive.status === 'published'
     ? { detail: 'Existing pending archive reused', status: 'disabled' as const }
     : await sendFeishuArchiveApprovalNotification(String(config.studioFeishuBotWebhookUrl || ''), {
         appOrigin: String(config.public.appOrigin),

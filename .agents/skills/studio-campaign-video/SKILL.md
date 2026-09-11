@@ -35,3 +35,10 @@ Close the gap between an approved Campaign source and reviewable video files wit
 - HyperFrames owns composition, animation, audio placement, preview, snapshots, and rendering behavior.
 - Drive/COS owns binary video assets.
 - This Skill owns one bounded inspection/finalization run and no durable state.
+
+## Final render efficiency
+
+- Reuse a verified master when only publication metadata changes. Preserve approved audio by stream copy when the picture alone is re-rendered, and compare audio packet hashes afterward.
+- Verify the installed renderer's actual streaming behavior before large outputs. In HyperFrames 0.8.34, `--low-memory-mode` with multiple workers can still select a disk-heavy path; a single worker selects streaming. Read the installed code/CLI because this is version-specific.
+- Freeze composition dependencies, render parameters and output hashes in an ignored manifest. Keep full decode validation and representative frame checks distinct from render completion.
+- An enlarged canvas improves rendered text/vector detail but does not make earlier raster recordings natively higher resolution. Describe output resolution and footage provenance accurately.

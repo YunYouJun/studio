@@ -26,6 +26,7 @@ interface Props {
 
 interface Emits {
   dispatch: []
+  reconcile: []
   prepare: []
   preview: []
   select: [selected: boolean]
@@ -37,12 +38,12 @@ const emit = defineEmits<Emits>()
 const waveIndex = computed(() => getPublicationWaveIndex(props.campaign, props.publication.platform))
 const queueBlockers = computed(() => getPublicationQueueBlockers(props.campaign, props.publication.platform))
 const canSelect = computed(() => (
-  props.publication.status === 'ready'
+  (props.publication.status === 'ready' || (props.publication.status === 'published' && Boolean(props.publication.reconciliation) && !props.publication.reconciliation?.archiveId))
   && Boolean(props.publication.pack)
   && queueBlockers.value.length === 0
 ))
-const canDispatch = computed(() => props.publication.platform === 'x'
-  && props.publication.status === 'ready'
+const canDispatch = computed(() => (props.publication.platform === 'x' || (props.publication.platform === 'bilibili' && props.publication.pack?.format === 'video'))
+  && (props.publication.status === 'ready' || (props.publication.status === 'publishing' && props.publication.dispatch?.attemptId.startsWith('browser-')))
   && Boolean(props.publication.pack)
   && queueBlockers.value.length === 0
   && Boolean(props.adapter?.configured || props.adapter?.browserHandoff))
@@ -116,6 +117,10 @@ const approvalExpiry = computed(() => {
       </div>
     </div>
 
+    <p v-if="props.publication.reconciliation" class="publication-locked-hint">
+      {{ props.publication.reconciliation.archiveId ? '已发布 · 已归档' : '已发布 · 待补归档，无需再次投稿' }}
+    </p>
+
     <PublicationCoverActions
       :editor-origin="props.coverEditorOrigin"
       :project-ref="props.publication.pack?.coverProjectRef"
@@ -131,7 +136,10 @@ const approvalExpiry = computed(() => {
         :title="props.adapter?.detail"
         @click="emit('dispatch')"
       >
-        <Send :size="15" />最终确认并{{ props.adapter?.configured ? '发布' : '接力' }}
+        <Send :size="15" />{{ props.publication.status === 'publishing' ? '继续核对发布结果' : props.adapter?.configured ? '最终确认并发布' : '最终确认并接力' }}
+      </Button>
+      <Button v-if="props.publication.platform === 'bilibili' && props.publication.pack?.format === 'video' && !props.publication.url" size="sm" variant="outline" @click="emit('reconcile')">
+        登记已发布视频
       </Button>
       <a v-if="props.publication.url" class="publication-link" :href="props.publication.url" rel="noreferrer" target="_blank">
         查看已发布内容 <ArrowUpRight :size="15" />

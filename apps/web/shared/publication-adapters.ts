@@ -5,6 +5,7 @@ export interface PublicationAdapterAvailability {
 }
 
 export interface PublicationAdapterSnapshot {
+  bilibili?: PublicationAdapterAvailability
   x: PublicationAdapterAvailability
 }
 
@@ -31,6 +32,8 @@ export interface PublicationBrowserHandoffApiResult {
   outcome: 'handoff'
   postText: string
   receiptId: string
+  title?: string
+  tags?: string[]
   replyToContentId?: string
   targetUrl: string
 }

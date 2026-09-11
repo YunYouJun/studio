@@ -12,6 +12,7 @@ import PublicationEditGuide from './PublicationEditGuide.vue'
 import PublicationPackDialog from './PublicationPackDialog.vue'
 import PublicationPreviewDialog from './PublicationPreviewDialog.vue'
 import PublicationQueueDialog from './PublicationQueueDialog.vue'
+import PublicationReconcileDialog from './PublicationReconcileDialog.vue'
 import PublicationWorkspaceHeader from './PublicationWorkspaceHeader.vue'
 
 interface Props {
@@ -32,8 +33,10 @@ const selectedCampaignId = shallowRef(props.campaigns.some(campaign => campaign.
   ? requestedCampaignId
   : props.campaigns[0]?.id ?? '')
 const selectedPlatforms = shallowRef<PlatformId[]>([])
+const reconcileDialogOpen = shallowRef(false)
 const packDialogOpen = shallowRef(false)
 const dispatchDialogOpen = shallowRef(false)
+const dispatchPlatform = shallowRef<PlatformId>('x')
 const previewDialogOpen = shallowRef(false)
 const queueDialogOpen = shallowRef(false)
 const archiveDialogOpen = shallowRef(typeof route.query.archive === 'string')
@@ -45,12 +48,12 @@ const publicationQueueLabel = computed(() => selectedCampaign.value?.publication
   ?.map(wave => wave.platforms.map(platform => PLATFORM_LABELS[platform]).join(' / '))
   .join(' → '))
 const pendingReviewCount = computed(() => selectedCampaign.value?.publications
-  .filter(publication => publication.status === 'ready')
+  .filter(publication => publication.status === 'ready' || (publication.status === 'published' && publication.reconciliation && !publication.reconciliation.archiveId))
   .length ?? 0)
 const previewPublication = computed(() => selectedCampaign.value?.publications
   .find(publication => publication.platform === previewPlatform.value && publication.pack))
 const dispatchPublication = computed(() => selectedCampaign.value?.publications
-  .find(publication => publication.platform === 'x' && publication.pack))
+  .find(publication => publication.platform === dispatchPlatform.value && publication.pack))
 
 watch(() => props.campaigns, (campaigns) => {
   if (!campaigns.some(campaign => campaign.id === selectedCampaignId.value))
@@ -92,13 +95,14 @@ function openPreview(platform: PlatformId): void {
   previewDialogOpen.value = true
 }
 
-function openDispatch(): void {
+function openDispatch(platform: PlatformId): void {
+  dispatchPlatform.value = platform
   dispatchDialogOpen.value = true
 }
 
 function editDispatchPack(): void {
   dispatchDialogOpen.value = false
-  openPack('x')
+  openPack(dispatchPlatform.value)
 }
 
 function handleArchived(): void {
@@ -125,8 +129,8 @@ function handleArchived(): void {
         <Archive :size="20" />
         <p><strong>{{ selectedPlatforms.length }} 个平台待归档</strong><span>最终预览会冻结所选 Markdown、主链接与素材哈希；普通快速编辑不产生审计历史。</span></p>
       </div>
-      <Button :disabled="pendingReviewCount === 0" @click="archiveDialogOpen = true">
-        <Archive :size="16" />最终预览并归档
+      <Button @click="archiveDialogOpen = true">
+        <Archive :size="16" />{{ pendingReviewCount ? '最终预览并归档' : '查看归档历史' }}
       </Button>
     </div>
 
@@ -134,18 +138,20 @@ function handleArchived(): void {
       <PublicationApprovalCard
         v-for="publication in selectedCampaign.publications"
         :key="publication.platform"
-        :adapter="publication.platform === 'x' ? props.adapters.x : undefined"
+        :adapter="publication.platform === 'x' ? props.adapters.x : publication.platform === 'bilibili' ? props.adapters.bilibili : undefined"
         :campaign="selectedCampaign"
         :cover-editor-origin="String(config.public.coverEditorOrigin)"
         :publication="publication"
         :selected="selectedPlatforms.includes(publication.platform)"
-        @dispatch="openDispatch"
+        @reconcile="reconcileDialogOpen = true"
+        @dispatch="openDispatch(publication.platform)"
         @prepare="openPack(publication.platform)"
         @preview="openPreview(publication.platform)"
         @select="selected => selectPlatform(publication.platform, selected)"
       />
     </div>
 
+    <PublicationReconcileDialog v-model:open="reconcileDialogOpen" :campaign="selectedCampaign" @saved="emit('changed')" />
     <PublicationPackDialog
       v-model:open="packDialogOpen"
       :campaign="selectedCampaign"
@@ -155,7 +161,7 @@ function handleArchived(): void {
     <PublicationDispatchDialog
       v-if="dispatchPublication"
       v-model:open="dispatchDialogOpen"
-      :adapter="props.adapters.x"
+      :adapter="dispatchPlatform === 'bilibili' ? props.adapters.bilibili! : props.adapters.x"
       :campaign="selectedCampaign"
       :publication="dispatchPublication"
       @edit="editDispatchPack"

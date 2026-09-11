@@ -2,6 +2,29 @@ import { describe, expect, it, vi } from 'vitest'
 import { createStudioDriveConsumerClient } from './drive-consumer-client'
 
 describe('studio Drive consumer BFF', () => {
+  it('preserves nested Nitro errors and distinguishes upstream credentials from the Studio session', async () => {
+    const client = createStudioDriveConsumerClient({
+      apiBase: 'https://drive.yunle.fun/api/v1',
+      bearerToken: 'cred_studio_202608.server-secret-with-at-least-32-characters',
+      delegatedUserId: 'yunyoujun',
+      spaceId: 'spc_studio',
+      fetch: vi.fn(async () => Response.json({
+        error: true,
+        statusCode: 401,
+        statusMessage: 'Authorization required',
+        data: { error: { code: 'UNAUTHENTICATED', message: 'Authorization required', requestId: 'req_upstream', retryable: false, details: { secret: 'private' } } },
+      }, { status: 401 })),
+    })
+    const failure = await client.completeUpload('upl_audio', 'studio-complete-audio-20260811').catch(error => error)
+    expect(failure).toMatchObject({ statusCode: 502, data: {
+      code: 'UNAUTHENTICATED',
+      origin: 'drive',
+      upstreamStatus: 401,
+      requestId: 'req_upstream',
+      retryable: false,
+    } })
+    expect(failure.data).not.toHaveProperty('details')
+  })
   it('fixes the Drive Space server-side and preserves the delegated Studio user', async () => {
     const fetch = vi.fn(async () => Response.json({
       capability: { credentials: {}, expiresAt: '2026-08-11T12:15:00.000Z', stagingKey: 'staging/exact' },

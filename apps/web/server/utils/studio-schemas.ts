@@ -36,7 +36,7 @@ export const connectLocalContentRepositorySchema = z.object({
 
 export const assetReferenceSchema = z.object({
   assetId: z.string().trim().min(1).max(160),
-  kind: z.enum(['audio', 'cover', 'image', 'video']),
+  kind: z.enum(['audio', 'cover', 'image', 'subtitle', 'video']),
   label: z.string().trim().min(1).max(120),
   provider: z.literal('drive'),
   sha256: z.string().regex(/^[a-f\d]{64}$/i).optional(),
@@ -161,7 +161,7 @@ export const publicationApprovalSchema = z.object({
 })
 
 export const publicationDispatchSchema = z.object({
-  adapter: z.literal('x'),
+  adapter: z.enum(['x', 'bilibili-browser']),
   assetHashes: z.record(z.string().max(160), z.string().regex(/^[a-f\d]{64}$/i)),
   attemptId: z.string().trim().min(1).max(120),
   completedAt: z.iso.datetime({ offset: true }).optional(),
@@ -176,7 +176,7 @@ export const publicationDispatchSchema = z.object({
 
 export const campaignArchiveAssetDescriptorSchema = z.object({
   assetId: z.string().trim().min(1).max(160),
-  kind: z.enum(['audio', 'cover', 'image', 'video']),
+  kind: z.enum(['audio', 'cover', 'image', 'subtitle', 'video']),
   label: z.string().trim().min(1).max(120),
   sha256: z.string().regex(/^[a-f\d]{64}$/i),
 })
@@ -264,6 +264,15 @@ export const archiveExecutionLeaseSchema = z.object({
   status: z.enum(['active', 'consumed', 'expired', 'revoked']),
 })
 
+export const publicationReconciliationSchema = z.object({
+  archiveId: z.string().min(1).max(160).optional(),
+  assetHashes: z.record(z.string().min(1).max(160), z.string().regex(/^[a-f\d]{64}$/iu)),
+  packHash: z.string().regex(/^[a-f\d]{64}$/iu),
+  recordedAt: z.iso.datetime({ offset: true }),
+  recordedBy: z.string().min(1).max(160),
+  sourceRevision: z.number().int().positive(),
+})
+
 export const publicationSchema = z.object({
   approval: publicationApprovalSchema.optional(),
   contentId: z.string().trim().max(160).optional(),
@@ -271,6 +280,7 @@ export const publicationSchema = z.object({
   pack: publicationPackSchema.optional(),
   platform: platformSchema,
   publishedAt: z.iso.datetime({ offset: true }).optional(),
+  reconciliation: publicationReconciliationSchema.optional(),
   status: publicationStatusSchema,
   url: z.url().max(2048).optional(),
 }).superRefine((value, context) => {
@@ -562,6 +572,7 @@ export const campaignPublicationControlSchema = z.object({
   dispatch: publicationDispatchSchema.optional(),
   platform: platformSchema,
   publishedAt: z.iso.datetime({ offset: true }).optional(),
+  reconciliation: publicationReconciliationSchema.optional(),
   status: publicationStatusSchema,
   url: z.url().max(2048).optional(),
 })
@@ -790,7 +801,7 @@ export const publicationDispatchRequestSchema = z.object({
 })
 
 export const publicationBrowserHandoffRequestSchema = z.object({
-  confirmation: z.literal('publish-approved-x-browser-handoff'),
+  confirmation: z.enum(['publish-approved-x-browser-handoff', 'publish-approved-bilibili-browser-handoff']),
   expectedRevision: z.number().int().positive(),
   leaseId: z.string().uuid(),
 })

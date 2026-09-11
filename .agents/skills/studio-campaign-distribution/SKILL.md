@@ -1,6 +1,6 @@
 ---
 name: studio-campaign-distribution
-description: Prepare source-revision-bound, platform-tailored publication packs, downstream QQ-group share copy, and release waves for YunYouJun Studio Campaigns across GitHub Release, X, V2EX, Weibo, QQ Zone, WeChat Moments, WeChat Official Account, Xiaohongshu, Juejin, Douyin, and Bilibili. Use when adapting one Campaign source into channel-specific drafts, deciding required versus optional channels, reviewing content reuse, or preparing an approval-gated publication queue without publishing externally.
+description: Prepare source-revision-bound, platform-tailored publication packs, downstream QQ-group share copy, and release waves for YunYouJun Studio Campaigns across GitHub Release, X, V2EX, Weibo, QQ Zone, WeChat Moments, WeChat Official Account, Xiaohongshu, Juejin, Douyin, and Bilibili. Use when adapting one Campaign source into channel-specific drafts, deciding required versus optional channels, reviewing content reuse, preparing an approval-gated publication queue, or reconciling an explicitly owner-authorized native publication.
 ---
 
 # Studio Campaign Distribution
@@ -16,8 +16,12 @@ Turn one approved fact core into platform-native drafts while keeping durable st
 5. Keep GitHub Release as the canonical landing source when selected. Do not claim a tag, version, compatibility result, asset, metric, or publication URL that has not been verified.
 6. When QQ-group sharing is requested, generate a short downstream handoff from one canonical destination. Keep it outside `targetPlatforms` and `publicationQueue`; if the destination URL is not yet verified, leave an explicit placeholder and mark the handoff blocked.
 7. Validate the full queue in order. A later required wave remains blocked until every platform in each earlier required wave has a recorded canonical publication URL.
-8. Return reviewable artifacts and a Studio receipt with `requiresApproval: true`. Record optional drafts and share handoffs as such, and identify missing facts, assets, links, or platform-native checks.
-9. End with human review in Studio. Do not approve, publish, send a group message, or mark a publication as published.
+8. Return reviewable artifacts and a Studio receipt. Set `requiresApproval: true` only when the owner has not already authorized the exact action. Record optional drafts and share handoffs as such, and identify missing facts, assets, links, or platform-native checks.
+9. Apply existing owner authorization. For preparation-only requests, end with a reviewable draft. When the owner explicitly confirms the exact native submission in the conversation, execute it and reconcile Studio afterward if needed; do not ask for duplicate confirmation. Sending group messages requires its own explicit authorization.
+
+## Bilibili video handoff
+
+For full-video upload preparation and result reconciliation, read [references/bilibili-video-handoff.md](references/bilibili-video-handoff.md). Keep draft upload, archive authorization, native submission, moderation and public publication distinct.
 
 ## Reuse rules
 
@@ -38,4 +42,4 @@ Turn one approved fact core into platform-native drafts while keeping durable st
 - Drive/COS owns binary media and explicitly frozen Campaign archive bundles. Persist only stable asset IDs and integrity hashes in mutable packs and Studio records.
 - This Skill owns one bounded preparation run and no durable state.
 - Platform credentials are outside this Skill. Never request or store them.
-- External publication always requires the owner’s final confirmation in Studio.
+- External publication requires the owner’s explicit final confirmation of the exact result. Confirmation may be in Studio or the current conversation; record its source. Studio approval records and execution leases are durable audit mechanisms, not grounds to ignore an already authorized native submission. Never fabricate a lease or backdate approval to repair an archive.

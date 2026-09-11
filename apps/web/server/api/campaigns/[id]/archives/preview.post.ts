@@ -3,6 +3,7 @@ import { createError, defineEventHandler, getRouterParam } from 'h3'
 import { createCampaignArchiveArtifact, createCampaignArchivePlan } from '../../../../utils/campaign-archive'
 import { getNextCampaignArchiveVersion } from '../../../../utils/campaign-archive-version'
 import { resolveRequiredSupersedesArchiveId } from '../../../../utils/campaign-archive-workflows'
+import { bindPublishedArchive } from '../../../../utils/publication-reconciliation'
 import { assertStudioSameOrigin, requireStudioUser } from '../../../../utils/studio-auth'
 import { getStudioRepository } from '../../../../utils/studio-repository'
 import { previewCampaignArchiveSchema } from '../../../../utils/studio-schemas'
@@ -42,9 +43,13 @@ export default defineEventHandler(async (event) => {
     handoffs,
     platforms: input.platforms,
   })
-  const reusable = archives.find(archive => archive.inputHash === plan.inputHash && archive.status === 'pending_approval')
-  if (reusable)
+  const reusable = archives.find(archive => archive.inputHash === plan.inputHash && ['pending_approval', 'published'].includes(archive.status))
+  if (reusable) {
+    const publications = bindPublishedArchive(reusable, campaign)
+    if (publications !== campaign.publications)
+      await repository.updateCampaign(user.uid, campaignId, campaign.revision, { publications })
     return { archive: reusable, reused: true }
+  }
 
   return {
     artifact: createCampaignArchiveArtifact(plan),

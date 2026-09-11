@@ -94,7 +94,7 @@ const { errorMessage, pending, run } = useWorkbenchMutation()
 const { errorMessage: driveErrorMessage, pending: drivePending, upload } = useDriveUpload()
 
 const eligiblePlatforms = computed(() => props.campaign.publications
-  .filter(publication => publication.status === 'ready' && publication.pack)
+  .filter(publication => (publication.status === 'ready' || (publication.status === 'published' && publication.reconciliation && !publication.reconciliation.archiveId)) && publication.pack)
   .map(publication => publication.platform))
 const selectionCount = computed(() => selectedPlatforms.value.length + (includeQqGroup.value ? 1 : 0))
 const handoffs = computed(() => includeQqGroup.value

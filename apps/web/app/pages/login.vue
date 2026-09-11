@@ -2,9 +2,11 @@
 import { onMounted, shallowRef } from 'vue'
 import {
   definePageMeta,
+  useRoute,
   useRuntimeConfig,
   useSeoMeta,
 } from '#imports'
+import { consumeLoginRedirect, rememberLoginRedirect, resolveLoginRedirect } from '../../config/login-redirect'
 import { bootstrapStudioSessionFromHost } from '../utils/identity-bootstrap'
 import { STUDIO_LOGIN_ERROR_KEY } from '../utils/sso-errors'
 
@@ -16,23 +18,35 @@ useSeoMeta({
 })
 
 const config = useRuntimeConfig()
+const route = useRoute()
 const errorMessage = shallowRef('')
 const isStarting = shallowRef(false)
 
 onMounted(() => {
   if (config.public.studioDevAuthEnabled) {
     isStarting.value = true
-    window.location.replace('/api/session/dev-login')
+    window.location.replace(`/api/session/dev-login?redirect=${encodeURIComponent(resolveLoginRedirect(route.query.redirect))}`)
     return
   }
 
-  errorMessage.value = window.sessionStorage.getItem(STUDIO_LOGIN_ERROR_KEY) ?? ''
+  try {
+    errorMessage.value = window.sessionStorage.getItem(STUDIO_LOGIN_ERROR_KEY) ?? ''
+  }
+  catch {
+    // Login remains available when browser storage is disabled.
+  }
 })
 
 async function startLogin(): Promise<void> {
   isStarting.value = true
   errorMessage.value = ''
-  window.sessionStorage.removeItem(STUDIO_LOGIN_ERROR_KEY)
+  try {
+    window.sessionStorage.removeItem(STUDIO_LOGIN_ERROR_KEY)
+    rememberLoginRedirect(window.sessionStorage, route.query.redirect)
+  }
+  catch {
+    // Browser storage is optional for starting authentication.
+  }
 
   try {
     const completed = await bootstrapStudioSessionFromHost({
@@ -42,8 +56,16 @@ async function startLogin(): Promise<void> {
       ssoOrigin: String(config.public.ssoOrigin),
       ssoRedirectUri: String(config.public.ssoRedirectUri),
     })
-    if (completed)
-      window.location.replace('/')
+    if (completed) {
+      let destination = resolveLoginRedirect(route.query.redirect)
+      try {
+        destination = consumeLoginRedirect(window.sessionStorage)
+      }
+      catch {
+        // Fall back to the current login query when storage is unavailable.
+      }
+      window.location.replace(destination)
+    }
   }
   catch {
     errorMessage.value = '无法发起云乐坊登录，请检查网络与运行配置。'
@@ -63,7 +85,7 @@ async function startLogin(): Promise<void> {
       </p>
       <h1>YunYouJun<br><em>Studio</em></h1>
       <p class="login-intro">
-        这里只接受个人白名单中的云乐坊账号。身份凭证在完成一次性兑换后立即清除，Studio 只保存自己的 HttpOnly 会话。
+        使用已获授权的云乐坊账号，继续管理你的创作与发布。
       </p>
       <p v-if="errorMessage" class="login-error" role="alert">
         {{ errorMessage }}
@@ -73,7 +95,7 @@ async function startLogin(): Promise<void> {
         <span aria-hidden="true">→</span>
       </button>
       <p class="login-note">
-        登录不会向 Studio 暴露手机号、主站 Cookie 或长期 CloudBase 会话。
+        登录完成后，将返回你刚才打开的页面。
       </p>
     </section>
   </main>

@@ -1,6 +1,7 @@
 import process from 'node:process'
-import { createError, defineEventHandler, getRequestURL, sendRedirect } from 'h3'
+import { createError, defineEventHandler, getQuery, getRequestURL, sendRedirect } from 'h3'
 import { useRuntimeConfig } from '#imports'
+import { resolveLoginRedirect } from '../../../config/login-redirect'
 import { isStudioLoopbackOrigin } from '../../../config/studio-runtime'
 import { isStudioAllowedUser, parseStudioAllowedUserIds } from '../../utils/studio-allowlist'
 
@@ -34,5 +35,5 @@ export default defineEventHandler(async (event) => {
       uid: userId,
     },
   })
-  return sendRedirect(event, '/')
+  return sendRedirect(event, resolveLoginRedirect(getQuery(event).redirect))
 })

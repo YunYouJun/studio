@@ -1,5 +1,6 @@
 import { consumeSsoRedirect, hasSsoRedirectResult } from '@yunlefun/sso'
 import { defineNuxtPlugin, useRuntimeConfig, useUserSession } from '#imports'
+import { consumeLoginRedirect } from '../../config/login-redirect'
 import { exchangeStudioAuthorization } from '../utils/identity-bootstrap'
 import { recordStudioLoginError, STUDIO_LOGIN_ERROR_KEY } from '../utils/sso-errors'
 
@@ -40,7 +41,14 @@ export default defineNuxtPlugin(async () => {
     return
   }
 
-  window.sessionStorage.removeItem(STUDIO_LOGIN_ERROR_KEY)
+  let destination = '/'
+  try {
+    window.sessionStorage.removeItem(STUDIO_LOGIN_ERROR_KEY)
+    destination = consumeLoginRedirect(window.sessionStorage)
+  }
+  catch {
+    // Completing login must not depend on sessionStorage availability.
+  }
   await useUserSession().fetch()
-  window.location.replace('/')
+  window.location.replace(destination)
 })

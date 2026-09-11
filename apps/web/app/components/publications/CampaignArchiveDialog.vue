@@ -11,6 +11,7 @@ import type {
   PlatformId,
 } from '@yunyoujun/studio-core'
 import { Archive, Check, FileText, Link2, PackageCheck, ShieldCheck, Trash2 } from '@lucide/vue'
+import { getCampaignSourceRevision } from '@yunyoujun/studio-core'
 import { $fetch } from 'ofetch'
 import { computed, ref, shallowRef, watch } from '#imports'
 import { useDriveUpload } from '../../composables/useDriveUpload'
@@ -94,7 +95,7 @@ const { errorMessage, pending, run } = useWorkbenchMutation()
 const { errorMessage: driveErrorMessage, pending: drivePending, upload } = useDriveUpload()
 
 const eligiblePlatforms = computed(() => props.campaign.publications
-  .filter(publication => (publication.status === 'ready' || (publication.status === 'published' && publication.reconciliation && !publication.reconciliation.archiveId)) && publication.pack)
+  .filter(publication => (publication.status === 'ready' || (publication.status === 'published' && publication.reconciliation && !publication.reconciliation.archiveId)) && publication.pack?.sourceRevision === getCampaignSourceRevision(props.campaign))
   .map(publication => publication.platform))
 const selectionCount = computed(() => selectedPlatforms.value.length + (includeQqGroup.value ? 1 : 0))
 const handoffs = computed(() => includeQqGroup.value

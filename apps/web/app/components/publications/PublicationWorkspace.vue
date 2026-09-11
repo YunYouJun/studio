@@ -2,7 +2,7 @@
 import type { Campaign, PlatformId } from '@yunyoujun/studio-core'
 import type { PublicationAdapterSnapshot } from '../../../shared/publication-adapters'
 import { Archive } from '@lucide/vue'
-import { PLATFORM_LABELS } from '@yunyoujun/studio-core'
+import { getCampaignSourceRevision, PLATFORM_LABELS } from '@yunyoujun/studio-core'
 import { computed, shallowRef, useRoute, useRuntimeConfig, watch } from '#imports'
 import { Button } from '../ui/button'
 import CampaignArchiveDialog from './CampaignArchiveDialog.vue'
@@ -48,7 +48,7 @@ const publicationQueueLabel = computed(() => selectedCampaign.value?.publication
   ?.map(wave => wave.platforms.map(platform => PLATFORM_LABELS[platform]).join(' / '))
   .join(' → '))
 const pendingReviewCount = computed(() => selectedCampaign.value?.publications
-  .filter(publication => publication.status === 'ready' || (publication.status === 'published' && publication.reconciliation && !publication.reconciliation.archiveId))
+  .filter(publication => (publication.status === 'ready' || (publication.status === 'published' && publication.reconciliation && !publication.reconciliation.archiveId)) && publication.pack?.sourceRevision === getCampaignSourceRevision(selectedCampaign.value!))
   .length ?? 0)
 const previewPublication = computed(() => selectedCampaign.value?.publications
   .find(publication => publication.platform === previewPlatform.value && publication.pack))
@@ -127,7 +127,7 @@ function handleArchived(): void {
     <div class="approval-action-bar">
       <div>
         <Archive :size="20" />
-        <p><strong>{{ selectedPlatforms.length }} 个平台待归档</strong><span>最终预览会冻结所选 Markdown、主链接与素材哈希；普通快速编辑不产生审计历史。</span></p>
+        <p><strong>{{ pendingReviewCount }} 个平台待归档 · 已选 {{ selectedPlatforms.length }} 个</strong><span>仅归档与当前来源版本一致的发布包；旧版草稿需先更新。</span></p>
       </div>
       <Button @click="archiveDialogOpen = true">
         <Archive :size="16" />{{ pendingReviewCount ? '最终预览并归档' : '查看归档历史' }}

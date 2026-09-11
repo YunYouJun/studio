@@ -48,3 +48,9 @@ If the owner explicitly confirms the reviewed native draft in the conversation a
 - Respect the deployed verification size limit. Do not enable an async-hash flag before a worker and durable result handling exist, or compress an approved master to fit the archive. A trusted maintenance import may use the same Drive application, authorization, quota and repository contracts with bounded COS readback hashing; record that verifier honestly.
 - Preserve native manual edits: read back the actual title/description/tags after the owner changes them. A local pack must match the published result, not silently overwrite those edits.
 - Record `published` only after checking the public page. A failed archive remains an archival task; it never makes resubmission necessary. Backfilled archives record published facts without backdating an approval.
+
+### Portable archive verification
+
+Treat a ready canonical archive and a ready downloadable ZIP as separate facts. If the asynchronous worker fails, query its exact invocation ID for the exception; a generic `INTERNAL_ERROR` or an empty date-filtered log result is not a diagnosis. Do not silently mark the ZIP ready.
+
+An ETag is an object-version precondition, not a content digest. A multipart copy can change it while SHA-256 remains identical. Store the accepted private object's ETag, never the staging ETag. Repair existing metadata only after owner/space checks, complete authoritative SHA-256 readback and a compare-and-swap update. Retain conditional range reads and normal worker leases; never drop `If-Match` just to make packaging succeed. Verify the generated ZIP's hash and each extracted media hash before declaring a portable archive complete.

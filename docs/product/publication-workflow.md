@@ -101,3 +101,9 @@ Uploads retain an in-memory reservation and completion key. Retrying a failed ve
 4. **Credential deployment health:** track non-secret credential version/expiry and test a small reserve/transfer/verify loop on the actual deployed BFF after rotation. A successful local probe is insufficient.
 5. **Native draft reconciliation:** preserve owner edits, compare description/chapter changes, and check 4:3 and 16:9 cover crops before freezing the pack. Never overwrite the uploader from an older local draft.
 6. **Targeted video QA:** render and inspect only changed time ranges first; reuse approved audio and a verified master when metadata alone changes. Keep anti-flicker recording settings and render manifests with the media receipt.
+
+## Portable archive integrity
+
+The canonical JSON archive and the generated portable ZIP have independent status. Verify both; a saved source artifact does not imply the worker finished. The ZIP worker streams private media with conditional reads and verifies each immutable SHA-256.
+
+Multipart COS copies can change ETags without changing bytes. Drive's upload completion must retain the accepted private object's ETag. A stale staging ETag causes `PreconditionFailed` when archiving large videos. Existing records require scoped, authoritative hash verification followed by a compare-and-swap repair; removing the read precondition would conceal a real integrity failure.

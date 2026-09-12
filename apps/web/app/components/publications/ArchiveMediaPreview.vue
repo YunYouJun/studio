@@ -46,8 +46,8 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.archive-media { display: grid; place-items: center; overflow: hidden; aspect-ratio: 16 / 9; border-radius: 8px; background: var(--media-background); }
-.archive-media > img, .archive-media video { width: 100%; height: 100%; max-height: 420px; object-fit: contain; }
+.archive-media { position: relative; display: grid; place-items: center; overflow: hidden; aspect-ratio: 16 / 9; border-radius: 8px; background: var(--media-background); }
+.archive-media > img, .archive-media video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .archive-media.is-audio { aspect-ratio: auto; min-height: 150px; }
 .archive-media audio { width: min(90%, 480px); }
 .media-play { position: relative; display: grid; place-items: center; width: 100%; height: 100%; padding: 0; border: 0; color: white; background: transparent; cursor: pointer; }

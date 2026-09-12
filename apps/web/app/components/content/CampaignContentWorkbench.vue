@@ -10,6 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs'
 import ContentDocumentPanel from './ContentDocumentPanel.vue'
 import ContentPlatformPanel from './ContentPlatformPanel.vue'
 import ContentVideoPanel from './ContentVideoPanel.vue'
+import MasterReceiptImport from './MasterReceiptImport.vue'
 import SourceRevisionRail from './SourceRevisionRail.vue'
 
 interface Props {
@@ -17,6 +18,7 @@ interface Props {
 }
 
 const props = defineProps<Props>()
+const emit = defineEmits<{ changed: [] }>()
 const route = useRoute()
 const router = useRouter()
 const tabNames = ['brief', 'recording-script', 'script', 'storyboard', 'video', 'platforms']
@@ -98,6 +100,7 @@ const activeTab = computed({
           <ContentDocumentPanel :document="props.campaign.content.storyboard" />
         </TabsContent>
         <TabsContent value="video">
+          <MasterReceiptImport :campaign-id="props.campaign.id" @changed="emit('changed')" />
           <ContentVideoPanel :content="props.campaign.content" />
         </TabsContent>
         <TabsContent value="platforms">
@@ -113,6 +116,7 @@ const activeTab = computed({
     <span>NO CONTENT SOURCE</span>
     <h1>{{ props.campaign.title }}</h1>
     <p>项目状态已经接入 Studio，但 Brief、脚本、分镜与视频预览还没有形成统一 source revision。</p>
+    <MasterReceiptImport :campaign-id="props.campaign.id" @changed="emit('changed')" />
     <NuxtLink to="/">
       返回项目队列
     </NuxtLink>

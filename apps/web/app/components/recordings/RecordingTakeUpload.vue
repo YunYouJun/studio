@@ -4,14 +4,14 @@ import type { StudioDriveVerifiedUpload } from '#shared/drive-upload'
 import { getCampaignSourceRevision } from '@yunyoujun/studio-core'
 import { $fetch } from 'ofetch'
 import { onBeforeUnmount, shallowRef } from 'vue'
-import { STUDIO_DRIVE_SMALL_FILE_MAX_BYTES } from '#shared/drive-upload'
+import { STUDIO_DRIVE_MAX_UPLOAD_BYTES } from '#shared/drive-upload'
 import { useDriveUpload } from '../../composables/useDriveUpload'
 import { getApiErrorMessage } from '../../utils/api-errors'
 import { Button } from '../ui/button'
 
 const props = defineProps<{ campaign: Campaign }>()
 const emit = defineEmits<{ changed: [] }>()
-const { upload, progress, errorMessage: uploadError } = useDriveUpload()
+const { upload, progress, errorMessage: uploadError } = useDriveUpload(() => `recording:${props.campaign.id}`)
 const file = shallowRef<File>()
 const previewUrl = shallowRef('')
 const durationMs = shallowRef(0)
@@ -38,8 +38,8 @@ function chooseFile(event: Event): void {
   successMessage.value = ''
   if (!selected)
     return
-  if (!/\.(?:m4a|mp3|wav|aac|ogg|flac|webm)$/iu.test(selected.name) || !selected.size || selected.size > STUDIO_DRIVE_SMALL_FILE_MAX_BYTES) {
-    errorMessage.value = '请选择小于 128 MiB 的非空录音文件（如 iPhone 导出的 .m4a）。'
+  if (!/\.(?:m4a|mp3|wav|aac|ogg|flac|webm)$/iu.test(selected.name) || !selected.size || selected.size > STUDIO_DRIVE_MAX_UPLOAD_BYTES) {
+    errorMessage.value = '请选择符合 COS 单对象上限的非空录音文件（如 iPhone 导出的 .m4a）。'
     return
   }
   file.value = selected
@@ -63,9 +63,7 @@ async function importFile(): Promise<void> {
     if (sourceRevision.value !== getCampaignSourceRevision(campaign))
       throw new Error('本期文案版本已变化，请核对录音内容后重新选择文件。')
     if (!uploaded.value) {
-      const digest = await crypto.subtle.digest('SHA-256', await file.value.arrayBuffer())
-      const sha256 = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')
-      uploaded.value = await upload(file.value, sha256)
+      uploaded.value = await upload(file.value)
       if (!uploaded.value)
         throw new Error(uploadError.value || '上传未完成，请重试；原始录音仍在你的电脑上。')
     }

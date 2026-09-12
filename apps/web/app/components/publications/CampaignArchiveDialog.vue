@@ -92,7 +92,7 @@ const cleanupCandidate = shallowRef<CampaignArchiveRecord>()
 const workspaceRevision = shallowRef<CampaignWorkspaceRevision>()
 const workingCampaignRevision = shallowRef(props.campaign.revision)
 const { errorMessage, pending, run } = useWorkbenchMutation()
-const { errorMessage: driveErrorMessage, pending: drivePending, upload } = useDriveUpload()
+const { errorMessage: driveErrorMessage, pending: drivePending, upload } = useDriveUpload(() => `archive:${props.campaign.id}`)
 
 const eligiblePlatforms = computed(() => props.campaign.publications
   .filter(publication => (publication.status === 'ready' || (publication.status === 'published' && publication.reconciliation && !publication.reconciliation.archiveId)) && publication.pack?.sourceRevision === getCampaignSourceRevision(props.campaign))
@@ -230,6 +230,8 @@ async function decideArchive(decision: 'approve' | 'reject'): Promise<void> {
 
 async function downloadArchive(archive: CampaignArchiveRecord): Promise<void> {
   const current = downloads.value[archive.archiveId]
+  if (current?.errorCode === 'QUOTA_EXCEEDED' || current?.status === 'pending' || current?.status === 'running')
+    return
   const response = current?.status === 'failed'
     ? await run(() => $fetch<{ artifact: GeneratedDownloadState }>(`/api/campaigns/${props.campaign.id}/archives/${archive.archiveId}/download/retry`, {
         body: { artifactId: current.id },

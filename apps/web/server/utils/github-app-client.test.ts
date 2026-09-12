@@ -1,6 +1,7 @@
 import { Buffer } from 'node:buffer'
-import { describe, expect, it } from 'vitest'
-import { decodeGitHubAppPrivateKey } from './github-app-client'
+import { generateKeyPairSync } from 'node:crypto'
+import { describe, expect, it, vi } from 'vitest'
+import { decodeGitHubAppPrivateKey, GitHubAppClient } from './github-app-client'
 
 describe('decodeGitHubAppPrivateKey', () => {
   const pem = '-----BEGIN RSA PRIVATE KEY-----\nexample\n-----END RSA PRIVATE KEY-----\n'
@@ -29,4 +30,24 @@ describe('decodeGitHubAppPrivateKey', () => {
     expect(() => decodeGitHubAppPrivateKey(`base64-pkcs8:${Buffer.from('not a key').toString('base64')}`))
       .toThrow('GitHub App PKCS#8 private key payload is invalid')
   })
+})
+
+it('shares concurrent installation token requests and retries after failure', async () => {
+  const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
+  let tokenRequests = 0
+  const fetch = vi.fn(async (url: string | URL | Request) => {
+    if (String(url).endsWith('/access_tokens')) {
+      tokenRequests++
+      if (tokenRequests === 1)
+        return new Response(JSON.stringify({ message: 'temporary failure' }), { status: 503 })
+      return new Response(JSON.stringify({ token: 'test-token', expires_at: '2099-01-01T00:00:00Z' }))
+    }
+    return new Response(JSON.stringify({ sha: 'commit', tree: { sha: 'tree' } }))
+  })
+  const client = new GitHubAppClient({ appId: 'app', installationId: 'installation', privateKey: privateKey.export({ type: 'pkcs8', format: 'pem' }).toString(), fetch })
+  const failures = await Promise.allSettled([client.getCommit('owner/repo', 'a'), client.getCommit('owner/repo', 'b')])
+  expect(failures.every(result => result.status === 'rejected')).toBe(true)
+  expect(tokenRequests).toBe(1)
+  await Promise.all([client.getCommit('owner/repo', 'a'), client.getCommit('owner/repo', 'b')])
+  expect(tokenRequests).toBe(2)
 })

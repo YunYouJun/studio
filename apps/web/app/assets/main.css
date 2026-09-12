@@ -3731,12 +3731,14 @@ button.nav-link {
 
 .asset-workspace {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
   padding-top: 28px;
 }
 
 .asset-reference-form {
   display: grid;
+  min-width: 0;
   gap: 16px;
   padding: 24px;
   border: 1px solid var(--line-strong);
@@ -3810,6 +3812,20 @@ button.nav-link {
   border-radius: 8px;
   background: rgb(var(--interactive-rgb) / 0.035);
   grid-template-columns: minmax(220px, 1fr) minmax(220px, auto) auto;
+}
+
+.asset-upload-recovery {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  overflow-wrap: anywhere;
+  grid-column: 1 / -1;
+}
+
+.asset-direct-upload > input {
+  min-width: 0;
+  width: 100%;
 }
 
 .asset-direct-upload > div {
@@ -4122,7 +4138,7 @@ button.nav-link {
   .asset-form-grid,
   .asset-direct-upload,
   .publication-pack-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .approval-action-bar {

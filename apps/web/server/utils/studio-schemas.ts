@@ -7,7 +7,7 @@ import {
   RECEIPT_STATUSES,
 } from '@yunyoujun/studio-core'
 import { z } from 'zod'
-import { STUDIO_DRIVE_SMALL_FILE_MAX_BYTES } from '../../shared/drive-upload'
+import { STUDIO_DRIVE_MAX_UPLOAD_BYTES } from '../../shared/drive-upload'
 
 export const platformSchema = z.enum(PLATFORM_IDS)
 export const campaignStageSchema = z.enum(['candidate', 'queued', 'draft', 'prepared', 'recorded', 'published', 'measuring', 'archived'])
@@ -21,7 +21,7 @@ export const recordingRoleSchema = z.enum(['camera', 'narration', 'screen'])
 export const recordingTakeStatusSchema = z.enum(['captured', 'processed', 'ready'])
 
 export const studioDriveUploadRequestSchema = z.object({
-  bytes: z.number().int().positive().max(STUDIO_DRIVE_SMALL_FILE_MAX_BYTES),
+  bytes: z.number().int().positive().max(STUDIO_DRIVE_MAX_UPLOAD_BYTES),
   contentType: z.string().trim().min(1).max(255).refine(value => (
     /^(?:audio|image|video)\/[\w!#$&^.+-]+$/iu.test(value)
     || ['application/json', 'application/x-subrip', 'text/plain', 'text/vtt'].includes(value)
@@ -1048,4 +1048,17 @@ export const importRecordingTakeSchema = z.object({
 export const selectRecordingTakeSchema = z.object({
   expectedRevision: z.number().int().positive(),
   selected: z.boolean(),
+})
+
+/** Compact source snapshot plus immutable media references; no binary payloads. */
+export const masterReceiptSchema = z.object({
+  campaignId: z.string().trim().min(1).max(160),
+  content: updateCampaignContentSchema,
+  assets: z.array(assetReferenceSchema.required({ sha256: true })).min(1).max(100),
+}).strict().superRefine((value, context) => {
+  const ids = new Set(value.assets.map(asset => asset.assetId))
+  if (ids.size !== value.assets.length)
+    context.addIssue({ code: 'custom', message: 'Duplicate receipt asset IDs', path: ['assets'] })
+  if (!value.content.videoPreviews.some(preview => preview.status === 'ready' && value.assets.some(asset => asset.kind === 'video' && asset.assetId === preview.assetId)))
+    context.addIssue({ code: 'custom', message: 'A ready master preview must reference a video asset in the receipt', path: ['content', 'videoPreviews'] })
 })

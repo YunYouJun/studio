@@ -12,6 +12,9 @@ useSeoMeta({
 const config = useRuntimeConfig()
 const driveOrigin = String(config.public.driveOrigin)
 const { data, error, refresh, status } = await useFetch<WorkbenchSnapshot>('/api/workbench', {
+  server: false,
+  lazy: true,
+  timeout: 20_000,
   key: 'studio-assets-workbench',
 })
 </script>
@@ -61,7 +64,7 @@ const { data, error, refresh, status } = await useFetch<WorkbenchSnapshot>('/api
         重试
       </Button>
     </div>
-    <div v-else-if="status === 'pending' && !data" class="control-loading">
+    <div v-else-if="(status === 'idle' || status === 'pending') && !data" class="control-loading">
       <span />正在同步素材引用…
     </div>
     <AssetWorkspace v-else-if="data" :campaigns="data.campaigns" @changed="refresh" />

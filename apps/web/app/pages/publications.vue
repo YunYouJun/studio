@@ -11,9 +11,15 @@ useSeoMeta({
 })
 
 const { data, error, refresh, status } = await useFetch<WorkbenchSnapshot>('/api/workbench', {
+  server: false,
+  lazy: true,
+  timeout: 20_000,
   key: 'studio-publications-workbench',
 })
 const { data: adapters } = await useFetch<PublicationAdapterSnapshot>('/api/publication-adapters', {
+  server: false,
+  lazy: true,
+  timeout: 20_000,
   default: () => ({ x: { browserHandoff: true, configured: false, detail: 'Adapter 状态读取失败，可使用浏览器接力' } }),
   key: 'studio-publication-adapters',
 })
@@ -32,7 +38,7 @@ const publicationCampaigns = computed(() => data.value?.campaigns.filter(campaig
         重试
       </Button>
     </div>
-    <div v-else-if="status === 'pending' && !data" class="control-loading">
+    <div v-else-if="(status === 'idle' || status === 'pending') && !data" class="control-loading">
       <span />正在同步发布包与批准状态…
     </div>
     <PublicationWorkspace v-else-if="data" :adapters="adapterSnapshot" :campaigns="publicationCampaigns" @changed="refresh" />

@@ -82,6 +82,8 @@ try {
 
   await expectStatus(origin, '/api/session/dev-login', 404)
   await expectStatus(origin, '/api/workbench', 401)
+  await expectStatus(origin, '/api/campaigns/private-test', 401)
+  await expectStatus(origin, '/api/campaigns/private-test/master/import', 401, { method: 'POST', headers: { origin: productionOrigin } })
   await expectStatus(origin, '/api/session/login', 403, {
     body: '{}',
     headers: { 'content-type': 'application/json', 'origin': 'https://example.com' },

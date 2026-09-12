@@ -1,6 +1,7 @@
 import type {
   StudioDriveUploadIntent,
   StudioDriveUploadRequest,
+  StudioDriveUploadStatus,
   StudioDriveVerifiedUpload,
 } from '../../shared/drive-upload'
 import { createError } from 'h3'
@@ -32,6 +33,9 @@ export interface StudioDriveGeneratedArtifact {
 
 /** Narrow server-only Drive consumer used by Studio's reserve/complete BFF routes. */
 export interface StudioDriveConsumerClient {
+  getUploadStatus: (uploadId: string) => Promise<StudioDriveUploadStatus>
+  renewUpload: (uploadId: string) => Promise<StudioDriveUploadIntent>
+  verifyUpload: (uploadId: string, idempotencyKey: string) => Promise<StudioDriveUploadStatus>
   completeUpload: (uploadId: string, idempotencyKey: string) => Promise<StudioDriveVerifiedUpload>
   cleanupGeneratedArtifact: (input: {
     manifestHash: string
@@ -40,7 +44,7 @@ export interface StudioDriveConsumerClient {
     sourceSha256: string
   }) => Promise<{ artifact: StudioDriveGeneratedArtifact }>
   createUpload: (input: StudioDriveUploadRequest, idempotencyKey: string) => Promise<StudioDriveUploadIntent>
-  getDownload: (assetId: string) => Promise<StudioDriveDownloadCapability>
+  getDownload: (assetId: string, expectedSha256?: string) => Promise<StudioDriveDownloadCapability>
   getGeneratedArtifact: (artifactId: string) => Promise<{ artifact: StudioDriveGeneratedArtifact }>
   getGeneratedArtifactDownload: (artifactId: string) => Promise<StudioDriveDownloadCapability>
   requestGeneratedArtifact: (input: {
@@ -90,6 +94,15 @@ export function createStudioDriveConsumerClient(input: {
   }
 
   return {
+    getUploadStatus(uploadId) {
+      return request(`/uploads/${encodeURIComponent(uploadId)}`, { method: 'GET' })
+    },
+    renewUpload(uploadId) {
+      return request(`/uploads/${encodeURIComponent(uploadId)}/renew`, { method: 'POST' })
+    },
+    verifyUpload(uploadId, idempotencyKey) {
+      return request(`/uploads/${encodeURIComponent(uploadId)}/verify`, { method: 'POST', headers: { 'idempotency-key': idempotencyKey } })
+    },
     cleanupGeneratedArtifact(artifact) {
       return request('/generated-artifacts/cleanup', {
         body: JSON.stringify({ ...artifact, spaceId: input.spaceId }),
@@ -109,8 +122,9 @@ export function createStudioDriveConsumerClient(input: {
         method: 'POST',
       })
     },
-    getDownload(assetId) {
-      return request(`/items/${encodeURIComponent(assetId)}/download`, { method: 'GET' })
+    getDownload(assetId, expectedSha256) {
+      const query = expectedSha256 ? `?sha256=${encodeURIComponent(expectedSha256)}` : ''
+      return request(`/items/${encodeURIComponent(assetId)}/download${query}`, { method: 'GET' })
     },
     getGeneratedArtifact(artifactId) {
       return request(`/generated-artifacts/${encodeURIComponent(artifactId)}`, { method: 'GET' })

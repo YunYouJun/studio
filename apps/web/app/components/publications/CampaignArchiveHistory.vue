@@ -3,10 +3,11 @@ import type { CampaignArchiveRecord, CampaignArchiveTombstone } from '@yunyoujun
 import { ArchiveRestore, ChevronRight, Download, RefreshCw, Trash2 } from '@lucide/vue'
 import { computed } from '#imports'
 import { Button } from '../ui/button'
+import ArchiveOriginals from './ArchiveOriginals.vue'
 
 interface Props {
   archives: CampaignArchiveRecord[]
-  downloads?: Record<string, { status: 'cleaned' | 'cleaning' | 'failed' | 'pending' | 'ready' | 'running' }>
+  downloads?: Record<string, { errorCode?: string, status: 'cleaned' | 'cleaning' | 'failed' | 'pending' | 'ready' | 'running' }>
   cleanups?: Record<string, { status: 'cleaned' | 'cleaning' | 'failed' | 'pending' | 'ready' | 'running' }>
   selectedArchiveId?: string
   tombstones?: CampaignArchiveTombstone[]
@@ -23,6 +24,11 @@ const emit = defineEmits<Emits>()
 
 const current = computed(() => props.archives[0])
 const history = computed(() => props.archives.slice(1))
+
+function zipDisabled(archiveId: string): boolean {
+  const download = props.downloads?.[archiveId]
+  return download?.errorCode === 'QUOTA_EXCEEDED' || download?.status === 'pending' || download?.status === 'running'
+}
 
 function cleanupEligible(archive: CampaignArchiveRecord): boolean {
   const terminalAt = archive.status === 'rejected'
@@ -45,10 +51,10 @@ function cleanupEligible(archive: CampaignArchiveRecord): boolean {
         <span><strong>{{ current.archiveVersion }}</strong><small>{{ current.status }}</small></span>
         <code>{{ current.manifestHash.slice(0, 12) }}</code><ChevronRight :size="14" />
       </Button>
-      <Button type="button" variant="outline" @click="emit('download', current)">
+      <Button :disabled="zipDisabled(current.archiveId)" type="button" variant="outline" @click="emit('download', current)">
         <RefreshCw v-if="props.downloads?.[current.archiveId]?.status === 'failed'" :size="14" />
         <Download v-else :size="14" />
-        {{ props.downloads?.[current.archiveId]?.status === 'failed' ? '重试' : props.downloads?.[current.archiveId]?.status === 'running' ? '生成中' : '下载' }}
+        {{ props.downloads?.[current.archiveId]?.errorCode === 'QUOTA_EXCEEDED' ? 'ZIP 超限' : props.downloads?.[current.archiveId]?.status === 'failed' ? '重试 ZIP' : zipDisabled(current.archiveId) ? '生成中' : '下载 ZIP' }}
       </Button>
       <Button v-if="cleanupEligible(current)" :disabled="props.cleanups?.[current.archiveId]?.status === 'cleaning'" type="button" variant="outline" @click="emit('cleanup', current)">
         <RefreshCw v-if="props.cleanups?.[current.archiveId]?.status === 'cleaning'" :size="14" />
@@ -56,22 +62,26 @@ function cleanupEligible(archive: CampaignArchiveRecord): boolean {
         清理
       </Button>
     </div>
+    <ArchiveOriginals :key="current.archiveId" :archive="current" />
     <details v-if="history.length">
       <summary>展开 {{ history.length }} 个历史版本</summary>
       <div class="archive-history-list">
-        <div v-for="archive in history" :key="archive.archiveId" class="archive-history-line">
-          <Button class="archive-history-row" :data-selected="props.selectedArchiveId === archive.archiveId" type="button" variant="ghost" @click="emit('select', archive)">
-            <span><strong>{{ archive.archiveVersion }}</strong><small>{{ archive.status }}</small></span>
-            <code>{{ archive.manifestHash.slice(0, 12) }}</code><ChevronRight :size="14" />
-          </Button>
-          <Button type="button" variant="ghost" @click="emit('download', archive)">
-            <RefreshCw v-if="props.downloads?.[archive.archiveId]?.status === 'failed'" :size="14" />
-            <Download v-else :size="14" />
-          </Button>
-          <Button v-if="cleanupEligible(archive)" :disabled="props.cleanups?.[archive.archiveId]?.status === 'cleaning'" type="button" variant="ghost" @click="emit('cleanup', archive)">
-            <RefreshCw v-if="props.cleanups?.[archive.archiveId]?.status === 'cleaning'" :size="14" />
-            <Trash2 v-else :size="14" />
-          </Button>
+        <div v-for="archive in history" :key="archive.archiveId">
+          <div class="archive-history-line">
+            <Button class="archive-history-row" :data-selected="props.selectedArchiveId === archive.archiveId" type="button" variant="ghost" @click="emit('select', archive)">
+              <span><strong>{{ archive.archiveVersion }}</strong><small>{{ archive.status }}</small></span>
+              <code>{{ archive.manifestHash.slice(0, 12) }}</code><ChevronRight :size="14" />
+            </Button>
+            <Button :disabled="zipDisabled(archive.archiveId)" aria-label="下载归档 ZIP" type="button" variant="ghost" @click="emit('download', archive)">
+              <RefreshCw v-if="props.downloads?.[archive.archiveId]?.status === 'failed'" :size="14" />
+              <Download v-else :size="14" />
+            </Button>
+            <Button v-if="cleanupEligible(archive)" :disabled="props.cleanups?.[archive.archiveId]?.status === 'cleaning'" type="button" variant="ghost" @click="emit('cleanup', archive)">
+              <RefreshCw v-if="props.cleanups?.[archive.archiveId]?.status === 'cleaning'" :size="14" />
+              <Trash2 v-else :size="14" />
+            </Button>
+          </div>
+          <ArchiveOriginals :archive="archive" />
         </div>
       </div>
     </details>

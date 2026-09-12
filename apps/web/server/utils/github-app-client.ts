@@ -92,6 +92,7 @@ export class GitHubAppClient implements GitHubGitClient {
   private readonly fetchImplementation: typeof globalThis.fetch
   private readonly installationId: string
   private readonly privateKey: string
+  private installationTokenRequest?: Promise<string>
   private installationToken?: { expiresAt: number, value: string }
 
   constructor(options: GitHubAppClientOptions) {
@@ -172,6 +173,13 @@ export class GitHubAppClient implements GitHubGitClient {
   private async getInstallationToken(): Promise<string> {
     if (this.installationToken && this.installationToken.expiresAt > Date.now() + 60_000)
       return this.installationToken.value
+    this.installationTokenRequest ??= this.createInstallationToken().finally(() => {
+      this.installationTokenRequest = undefined
+    })
+    return this.installationTokenRequest
+  }
+
+  private async createInstallationToken(): Promise<string> {
     const response = await this.fetchImplementation(`${this.baseUrl}/app/installations/${encodeURIComponent(this.installationId)}/access_tokens`, {
       body: '{}',
       headers: {
@@ -181,6 +189,7 @@ export class GitHubAppClient implements GitHubGitClient {
         'x-github-api-version': '2022-11-28',
       },
       method: 'POST',
+      signal: AbortSignal.timeout(10_000),
     })
     const body = await response.json() as InstallationTokenResponse | GitHubErrorResponse
     if (!response.ok || !('token' in body))
@@ -200,6 +209,7 @@ export class GitHubAppClient implements GitHubGitClient {
         'x-github-api-version': '2022-11-28',
       },
       method: options.method ?? 'GET',
+      signal: AbortSignal.timeout(10_000),
     })
     const body = await response.json() as T | GitHubErrorResponse
     if (!response.ok) {

@@ -12,6 +12,9 @@ useSeoMeta({
 })
 
 const { data, error, refresh, status } = await useFetch<WorkbenchSnapshot>('/api/workbench', {
+  server: false,
+  lazy: true,
+  timeout: 20_000,
   key: 'studio-series-workbench',
 })
 const createDialogOpen = shallowRef(false)
@@ -42,7 +45,7 @@ const createDialogOpen = shallowRef(false)
         重试
       </Button>
     </div>
-    <div v-else-if="status === 'pending' && !data" class="control-loading">
+    <div v-else-if="(status === 'idle' || status === 'pending') && !data" class="control-loading">
       <span />正在同步专栏与栏目选题…
     </div>
     <SeriesWorkspace v-else-if="data" :campaigns="data.campaigns" :series="data.series" />

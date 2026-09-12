@@ -1,16 +1,17 @@
 <script setup lang="ts">
-import type { WorkbenchSnapshot } from '@yunyoujun/studio-core'
-import { Database, RefreshCw } from '@lucide/vue'
+import type { Campaign } from '@yunyoujun/studio-core'
+import { RefreshCw } from '@lucide/vue'
 import { computed, useFetch, useRoute, useSeoMeta } from '#imports'
 import CampaignContentWorkbench from '../../components/content/CampaignContentWorkbench.vue'
 import { Button } from '../../components/ui/button'
 
 const route = useRoute()
 const campaignId = computed(() => typeof route.params.id === 'string' ? route.params.id : '')
-const { data, error, refresh, status } = await useFetch<WorkbenchSnapshot>('/api/workbench', {
-  key: `studio-campaign-content-${campaignId.value}`,
+const { data: campaign, error, refresh, status } = await useFetch<Campaign>(() => `/api/campaigns/${encodeURIComponent(campaignId.value)}`, {
+  server: false,
+  lazy: true,
+  timeout: 20_000,
 })
-const campaign = computed(() => data.value?.campaigns.find(candidate => candidate.id === campaignId.value))
 
 useSeoMeta({
   description: '在同一 source revision 下审阅 Brief、脚本、分镜、视频预览和平台发布包。',
@@ -27,61 +28,15 @@ useSeoMeta({
         <RefreshCw :size="15" />重试
       </Button>
     </div>
-    <div v-else-if="status === 'pending' && !data" class="control-loading">
+    <div v-else-if="(status === 'idle' || status === 'pending') && !campaign" class="control-loading">
       <span />正在对齐 Campaign 与 source revision…
     </div>
-    <CampaignContentWorkbench v-else-if="campaign" :campaign="campaign" />
-    <section v-else-if="data" class="campaign-not-found">
-      <Database :size="28" />
-      <span>{{ data.sync.driver === 'memory' ? 'LOCAL PREVIEW ISOLATED' : 'CAMPAIGN NOT FOUND' }}</span>
-      <h1>当前会话里还看不到这个项目。</h1>
-      <p v-if="data.sync.driver === 'memory'">
-        本地会话与云端控制面隔离。请先在首页连接内容 Git 仓库，再创建或导入 Campaign。
-      </p>
-      <p v-else>
-        当前账号不拥有该 Campaign，或 URL 中的项目 ID 已失效。
-      </p>
-    </section>
+    <CampaignContentWorkbench v-else-if="campaign" :campaign="campaign" @changed="refresh" />
   </div>
 </template>
 
 <style scoped>
 .campaign-content-page {
   min-height: calc(100vh - 70px);
-}
-
-.campaign-not-found {
-  display: grid;
-  max-width: 720px;
-  align-content: center;
-  justify-items: start;
-  min-height: 72vh;
-}
-
-.campaign-not-found > svg {
-  color: var(--warning);
-}
-
-.campaign-not-found > span {
-  margin-top: 20px;
-  color: var(--interactive);
-  font-family: 'SFMono-Regular', Consolas, monospace;
-  font-size: 0.66rem;
-  letter-spacing: 0.1em;
-}
-
-.campaign-not-found h1 {
-  margin: 16px 0;
-  font-family: 'Iowan Old Style', 'Songti SC', serif;
-  font-size: clamp(2.5rem, 6vw, 5.5rem);
-  letter-spacing: -0.05em;
-  line-height: 0.95;
-}
-
-.campaign-not-found p {
-  max-width: 650px;
-  margin: 0 0 22px;
-  color: var(--ink-soft);
-  line-height: 1.8;
 }
 </style>

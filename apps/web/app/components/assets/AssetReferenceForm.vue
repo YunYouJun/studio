@@ -3,7 +3,7 @@ import type { AssetKind, Campaign } from '@yunyoujun/studio-core'
 import { Link2, Plus } from '@lucide/vue'
 import { $fetch } from 'ofetch'
 import { computed, shallowRef, watch } from '#imports'
-import { STUDIO_DRIVE_SMALL_FILE_MAX_BYTES } from '../../../config/drive-upload'
+import { STUDIO_DRIVE_MAX_UPLOAD_BYTES } from '../../../config/drive-upload'
 import { studioUploadContentType, useDriveUpload } from '../../composables/useDriveUpload'
 import { useWorkbenchMutation } from '../../composables/useWorkbenchMutation'
 import { Button } from '../ui/button'
@@ -27,10 +27,18 @@ const label = shallowRef('')
 const sha256 = shallowRef('')
 const selectedFile = shallowRef<File>()
 const { errorMessage, pending, run } = useWorkbenchMutation()
-const driveUpload = useDriveUpload()
-const uploadCapacityError = computed(() => selectedFile.value && selectedFile.value.size > STUDIO_DRIVE_SMALL_FILE_MAX_BYTES
-  ? '文件超过网页上传的 128 MiB 上限，请通过 Drive 维护导入后在下方关联素材。'
+const driveUpload = useDriveUpload(() => `asset:${campaignId.value}`)
+const uploadCapacityError = computed(() => selectedFile.value && selectedFile.value.size > STUDIO_DRIVE_MAX_UPLOAD_BYTES
+  ? '文件超出 COS 单对象上限。'
   : '')
+
+watch(driveUpload.restored, (result) => {
+  if (result) {
+    assetId.value = result.assetId
+    sha256.value = result.sha256
+    label.value ||= driveUpload.recoveryName.value
+  }
+})
 
 watch(() => props.campaigns, (campaigns) => {
   if (!campaigns.some(campaign => campaign.id === campaignId.value))
@@ -106,7 +114,7 @@ async function submit(): Promise<void> {
 
     <label>
       <span>内容项目</span>
-      <select v-model="campaignId" class="ui-select focus-ring" required>
+      <select v-model="campaignId" :disabled="driveUpload.pending.value" class="ui-select focus-ring" required>
         <option v-for="campaign in props.campaigns" :key="campaign.id" :value="campaign.id">
           {{ campaign.title }} · REV {{ campaign.revision }}
         </option>
@@ -134,8 +142,17 @@ async function submit(): Promise<void> {
       <div>
         <span class="utility-label">Private COS direct upload</span>
         <strong id="asset-direct-upload-title">先上传到 Drive，再自动回填引用</strong>
-        <small>支持小于 128 MiB 的音频、图片、字幕等文件；较大视频导入 Drive 后可在下方关联。</small>
+        <small>文件直传 COS，后台完成验收。刷新后重选原文件可续传；已传完的任务会继续追踪验收。</small>
       </div>
+      <p v-if="driveUpload.recoveryName.value && driveUpload.stage.value !== 'ready'" class="asset-upload-recovery">
+        恢复任务：{{ driveUpload.recoveryName.value }}
+        <Button v-if="driveUpload.stage.value === 'verifying'" type="button" variant="outline" :disabled="driveUpload.pending.value" @click="driveUpload.resumeVerification()">
+          继续验收
+        </Button>
+        <Button type="button" variant="outline" :disabled="driveUpload.pending.value" @click="driveUpload.forget()">
+          清除本地恢复记录
+        </Button>
+      </p>
       <input aria-label="选择要上传到 Drive 的素材文件" type="file" accept="audio/*,image/*,video/*,.json,.srt,.vtt" :disabled="driveUpload.pending.value" @change="selectFile">
       <Button type="button" variant="outline" :disabled="!selectedFile || driveUpload.pending.value || Boolean(uploadCapacityError)" @click="uploadSelectedFile">
         {{ driveUpload.pending.value ? '处理中' : driveUpload.errorMessage.value ? '继续重试' : '上传并验收' }}

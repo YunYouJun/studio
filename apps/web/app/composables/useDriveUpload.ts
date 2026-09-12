@@ -2,20 +2,53 @@ import type {
   StudioDriveUploadIntent,
   StudioDriveUploadProgress,
   StudioDriveUploadStage,
+  StudioDriveUploadStatus,
+  StudioDriveUploadTransport,
   StudioDriveVerifiedUpload,
 } from '../../shared/drive-upload'
 import { $fetch } from 'ofetch'
-import { shallowRef } from 'vue'
+import { onMounted, onScopeDispose, shallowRef, watch } from 'vue'
+import { useUserSession } from '#imports'
 import { getApiErrorMessage } from '../utils/api-errors'
+import { driveUploadCheckpoint } from '../utils/drive-upload-checkpoint'
 import { createDriveUploadSession } from '../utils/drive-upload-session'
 
 /** Reserves, transfers and verifies with retry state scoped to this form. */
-export function useDriveUpload() {
+export function useDriveUpload(scope: () => string) {
+  const { user } = useUserSession()
   const errorMessage = shallowRef('')
   const pending = shallowRef(false)
+  const restored = shallowRef<StudioDriveVerifiedUpload>()
+  const recoveryName = shallowRef('')
+  const cancellation = new AbortController()
+  onScopeDispose(() => cancellation.abort())
   const progress = shallowRef<StudioDriveUploadProgress>()
   const stage = shallowRef<StudioDriveUploadStage>('idle')
-  const session = createDriveUploadSession({
+  async function renew(uploadId: string) {
+    return $fetch<StudioDriveUploadIntent>(`/api/drive/uploads/${encodeURIComponent(uploadId)}/renew`, { method: 'POST' })
+  }
+  const transport: StudioDriveUploadTransport = {
+    renew,
+    status: uploadId => $fetch<StudioDriveUploadStatus>(`/api/drive/uploads/${encodeURIComponent(uploadId)}`, { signal: cancellation.signal }),
+    async wait() {
+      do {
+        await new Promise<void>((resolve, reject) => {
+          let timer: ReturnType<typeof setTimeout> | undefined
+          const abort = () => {
+            clearTimeout(timer)
+            reject(new Error('页面已关闭，后台验收继续。'))
+          }
+          timer = setTimeout(() => {
+            cancellation.signal.removeEventListener('abort', abort)
+            resolve()
+          }, 10_000)
+          if (cancellation.signal.aborted)
+            abort()
+          else
+            cancellation.signal.addEventListener('abort', abort, { once: true })
+        })
+      } while (document.visibilityState === 'hidden')
+    },
     reserve(file, idempotencyKey) {
       progress.value = undefined
       return $fetch<StudioDriveUploadIntent>('/api/drive/uploads', {
@@ -26,38 +59,75 @@ export function useDriveUpload() {
     },
     async transfer(file, intent, onProgress) {
       const { default: COS } = await import('cos-js-sdk-v5')
+      let current = intent
+      let authorizationError: unknown
       const credential = intent.capability.credentials
       const cos = new COS({
-        ExpiredTime: credential.expiredTime,
-        SecretId: credential.tmpSecretId,
-        SecretKey: credential.tmpSecretKey,
-        SecurityToken: credential.securityToken,
-        StartTime: credential.startTime,
+        FileParallelLimit: 1,
+        ChunkParallelLimit: 2,
+        getAuthorization(_options, callback) {
+          void (async () => {
+            if (Date.parse(current.capability.expiresAt) <= Date.now() + 60_000)
+              current = await renew(intent.uploadId)
+            const fresh = current.capability.credentials
+            callback({ TmpSecretId: fresh.tmpSecretId, TmpSecretKey: fresh.tmpSecretKey, SecurityToken: fresh.securityToken, StartTime: fresh.startTime, ExpiredTime: fresh.expiredTime })
+          })().catch((error) => {
+            authorizationError = error
+            callback('')
+          })
+        },
       })
       await cos.uploadFile({
         Body: file,
+        SliceSize: 8 * 1024 * 1024,
+        ChunkSize: Math.max(8 * 1024 * 1024, Math.ceil(file.size / 10000)),
         Bucket: credential.bucket,
         ContentType: studioUploadContentType(file),
         Key: intent.capability.stagingKey,
         Region: credential.region,
         onProgress,
-      })
+      }).catch((error: unknown) => { throw authorizationError ?? error })
     },
     complete(uploadId, idempotencyKey) {
-      return $fetch<StudioDriveVerifiedUpload>(`/api/drive/uploads/${encodeURIComponent(uploadId)}/complete`, {
+      return $fetch<StudioDriveUploadStatus>(`/api/drive/uploads/${encodeURIComponent(uploadId)}/verify`, {
         headers: { 'idempotency-key': idempotencyKey },
         method: 'POST',
       })
     },
-  }, value => stage.value = value, value => progress.value = value)
+  }
+  let session: ReturnType<typeof createDriveUploadSession> | undefined
+  let sessionScope = ''
+
+  function currentSession() {
+    const key = `studio-upload:${user.value?.uid ?? ''}:${scope()}`
+    if (!session || sessionScope !== key) {
+      let checkpoint: ReturnType<typeof driveUploadCheckpoint> | undefined
+      try {
+        if (import.meta.client && user.value?.uid)
+          checkpoint = driveUploadCheckpoint(localStorage, key)
+        recoveryName.value = checkpoint?.read()?.name ?? ''
+      }
+      catch {}
+      stage.value = 'idle'
+      progress.value = undefined
+      restored.value = undefined
+      session = createDriveUploadSession(transport, value => stage.value = value, value => progress.value = value, checkpoint)
+      sessionScope = key
+    }
+    return session
+  }
 
   async function upload(file: File, expectedSha256?: string): Promise<StudioDriveVerifiedUpload | undefined> {
     if (pending.value)
       return undefined
     pending.value = true
     errorMessage.value = ''
+    const activeSession = currentSession()
+    recoveryName.value = file.name
     try {
-      return await session(file, expectedSha256)
+      const result = await activeSession(file, expectedSha256)
+      recoveryName.value = ''
+      return result
     }
     catch (error) {
       errorMessage.value = getApiErrorMessage(error)
@@ -67,7 +137,31 @@ export function useDriveUpload() {
       pending.value = false
     }
   }
-  return { errorMessage, pending, progress, stage, upload }
+  async function resumeVerification(retry = true) {
+    if (pending.value)
+      return
+    pending.value = true
+    errorMessage.value = ''
+    try {
+      restored.value = await currentSession().restore(retry)
+    }
+    catch (error) {
+      if (!cancellation.signal.aborted)
+        errorMessage.value = getApiErrorMessage(error)
+    }
+    finally {
+      pending.value = false
+    }
+  }
+  onMounted(() => resumeVerification(false))
+  watch(() => [user.value?.uid, scope()], () => resumeVerification(false))
+  function forget() {
+    currentSession().forget()
+    recoveryName.value = ''
+    restored.value = undefined
+    errorMessage.value = ''
+  }
+  return { errorMessage, pending, progress, recoveryName, restored, stage, upload, forget, resumeVerification }
 }
 
 /** Supplies safe MIME values for browser formats that often omit `File.type`. */

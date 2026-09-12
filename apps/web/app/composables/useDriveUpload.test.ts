@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { studioUploadContentType } from './useDriveUpload'
+
+vi.mock('#imports', () => ({ useUserSession: vi.fn() }))
 
 describe('studioUploadContentType', () => {
   it('fills browser MIME gaps for recording transcripts', () => {

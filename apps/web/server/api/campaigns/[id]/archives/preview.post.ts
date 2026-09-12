@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { createError, defineEventHandler, getRouterParam } from 'h3'
 import { createCampaignArchiveArtifact, createCampaignArchivePlan } from '../../../../utils/campaign-archive'
+import { createArchiveReview } from '../../../../utils/campaign-archive-review'
 import { getNextCampaignArchiveVersion } from '../../../../utils/campaign-archive-version'
 import { resolveRequiredSupersedesArchiveId } from '../../../../utils/campaign-archive-workflows'
 import { bindPublishedArchive } from '../../../../utils/publication-reconciliation'
@@ -60,6 +61,7 @@ export default defineEventHandler(async (event) => {
     manifest: plan.manifest,
     manifestHash: plan.manifestHash,
     reused: false,
+    review: createArchiveReview(plan.manifest, plan.textFiles),
     supersedesArchiveId: resolveRequiredSupersedesArchiveId(archives, plan.manifest.archiveVersion, [
       ...plan.manifest.platforms.map(item => `platform:${item.platform}`),
       ...plan.manifest.handoffs.map(item => `handoff:${item.id}`),

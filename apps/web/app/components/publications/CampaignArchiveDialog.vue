@@ -10,12 +10,15 @@ import type {
   CampaignWorkspaceRevision,
   PlatformId,
 } from '@yunyoujun/studio-core'
-import { Archive, Check, FileText, Link2, PackageCheck, ShieldCheck, Trash2 } from '@lucide/vue'
+import type { CampaignArchiveReview as ArchiveReview } from '../../../shared/campaign-archive-review'
+import { Archive, Check, RefreshCw, ShieldCheck, Trash2 } from '@lucide/vue'
 import { getCampaignSourceRevision } from '@yunyoujun/studio-core'
 import { $fetch } from 'ofetch'
-import { computed, ref, shallowRef, watch } from '#imports'
+import { computed, ref, shallowRef, useRoute, useRouter, watch } from '#imports'
+import { ARCHIVE_STATUS_LABELS } from '#shared/campaign-archive-review'
 import { useDriveUpload } from '../../composables/useDriveUpload'
 import { useWorkbenchMutation } from '../../composables/useWorkbenchMutation'
+import { getApiErrorMessage } from '../../utils/api-errors'
 import { startBrowserDownload } from '../../utils/browser-download'
 import PlatformLabel from '../PlatformLabel.vue'
 import { Button } from '../ui/button'
@@ -30,7 +33,9 @@ import {
 } from '../ui/dialog'
 import { Input } from '../ui/input'
 import { Textarea } from '../ui/textarea'
+import ArchiveOriginals from './ArchiveOriginals.vue'
 import CampaignArchiveHistory from './CampaignArchiveHistory.vue'
+import CampaignArchiveReview from './CampaignArchiveReview.vue'
 
 interface Props {
   campaign: Campaign
@@ -59,6 +64,7 @@ interface ArchivePreview {
   manifest: CampaignArchiveManifest
   manifestHash: string
   reused: false
+  review: ArchiveReview
   supersedesArchiveId?: string
   textFiles: CampaignArchiveTextFile[]
 }
@@ -76,12 +82,19 @@ interface GeneratedDownloadState {
 
 const props = defineProps<Props>()
 const emit = defineEmits<Emits>()
+const route = useRoute()
+const router = useRouter()
 const open = defineModel<boolean>('open', { required: true })
 const selectedPlatforms = ref<PlatformId[]>([])
 const includeQqGroup = shallowRef(false)
 const qqBody = shallowRef('')
 const qqDestinationUrl = shallowRef('')
 const rejectionReason = shallowRef('')
+const rejecting = shallowRef(false)
+const archiveReview = shallowRef<ArchiveReview>()
+const reviewPending = shallowRef(false)
+const reviewError = shallowRef('')
+const reviewAttempt = shallowRef(0)
 const preview = shallowRef<ArchivePreview>()
 const completedArchive = shallowRef<CampaignArchiveRecord>()
 const archives = ref<CampaignArchiveRecord[]>([])
@@ -108,9 +121,13 @@ const handoffs = computed(() => includeQqGroup.value
     }]
   : [])
 
-watch(open, async (value) => {
+watch([open, () => props.campaign.id], async ([value], _, onCleanup) => {
   if (!value)
     return
+  let active = true
+  onCleanup(() => {
+    active = false
+  })
   selectedPlatforms.value = props.initialPlatforms.filter(platform => eligiblePlatforms.value.includes(platform))
   if (!selectedPlatforms.value.length)
     selectedPlatforms.value = [...eligiblePlatforms.value]
@@ -126,6 +143,8 @@ watch(open, async (value) => {
     $fetch<{ archives: CampaignArchiveRecord[], tombstones: CampaignArchiveTombstone[] }>(`/api/campaigns/${props.campaign.id}/archives`),
     $fetch<CampaignWorkspaceRevision>(`/api/campaigns/${props.campaign.id}/workspace`),
   ]))
+  if (!active)
+    return
   archives.value = result?.[0].archives ?? []
   tombstones.value = result?.[0].tombstones ?? []
   workspaceRevision.value = result?.[1]
@@ -138,6 +157,40 @@ watch(open, async (value) => {
   if (props.requestedArchiveId)
     completedArchive.value = archives.value.find(archive => archive.archiveId === props.requestedArchiveId)
 }, { immediate: true })
+
+watch([open, () => completedArchive.value?.archiveId, reviewAttempt], async ([visible, archiveId], _, onCleanup) => {
+  archiveReview.value = undefined
+  reviewError.value = ''
+  rejecting.value = false
+  rejectionReason.value = ''
+  reviewPending.value = false
+  if (!visible || !archiveId)
+    return
+  if (route.query.archive !== archiveId)
+    void router.replace({ query: { ...route.query, campaign: props.campaign.id, archive: archiveId } })
+  const controller = new AbortController()
+  onCleanup(() => controller.abort())
+  reviewPending.value = true
+  try {
+    const result = await $fetch<ArchiveReview>(`/api/campaigns/${props.campaign.id}/archives/${archiveId}/preview`, { signal: controller.signal })
+    if (!controller.signal.aborted)
+      archiveReview.value = result
+  }
+  catch (cause) {
+    if (!controller.signal.aborted)
+      reviewError.value = getApiErrorMessage(cause)
+  }
+  finally {
+    if (!controller.signal.aborted)
+      reviewPending.value = false
+  }
+})
+
+watch(() => props.requestedArchiveId, (archiveId) => {
+  const archive = archives.value.find(archive => archive.archiveId === archiveId)
+  if (open.value && archive)
+    completedArchive.value = archive
+})
 
 function setPlatform(platform: PlatformId, selected: boolean): void {
   selectedPlatforms.value = selected
@@ -213,7 +266,7 @@ async function archiveAndRequestApproval(): Promise<void> {
 
 async function decideArchive(decision: 'approve' | 'reject'): Promise<void> {
   const archive = completedArchive.value
-  if (!archive || archive.status !== 'pending_approval')
+  if (!archive || archive.status !== 'pending_approval' || (decision === 'approve' && !archiveReview.value) || (decision === 'reject' && !rejectionReason.value.trim()))
     return
   const result = await run(() => $fetch<{ archive: CampaignArchiveRecord }>(`/api/campaigns/${props.campaign.id}/archives/${archive.archiveId}/decision`, {
     body: decision === 'approve'
@@ -305,93 +358,91 @@ async function confirmCleanupArchive(): Promise<void> {
   <Dialog v-model:open="open">
     <DialogContent class="campaign-archive-dialog">
       <DialogHeader>
-        <span class="dialog-signal"><Archive :size="17" /></span>
-        <DialogTitle>最终预览并归档</DialogTitle>
-        <DialogDescription>只归档本次勾选的 Markdown 与不可变素材引用。普通保存不留历史；此处生成的版本才进入审批。</DialogDescription>
+        <div class="archive-heading-meta">
+          <span class="archive-status" :data-status="completedArchive?.status">{{ completedArchive ? ARCHIVE_STATUS_LABELS[completedArchive.status] : '准备送审' }}</span>
+          <span v-if="completedArchive || preview">版本 {{ completedArchive?.archiveVersion ?? preview?.manifest.archiveVersion }}</span>
+        </div>
+        <DialogTitle>{{ completedArchive ? '内容审批' : '预览并送审' }}</DialogTitle>
+        <DialogDescription>{{ completedArchive ? '查看本次送审的视频、封面与文案，再决定是否批准。' : '选好本次内容，预览确认后发起审批。' }}</DialogDescription>
       </DialogHeader>
 
-      <div v-if="completedArchive" class="archive-complete-state">
-        <PackageCheck :size="28" />
-        <div>
-          <strong>归档 {{ completedArchive.archiveVersion }} · {{ completedArchive.status }}</strong>
-          <p>内部 ID：{{ completedArchive.archiveId }} · MANIFEST {{ completedArchive.manifestHash.slice(0, 16) }}…</p>
-        </div>
-      </div>
-      <div v-if="completedArchive?.status === 'pending_approval'" class="archive-decision-panel">
-        <label><span>驳回原因（驳回时必填）</span><Textarea v-model="rejectionReason" maxlength="600" rows="3" /></label>
-      </div>
-
-      <div v-else-if="preview" class="archive-preview-stack">
-        <section class="archive-manifest-summary">
-          <div><ShieldCheck :size="17" /><strong>{{ preview.manifest.archiveVersion }}</strong></div>
-          <span>{{ preview.manifest.platforms.length }} 个平台 · {{ preview.manifest.handoffs.length }} 个交接 · {{ preview.manifest.assets.length }} 项素材</span>
-          <code>MANIFEST {{ preview.manifestHash.slice(0, 16) }}…</code>
-        </section>
-
-        <details v-for="file in preview.textFiles.filter(item => item.path.endsWith('.md'))" :key="file.path" class="archive-file-preview">
-          <summary><FileText :size="15" />{{ file.path }}<code>{{ file.sha256.slice(0, 10) }}</code></summary>
-          <pre>{{ file.content }}</pre>
-        </details>
-
-        <section v-if="preview.manifest.handoffs.length" class="archive-reference-list">
-          <strong>已核对目标链接</strong>
-          <a v-for="handoff in preview.manifest.handoffs" :key="handoff.id" :href="handoff.destinationUrl" rel="noreferrer" target="_blank">
-            <Link2 :size="14" />{{ handoff.destinationUrl }}
-          </a>
-        </section>
-        <section v-if="preview.manifest.assets.length" class="archive-reference-list">
-          <strong>不可变素材引用</strong>
-          <code v-for="asset in preview.manifest.assets" :key="asset.assetId">{{ asset.assetId }} · {{ asset.sha256 }}</code>
-        </section>
-      </div>
-
-      <div v-else class="archive-selection-stack">
-        <section class="archive-selection-section">
-          <strong>选择平台 Markdown</strong>
-          <label v-for="platform in eligiblePlatforms" :key="platform">
-            <Checkbox
-              :model-value="selectedPlatforms.includes(platform)"
-              @update:model-value="value => setPlatform(platform, value === true)"
-            />
-            <PlatformLabel :platform="platform" />
-          </label>
-          <p v-if="!eligiblePlatforms.length">
-            当前没有处于“待审批”的平台发布包。
-          </p>
-        </section>
-
-        <section class="archive-selection-section">
-          <label>
-            <Checkbox v-model="includeQqGroup" @update:model-value="resetPreview" />
-            <span>同时生成 QQ 群独立宣传文案</span>
-          </label>
-          <div v-if="includeQqGroup" class="archive-handoff-fields">
-            <label><span>群文案</span><Textarea v-model="qqBody" rows="5" @input="resetPreview" /></label>
-            <label><span>唯一主链接</span><Input v-model="qqDestinationUrl" type="url" @input="resetPreview" /></label>
+      <div class="archive-dialog-body">
+        <section v-if="completedArchive" aria-live="polite">
+          <div v-if="reviewPending" class="archive-loading" role="status">
+            <RefreshCw :size="20" />正在读取送审内容…
           </div>
+          <div v-else-if="reviewError" class="archive-review-error" role="alert">
+            <strong>送审预览暂时无法打开</strong>
+            <p>未能读取完整的送审内容，请重试后再审批。</p>
+            <details><summary>查看错误详情</summary><p>{{ reviewError }}</p></details>
+            <Button type="button" variant="outline" @click="reviewAttempt++">
+              <RefreshCw :size="15" />重新加载预览
+            </Button>
+          </div>
+          <CampaignArchiveReview v-else-if="archiveReview" :key="completedArchive.archiveId" :review="archiveReview" />
+          <p v-if="completedArchive.rejection" class="archive-rejection-note">
+            修改意见：{{ completedArchive.rejection.reason }}
+          </p>
+          <details class="archive-technical">
+            <summary>版本信息与原件下载</summary>
+            <dl><dt>归档编号</dt><dd>{{ completedArchive.archiveId }}</dd><dt>内容校验</dt><dd>{{ completedArchive.manifestHash }}</dd></dl>
+            <ArchiveOriginals :key="completedArchive.archiveId" :archive="completedArchive" />
+          </details>
         </section>
+        <CampaignArchiveReview v-else-if="preview" :review="preview.review" />
+
+        <div v-else class="archive-selection-stack">
+          <section class="archive-selection-section">
+            <strong>选择平台 Markdown</strong>
+            <label v-for="platform in eligiblePlatforms" :key="platform">
+              <Checkbox
+                :model-value="selectedPlatforms.includes(platform)"
+                @update:model-value="value => setPlatform(platform, value === true)"
+              />
+              <PlatformLabel :platform="platform" />
+            </label>
+            <p v-if="!eligiblePlatforms.length">
+              当前没有处于“待审批”的平台发布包。
+            </p>
+          </section>
+
+          <section class="archive-selection-section">
+            <label>
+              <Checkbox v-model="includeQqGroup" @update:model-value="resetPreview" />
+              <span>同时生成 QQ 群独立宣传文案</span>
+            </label>
+            <div v-if="includeQqGroup" class="archive-handoff-fields">
+              <label><span>群文案</span><Textarea v-model="qqBody" rows="5" @input="resetPreview" /></label>
+              <label><span>唯一主链接</span><Input v-model="qqDestinationUrl" type="url" @input="resetPreview" /></label>
+            </div>
+          </section>
+        </div>
+
+        <p v-if="errorMessage || driveErrorMessage" class="form-error" role="alert">
+          {{ errorMessage || driveErrorMessage }}
+        </p>
+        <div v-if="cleanupCandidate" class="archive-cleanup-warning" role="alert">
+          <Trash2 :size="18" />
+          <p><strong>永久清理 {{ cleanupCandidate.archiveVersion }}？</strong><span>canonical 与 ZIP 缓存会删除，原始媒体保留；归档无法恢复。</span></p>
+        </div>
+
+        <CampaignArchiveHistory
+          :archives="archives"
+          :cleanups="cleanups"
+          :downloads="downloads"
+          :selected-archive-id="completedArchive?.archiveId"
+          :tombstones="tombstones"
+          @cleanup="cleanupArchive"
+          @download="downloadArchive"
+          @select="archive => completedArchive = archive"
+        />
       </div>
 
-      <p v-if="errorMessage || driveErrorMessage" class="form-error" role="alert">
-        {{ errorMessage || driveErrorMessage }}
-      </p>
-      <div v-if="cleanupCandidate" class="archive-cleanup-warning" role="alert">
-        <Trash2 :size="18" />
-        <p><strong>永久清理 {{ cleanupCandidate.archiveVersion }}？</strong><span>canonical 与 ZIP 缓存会删除，原始媒体保留；归档无法恢复。</span></p>
+      <div v-if="rejecting && completedArchive?.status === 'pending_approval'" class="archive-decision-panel">
+        <label for="archive-rejection-reason">哪里需要修改？</label>
+        <Textarea id="archive-rejection-reason" v-model="rejectionReason" autofocus maxlength="600" rows="2" placeholder="例如：封面标题被裁切，请调整后重新送审。" />
       </div>
-
-      <CampaignArchiveHistory
-        :archives="archives"
-        :cleanups="cleanups"
-        :downloads="downloads"
-        :selected-archive-id="completedArchive?.archiveId"
-        :tombstones="tombstones"
-        @cleanup="cleanupArchive"
-        @download="downloadArchive"
-        @select="archive => completedArchive = archive"
-      />
-
-      <DialogFooter>
+      <DialogFooter class="archive-review-footer">
         <template v-if="cleanupCandidate">
           <Button type="button" variant="outline" @click="cleanupCandidate = undefined">
             取消
@@ -401,11 +452,20 @@ async function confirmCleanupArchive(): Promise<void> {
           </Button>
         </template>
         <template v-else-if="completedArchive?.status === 'pending_approval'">
-          <Button :disabled="pending || !rejectionReason.trim()" type="button" variant="outline" @click="decideArchive('reject')">
-            驳回归档
+          <p class="archive-decision-hint">
+            {{ rejecting ? '修改意见会随本次审批保存。' : '批准仅确认这版内容，发布仍按流程执行。' }}
+          </p>
+          <Button v-if="rejecting" :disabled="pending" type="button" variant="ghost" @click="rejecting = false">
+            取消
           </Button>
-          <Button :disabled="pending" type="button" @click="decideArchive('approve')">
-            <ShieldCheck :size="16" />确认批准整包内容
+          <Button v-else :disabled="pending" type="button" variant="outline" @click="rejecting = true">
+            需要修改
+          </Button>
+          <Button v-if="rejecting" :disabled="pending || !rejectionReason.trim()" type="button" @click="decideArchive('reject')">
+            提交修改意见
+          </Button>
+          <Button v-else :disabled="pending || reviewPending || !archiveReview" type="button" @click="decideArchive('approve')">
+            <ShieldCheck :size="16" />{{ pending ? '正在提交' : '批准这版内容' }}
           </Button>
         </template>
         <Button v-else-if="completedArchive" type="button" @click="open = false">
@@ -433,142 +493,41 @@ async function confirmCleanupArchive(): Promise<void> {
 </template>
 
 <style scoped>
-.campaign-archive-dialog {
-  width: min(880px, calc(100vw - 32px));
-}
-
-.archive-selection-stack,
-.archive-preview-stack {
-  display: grid;
-  gap: 12px;
-  max-height: min(62vh, 680px);
-  overflow: auto;
-  padding-right: 4px;
-}
-
-.archive-selection-section,
-.archive-reference-list,
-.archive-manifest-summary,
-.archive-file-preview,
-.archive-decision-panel,
-.archive-complete-state {
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--surface-soft);
-}
-
-.archive-cleanup-warning {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 12px 14px;
-  border: 1px solid var(--danger);
-  border-radius: 6px;
-  color: var(--danger);
-}
-
-.archive-cleanup-warning p {
-  display: grid;
-  gap: 3px;
-  margin: 0;
-}
-
-.archive-cleanup-warning span {
-  color: var(--ink-soft);
-  font-size: 0.68rem;
-}
-
-.archive-selection-section,
-.archive-reference-list,
-.archive-manifest-summary,
-.archive-decision-panel {
-  display: grid;
-  gap: 10px;
-  padding: 14px;
-}
-
-.archive-selection-section > label,
-.archive-manifest-summary > div,
-.archive-reference-list > a,
-.archive-complete-state {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-
-.archive-selection-section p,
-.archive-complete-state p {
-  margin: 0;
-  color: var(--ink-soft);
-  font-size: 0.72rem;
-}
-
-.archive-handoff-fields {
-  display: grid;
-  gap: 10px;
-  padding: 4px 0 0 27px;
-}
-
-.archive-handoff-fields label {
-  display: grid;
-  gap: 6px;
-}
-
-.archive-decision-panel label {
-  display: grid;
-  gap: 7px;
-}
-
-.archive-decision-panel span {
-  color: var(--ink-soft);
-  font-size: 0.68rem;
-}
-
-.archive-handoff-fields span,
-.archive-reference-list strong {
-  font-size: 0.68rem;
-}
-
-.archive-manifest-summary span,
-.archive-manifest-summary code,
-.archive-reference-list code {
-  color: var(--ink-soft);
-  font-size: 0.62rem;
-}
-
-.archive-file-preview summary {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 11px 13px;
-  cursor: pointer;
-}
-
-.archive-file-preview summary code {
-  margin-left: auto;
-  color: var(--ink-faint);
-}
-
-.archive-file-preview pre {
-  max-height: 280px;
-  margin: 0;
-  overflow: auto;
-  padding: 14px;
-  border-top: 1px solid var(--line);
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.64rem;
-  line-height: 1.6;
-  white-space: pre-wrap;
-}
-
-.archive-reference-list a {
-  color: var(--signal);
-  font-size: 0.7rem;
-  overflow-wrap: anywhere;
-}
-
-.archive-complete-state {
-  padding: 18px;
-  color: var(--success);
+:global(.ui-dialog-content.campaign-archive-dialog) { display: flex; flex-direction: column; width: min(1100px, calc(100vw - 40px)); max-height: calc(100dvh - 48px); gap: 0; padding: 0; overflow: hidden; border-radius: 12px; outline: none; }
+.ui-dialog-header { flex: none; padding: 24px 60px 22px 28px; gap: 8px; }
+.archive-heading-meta { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; color: var(--ink-soft); font-size: 12px; }
+.archive-status { border-radius: 4px; padding: 4px 8px; background: var(--surface-muted); color: var(--ink-soft); }
+.archive-status[data-status='pending_approval'] { background: var(--selection-background); color: var(--interactive); }
+.archive-status[data-status='published'], .archive-status[data-status='approved'] { color: var(--success); }
+.archive-status[data-status='rejected'] { color: var(--danger); }
+.archive-dialog-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 28px 24px; }
+.archive-review-footer { flex: none; align-items: center; padding: 16px 28px; border-top: 1px solid var(--line); background: var(--surface); }
+.archive-decision-hint { flex: 1; margin: 0 12px 0 0; color: var(--ink-soft); font-size: 12px; line-height: 1.7; }
+.archive-technical { margin-top: 28px; padding: 16px 0 4px; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink-soft); }
+.archive-technical summary { cursor: pointer; }
+.archive-technical dl { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 8px; padding: 12px; background: var(--surface-muted); border-radius: 5px; line-height: 1.7; }
+.archive-technical dd { margin: 0; overflow-wrap: anywhere; font-family: monospace; }
+.archive-loading, .archive-review-error { display: grid; justify-items: center; align-content: center; gap: 16px; min-height: 240px; padding: 24px; color: var(--ink-soft); font-size: 14px; text-align: center; }
+.archive-review-error p { margin: 0; overflow-wrap: anywhere; }
+.archive-review-error details { max-width: 100%; font-size: 12px; }
+.archive-review-error summary { cursor: pointer; }
+.archive-selection-stack { display: grid; gap: 16px; }
+.archive-selection-section { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 6px; font-size: 14px; }
+.archive-selection-section > label { display: flex; align-items: center; gap: 8px; }
+.archive-selection-section p { margin: 0; color: var(--ink-soft); }
+.archive-handoff-fields { display: grid; gap: 12px; }
+.archive-handoff-fields label { display: grid; gap: 6px; }
+.archive-decision-panel { display: grid; gap: 8px; padding: 16px 28px; border-top: 1px solid var(--line); font-size: 13px; }
+.archive-rejection-note { padding: 14px; margin-top: 20px; border-radius: 6px; color: var(--danger); background: var(--surface-muted); font-size: 14px; white-space: pre-wrap; }
+.archive-cleanup-warning { display: flex; gap: 10px; padding: 14px; margin-top: 16px; border: 1px solid var(--danger); border-radius: 6px; color: var(--danger); }
+.archive-cleanup-warning p { display: grid; gap: 4px; margin: 0; font-size: 13px; }
+@media (max-width: 720px) {
+  :global(.ui-dialog-content.campaign-archive-dialog) { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); }
+  .ui-dialog-header { padding: 20px 52px 18px 20px; }
+  .archive-dialog-body { padding: 0 20px 20px; }
+  .archive-review-footer { flex-direction: row; flex-wrap: wrap; padding: 14px 20px; }
+  .archive-review-footer :deep(.ui-button) { flex: 1; width: auto; }
+  .archive-decision-hint { flex-basis: 100%; margin: 0 0 4px; }
+  .archive-decision-panel { padding: 14px 20px; }
 }
 </style>

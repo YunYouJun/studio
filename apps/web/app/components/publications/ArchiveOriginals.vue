@@ -27,7 +27,7 @@ async function load(event: Event) {
 
 <template>
   <details @toggle="load">
-    <summary>清单与原件下载（不生成 ZIP 副本）</summary>
+    <summary>下载文案与素材原件</summary>
     <p v-if="pending" role="status">
       正在核对归档清单…
     </p>
@@ -38,9 +38,16 @@ async function load(event: Event) {
       <p><a :href="data.manifestUrl">下载归档清单及文稿</a></p>
       <ul>
         <li v-for="asset in data.assets" :key="asset.assetId">
-          <a :href="asset.url">{{ asset.label }}</a> · SHA-256 {{ asset.sha256.slice(0, 12) }}…
+          <a :href="asset.url">{{ asset.label }}</a>
         </li>
       </ul>
     </template>
   </details>
 </template>
+
+<style scoped>
+details { margin-top: 14px; font-size: 12px; line-height: 1.7; }
+summary { cursor: pointer; }
+ul { display: grid; gap: 8px; padding-left: 18px; }
+a { color: var(--interactive); overflow-wrap: anywhere; text-decoration: underline; text-underline-offset: 3px; }
+</style>

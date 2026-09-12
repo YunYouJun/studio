@@ -2,6 +2,7 @@ import type { Campaign } from '@yunyoujun/studio-core'
 import { Buffer } from 'node:buffer'
 import { describe, expect, it } from 'vitest'
 import { createCampaignArchiveArtifact, createCampaignArchivePlan } from './campaign-archive'
+import { createArchiveReview } from './campaign-archive-review'
 
 function createCampaign(): Campaign {
   return {
@@ -171,5 +172,38 @@ describe('createCampaignArchivePlan', () => {
   it('validates the shared display and ZIP version format', () => {
     expect(() => createCampaignArchivePlan({ ...createInput(), archiveVersion: 'v1.0.0' }))
       .toThrow('YYYY.MM.DD.N')
+  })
+})
+
+describe('immutable archive review', () => {
+  it('previews the archived title, body and media even after the editable campaign changes', () => {
+    const input = createInput()
+    input.campaign.publications[0]!.pack!.title = 'A title with "quotes" and 中文'
+    input.campaign.publications[0]!.pack!.body = 'Line one.\n\n<script>alert("text only")</script>\n#tag'
+    const plan = createCampaignArchivePlan(input)
+    input.campaign.publications[0]!.pack!.body = 'New unsent draft'
+    const review = createArchiveReview(plan.manifest, plan.textFiles)
+    expect(review.items[0]).toMatchObject({
+      id: 'platform:x',
+      platform: 'x',
+      title: 'A title with "quotes" and 中文',
+      body: 'Line one.\n\n<script>alert("text only")</script>\n#tag',
+      assets: [{ assetId: 'asset-cover', url: `/api/drive/items/asset-cover/download?sha256=${'a'.repeat(64)}` }],
+    })
+    expect(review.items[1]).toMatchObject({ id: 'handoff:qq-group', title: 'QQ 群转发', body: 'A short introduction for the group.', destinationUrl: 'https://example.com/project' })
+    expect(JSON.stringify(review)).not.toContain('New unsent draft')
+  })
+
+  it('rejects modified or missing text instead of presenting an editable fallback', () => {
+    const plan = createCampaignArchivePlan(createInput())
+    expect(() => createArchiveReview(plan.manifest, plan.textFiles.map(file => ({ ...file, content: `${file.content}modified` })))).toThrow('does not match')
+    expect(() => createArchiveReview(plan.manifest, [])).toThrow('does not match')
+  })
+
+  it('rejects ambiguous paths, changed platform bindings and missing media', () => {
+    const plan = createCampaignArchivePlan(createInput())
+    expect(() => createArchiveReview(plan.manifest, [...plan.textFiles, plan.textFiles[0]!])).toThrow('duplicate')
+    expect(() => createArchiveReview({ ...plan.manifest, platforms: plan.manifest.platforms.map(item => ({ ...item, contentHash: 'f'.repeat(64) })) }, plan.textFiles)).toThrow('binding changed')
+    expect(() => createArchiveReview({ ...plan.manifest, assets: [] }, plan.textFiles)).toThrow('media binding')
   })
 })

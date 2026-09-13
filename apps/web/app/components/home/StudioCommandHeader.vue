@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { WorkbenchSnapshot } from '@yunyoujun/studio-core'
 import { Cloud, Plus, RefreshCw } from '@lucide/vue'
-import InteractiveGridPattern from '../inspira/InteractiveGridPattern.vue'
+import { computed, onMounted, shallowRef } from 'vue'
 import { Toolbar, ToolbarButton, ToolbarSeparator } from '../ui/toolbar'
 
 interface Props {
@@ -16,17 +16,19 @@ interface Emits {
 
 const props = defineProps<Props>()
 const emit = defineEmits<Emits>()
+const mounted = shallowRef(false)
+const pending = computed(() => mounted.value && props.pending)
+onMounted(() => {
+  mounted.value = true
+})
 </script>
 
 <template>
-  <header class="command-header">
-    <InteractiveGridPattern :columns="20" :rows="6" :square-size="46" />
-    <div class="command-glow" aria-hidden="true" />
-
+  <header class="command-header ui-panel">
     <div class="command-copy">
       <div class="command-kicker">
         <span class="command-signal" />
-        <span>Creator operations / online</span>
+        <span>YunYouJun Studio</span>
       </div>
       <h1>创作控制台</h1>
       <p>从候选想法到平台发布，让每次 AI 生成都有来源、状态与人工确认。</p>
@@ -37,13 +39,13 @@ const emit = defineEmits<Emits>()
         <div class="command-sync" :data-ready="props.sync?.ready">
           <Cloud :size="17" />
           <div>
-            <strong>{{ props.sync?.driver === 'cloudbase' ? 'CloudBase synced' : 'Local preview' }}</strong>
-            <span>{{ props.sync?.collection ?? 'studio_campaigns' }}</span>
+            <strong>{{ props.sync?.driver === 'cloudbase' ? '云端已同步' : '本地工作台' }}</strong>
+            <span>{{ pending ? '正在同步…' : '创作空间' }}</span>
           </div>
         </div>
         <ToolbarSeparator />
-        <ToolbarButton variant="outline" size="icon" aria-label="刷新工作台" :disabled="props.pending" @click="emit('refresh')">
-          <RefreshCw :class="{ spinning: props.pending }" :size="17" />
+        <ToolbarButton variant="outline" size="icon" aria-label="刷新工作台" :disabled="pending" @click="emit('refresh')">
+          <RefreshCw :class="{ spinning: pending }" :size="17" />
         </ToolbarButton>
         <ToolbarButton @click="emit('create')">
           <Plus :size="17" />
@@ -64,47 +66,13 @@ const emit = defineEmits<Emits>()
 .command-header {
   position: relative;
   display: grid;
-  min-height: 184px;
+  min-height: 136px;
   overflow: hidden;
-  align-items: end;
+  align-items: center;
   gap: 24px;
-  padding: clamp(22px, 3vw, 34px);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background:
-    linear-gradient(105deg, var(--panel-background) 0%, var(--panel-background) 48%, rgb(var(--interactive-rgb) / 0.055) 100%),
-    var(--surface);
+  padding: var(--space-6);
   isolation: isolate;
   grid-template-columns: minmax(0, 1fr) auto;
-}
-
-.command-header::after {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background: linear-gradient(90deg, var(--surface) 0%, transparent 55%);
-  content: '';
-  pointer-events: none;
-}
-
-.command-header :deep(.interactive-grid-pattern) {
-  z-index: -2;
-  width: 68%;
-  margin-left: auto;
-  mask-image: linear-gradient(90deg, transparent, #000 24%, #000 100%);
-  opacity: 0.9;
-}
-
-.command-glow {
-  position: absolute;
-  z-index: -1;
-  top: -120px;
-  right: -80px;
-  width: 430px;
-  height: 330px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgb(var(--interactive-rgb) / 0.13), transparent 67%);
-  pointer-events: none;
 }
 
 .command-copy {
@@ -115,7 +83,7 @@ const emit = defineEmits<Emits>()
 .command-kicker,
 .command-guardrails,
 .command-sync span {
-  font-family: 'IBM Plex Mono', 'SFMono-Regular', Consolas, monospace;
+  font-family: var(--font-mono);
   text-transform: uppercase;
   letter-spacing: 0.11em;
 }
@@ -137,12 +105,12 @@ const emit = defineEmits<Emits>()
 }
 
 .command-copy h1 {
-  margin: 18px 0 0;
-  font-family: 'IBM Plex Mono', 'PingFang SC', monospace;
-  font-size: clamp(2rem, 4vw, 3.45rem);
-  font-weight: 560;
-  letter-spacing: -0.075em;
-  line-height: 0.96;
+  margin: 10px 0 0;
+  font-family: var(--font-mono);
+  font-size: clamp(1.6rem, 3vw, 2rem);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
 }
 
 .command-copy p {
@@ -164,10 +132,9 @@ const emit = defineEmits<Emits>()
 .command-actions {
   padding: 5px;
   border: 1px solid var(--line-strong);
-  border-radius: 7px;
+  border-radius: var(--radius-control);
   background: var(--panel-background);
-  box-shadow: 0 12px 30px rgb(0 0 0 / 0.08);
-  backdrop-filter: blur(12px);
+  box-shadow: var(--shadow-control);
 }
 
 .command-sync {
@@ -186,7 +153,7 @@ const emit = defineEmits<Emits>()
 
 .command-sync strong {
   color: var(--ink);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 0.62rem;
   font-weight: 520;
 }

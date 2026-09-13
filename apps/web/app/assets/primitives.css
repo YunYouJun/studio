@@ -1,0 +1,294 @@
+/* Shared Button, Badge, Input, Checkbox and Dialog presentation. */
+.ui-button {
+  display: inline-flex;
+  min-height: var(--control-height);
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 15px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: 0;
+  transition: border-color 150ms ease, color 150ms ease, background 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+}
+
+.ui-button:hover:not(:disabled) {
+  transform: none;
+}
+
+.ui-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.ui-button--primary {
+  border-color: transparent;
+  color: var(--accent-foreground);
+  background: var(--signal);
+}
+
+.ui-button--primary:hover:not(:disabled) {
+  background: var(--interactive-hover);
+}
+
+.ui-button--outline {
+  border-color: var(--line);
+  color: var(--ink);
+  background: var(--control-background);
+  box-shadow: var(--shadow-control);
+}
+
+.ui-button--outline:hover:not(:disabled) {
+  border-color: var(--line);
+  color: var(--ink);
+  background: var(--control-hover);
+}
+
+.ui-button--ghost {
+  color: var(--ink-soft);
+  background: transparent;
+}
+
+.ui-button--ghost:hover:not(:disabled) {
+  color: var(--ink);
+  background: var(--control-hover);
+}
+
+.ui-button--warning {
+  border-color: transparent;
+  color: var(--warning-foreground);
+  background: var(--coral);
+}
+
+.ui-button--sm {
+  min-height: var(--control-height-sm);
+  padding-inline: 10px;
+  font-size: var(--text-xs);
+}
+
+.ui-button--icon {
+  width: var(--control-height);
+  min-height: var(--control-height);
+  padding: 0;
+}
+
+.ui-badge {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  padding: 4px 7px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  font-family: var(--font-sans);
+  font-size: 0.56rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.ui-badge--default,
+.ui-badge--muted {
+  color: var(--ink-soft);
+  background: var(--surface-muted);
+}
+
+.ui-badge--signal {
+  border-color: rgb(var(--interactive-rgb) / 0.4);
+  color: var(--signal);
+  background: rgb(var(--interactive-rgb) / 0.07);
+}
+
+.ui-badge--info {
+  border-color: rgb(var(--info-rgb) / 0.42);
+  color: var(--info);
+  background: rgb(var(--info-rgb) / 0.09);
+}
+
+.ui-badge--draft {
+  border-color: rgb(var(--draft-rgb) / 0.4);
+  color: var(--draft);
+  background: rgb(var(--draft-rgb) / 0.08);
+}
+
+.ui-badge--success {
+  border-color: rgb(var(--success-rgb) / 0.4);
+  color: var(--success);
+  background: rgb(var(--success-rgb) / 0.07);
+}
+
+.ui-badge--warning {
+  border-color: rgb(var(--warning-rgb) / 0.45);
+  color: var(--coral);
+  background: rgb(var(--warning-rgb) / 0.07);
+}
+
+.ui-badge--danger {
+  border-color: rgb(var(--danger-rgb) / 0.44);
+  color: var(--danger);
+  background: rgb(var(--danger-rgb) / 0.08);
+}
+
+.ui-input,
+.ui-textarea,
+.ui-select {
+  width: 100%;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  color: var(--ink);
+  background: var(--input-background);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.ui-input,
+.ui-select {
+  min-height: var(--control-height);
+  padding: 0 12px;
+}
+
+.ui-textarea {
+  min-height: 96px;
+  padding: 10px 12px;
+  line-height: 1.65;
+  resize: vertical;
+}
+
+.ui-input::placeholder,
+.ui-textarea::placeholder {
+  color: var(--ink-faint);
+}
+
+.ui-input:focus,
+.ui-textarea:focus,
+.ui-select:focus {
+  border-color: var(--signal);
+  box-shadow: 0 0 0 3px rgb(var(--interactive-rgb) / 0.08);
+  outline: 0;
+}
+
+.ui-checkbox {
+  display: grid;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  place-items: center;
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  color: var(--accent-foreground);
+  background: var(--input-background);
+}
+
+.ui-checkbox[data-state='checked'] {
+  border-color: var(--signal);
+  background: var(--signal);
+}
+
+.ui-checkbox-indicator {
+  display: grid;
+  place-items: center;
+}
+
+.ui-dialog-overlay {
+  position: fixed;
+  z-index: 80;
+  inset: 0;
+  background: var(--overlay-background);
+  backdrop-filter: blur(4px);
+  animation: dialog-fade 150ms ease-out;
+}
+
+.ui-dialog-content {
+  position: fixed;
+  z-index: 90;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  gap: 22px;
+  overflow-y: auto;
+  padding: 26px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-dialog);
+  color: var(--ink);
+  background: var(--surface-raised);
+  box-shadow: var(--dialog-shadow);
+  transform: translate(-50%, -50%);
+  animation: dialog-enter 170ms ease-out;
+}
+
+.campaign-dialog {
+  width: min(680px, calc(100vw - 32px));
+}
+
+.ui-dialog-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--ink-soft);
+  background: transparent;
+  cursor: pointer;
+}
+
+.ui-dialog-close:hover {
+  border-color: var(--signal);
+  color: var(--signal);
+}
+
+.ui-dialog-header {
+  display: grid;
+  gap: 9px;
+  padding-right: 36px;
+}
+
+.dialog-signal {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  margin-bottom: 6px;
+  place-items: center;
+  border: 1px solid var(--signal);
+  border-radius: 4px;
+  color: var(--signal);
+}
+
+.ui-dialog-title {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 1.35rem;
+  letter-spacing: -0.025em;
+}
+
+.ui-dialog-description {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.76rem;
+  line-height: 1.7;
+}
+
+.ui-dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 5px;
+}
+
+
+/* Shared surface for layout-only containers; no wrapper component required. */
+.ui-panel {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  color: var(--ink);
+  background: var(--surface);
+}

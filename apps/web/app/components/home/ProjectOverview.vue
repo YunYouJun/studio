@@ -42,7 +42,7 @@ const projects = computed(() => {
       本地项目清单读取失败：{{ error.message }}
     </p>
     <div class="overview-grid">
-      <article v-for="project in projects" :key="project.id" class="overview-card">
+      <article v-for="project in projects" :key="project.id" class="overview-card ui-panel">
         <NuxtLink :to="`/projects/${encodeURIComponent(project.id)}`" class="overview-title">
           <img v-if="project.profile?.iconUrl && !failedIcons.includes(project.id)" :src="project.profile.iconUrl" alt="" referrerpolicy="no-referrer" @error="failedIcons = [...failedIcons, project.id]">
           <strong>{{ project.title }}</strong>
@@ -68,10 +68,10 @@ const projects = computed(() => {
 .overview-header h2 { margin: 0; font-size: 20px; }
 .overview-header p, .overview-card p { color: var(--ink-soft); font-size: 13px; line-height: 1.8; }
 .overview-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 16px; }
-.overview-card { border: 1px solid var(--line); border-radius: 14px; padding: 22px; background: var(--panel-background); overflow-wrap: anywhere; }
+.overview-card { padding: var(--space-4); overflow-wrap: anywhere; }
 .overview-title { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; color: var(--ink); }
 .overview-title img { width: 40px; height: 40px; border-radius: 8px; object-fit: contain; }
-.overview-title strong { font-size: 20px; }
+.overview-title strong { font-size: 16px; }
 .overview-title span { margin-left: auto; font-size: 12px; color: var(--interactive); }
 .overview-card ul { display: grid; gap: 12px; padding: 16px 0 0; margin: 16px 0 0; border-top: 1px solid var(--line); list-style: none; }
 .overview-card li { display: grid; gap: 8px; font-size: 14px; line-height: 1.7; }

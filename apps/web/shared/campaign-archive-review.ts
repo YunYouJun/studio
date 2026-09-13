@@ -9,6 +9,7 @@ export interface ArchiveReviewItem {
   platform?: PlatformId
   title: string
   body: string
+  contentHash: string
   summary?: string
   destinationUrl?: string
   assets: ArchiveReviewAsset[]

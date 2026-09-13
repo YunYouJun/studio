@@ -1,8 +1,9 @@
-import type { Campaign } from '@yunyoujun/studio-core'
+import type { Campaign, CampaignArchiveRecord } from '@yunyoujun/studio-core'
 import { Buffer } from 'node:buffer'
 import { describe, expect, it } from 'vitest'
 import { createCampaignArchiveArtifact, createCampaignArchivePlan } from './campaign-archive'
 import { createArchiveReview } from './campaign-archive-review'
+import { prepareArchivedCaption } from './publication-caption'
 
 function createCampaign(): Campaign {
   return {
@@ -205,5 +206,43 @@ describe('immutable archive review', () => {
     expect(() => createArchiveReview(plan.manifest, [...plan.textFiles, plan.textFiles[0]!])).toThrow('duplicate')
     expect(() => createArchiveReview({ ...plan.manifest, platforms: plan.manifest.platforms.map(item => ({ ...item, contentHash: 'f'.repeat(64) })) }, plan.textFiles)).toThrow('binding changed')
     expect(() => createArchiveReview({ ...plan.manifest, assets: [] }, plan.textFiles)).toThrow('media binding')
+  })
+})
+
+describe('quick caption editing', () => {
+  function fixture() {
+    const campaign = createCampaign()
+    const archive: Pick<CampaignArchiveRecord, 'campaignId' | 'status' | 'deliverables'> = {
+      campaignId: campaign.id,
+      status: 'pending_approval',
+      deliverables: [{ id: 'platform:x', kind: 'platform', platform: 'x', contentHash: campaign.publications[0]!.pack!.contentHash, assetHashes: {}, status: 'pending_approval' }],
+    }
+    return { campaign, archive }
+  }
+  it('changes only the draft caption, preserving metadata, media and the archived version', () => {
+    const { campaign, archive } = fixture()
+    const original = structuredClone(campaign.publications[0]!.pack!)
+    const before = structuredClone(archive)
+    const update = prepareArchivedCaption(campaign, archive, 'x', original.contentHash, '  修改后的简介  ')
+    expect(update.publications[0]!.pack).toMatchObject({ title: original.title, summary: original.summary, tags: original.tags, assetIds: original.assetIds, body: '修改后的简介' })
+    expect(update.publications[0]!.pack!.contentHash).not.toBe(original.contentHash)
+    expect(campaign.publications[0]!.pack).toEqual(original)
+    expect(archive).toEqual(before)
+    expect(update.publications[0]!.approval).toBeUndefined()
+  })
+  it('blocks overwriting newer copy and editing published or decided content', () => {
+    const { campaign, archive } = fixture()
+    const hash = campaign.publications[0]!.pack!.contentHash
+    expect(() => prepareArchivedCaption(campaign, archive, 'x', '0'.repeat(64), 'new')).toThrow('已有更新')
+    expect(() => prepareArchivedCaption(campaign, { ...archive, status: 'approved' }, 'x', hash, 'new')).toThrow('pending review')
+    campaign.publications[0]!.status = 'published'
+    expect(() => prepareArchivedCaption(campaign, archive, 'x', hash, 'new')).toThrow('pending review')
+  })
+  it('allows another edit of the saved draft using its new hash, and rejects empty copy', () => {
+    const { campaign, archive } = fixture()
+    const update = prepareArchivedCaption(campaign, archive, 'x', campaign.publications[0]!.pack!.contentHash, 'first edit')
+    const changed = { ...campaign, ...update, revision: campaign.revision + 1 }
+    expect(prepareArchivedCaption(changed, archive, 'x', update.publications[0]!.pack!.contentHash, 'second edit').publications[0]!.pack!.body).toBe('second edit')
+    expect(() => prepareArchivedCaption(changed, archive, 'x', update.publications[0]!.pack!.contentHash, '  ')).toThrow('不能为空')
   })
 })

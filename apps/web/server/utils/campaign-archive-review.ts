@@ -52,6 +52,7 @@ export function createArchiveReview(manifestValue: unknown, files: { path: strin
       title: metadata.title,
       summary: metadata.summary,
       body: text.slice(heading.length).trim(),
+      contentHash: item.contentHash,
       assets: item.assetIds.map((id) => {
         const asset = manifest.assets.find(asset => asset.assetId === id)
         if (!asset)

@@ -10,7 +10,7 @@ import type {
   CampaignWorkspaceRevision,
   PlatformId,
 } from '@yunyoujun/studio-core'
-import type { CampaignArchiveReview as ArchiveReview } from '../../../shared/campaign-archive-review'
+import type { CampaignArchiveReview as ArchiveReview, ArchiveReviewItem } from '../../../shared/campaign-archive-review'
 import { Archive, Check, RefreshCw, ShieldCheck, Trash2 } from '@lucide/vue'
 import { getCampaignSourceRevision } from '@yunyoujun/studio-core'
 import { $fetch } from 'ofetch'
@@ -91,6 +91,8 @@ const qqBody = shallowRef('')
 const qqDestinationUrl = shallowRef('')
 const rejectionReason = shallowRef('')
 const rejecting = shallowRef(false)
+const captionEditing = shallowRef(false)
+const captionArchive = shallowRef<CampaignArchiveRecord>()
 const archiveReview = shallowRef<ArchiveReview>()
 const reviewPending = shallowRef(false)
 const reviewError = shallowRef('')
@@ -135,6 +137,8 @@ watch([open, () => props.campaign.id], async ([value], _, onCleanup) => {
   qqBody.value = `${props.campaign.title}\n\n${props.campaign.summary}\n\n${props.campaign.projectUrl}`
   qqDestinationUrl.value = props.campaign.projectUrl
   preview.value = undefined
+  captionArchive.value = undefined
+  captionEditing.value = false
   workingCampaignRevision.value = props.campaign.revision
   completedArchive.value = undefined
   rejectionReason.value = ''
@@ -204,13 +208,19 @@ function resetPreview(): void {
 }
 
 async function createPreview(): Promise<void> {
-  const saved = await run(() => $fetch<{ campaign: Campaign, contentRef: CampaignContentRef, handoffs: CampaignShareHandoffDraft[] }>(`/api/campaigns/${props.campaign.id}/handoffs`, {
-    body: {
-      expectedRevision: workingCampaignRevision.value,
-      handoffs: handoffs.value,
-    },
-    method: 'PUT',
-  }))
+  const saved = captionArchive.value
+    ? await run(async () => ({
+        campaign: { revision: workingCampaignRevision.value },
+        contentRef: (await $fetch<CampaignWorkspaceRevision>(`/api/campaigns/${props.campaign.id}/workspace`)).contentRef,
+        handoffs: [],
+      }))
+    : await run(() => $fetch<{ campaign: Campaign, contentRef: CampaignContentRef, handoffs: CampaignShareHandoffDraft[] }>(`/api/campaigns/${props.campaign.id}/handoffs`, {
+        body: {
+          expectedRevision: workingCampaignRevision.value,
+          handoffs: handoffs.value,
+        },
+        method: 'PUT',
+      }))
   if (!saved)
     return
   workingCampaignRevision.value = saved.campaign.revision
@@ -226,11 +236,34 @@ async function createPreview(): Promise<void> {
   if (!result)
     return
   if (result.reused) {
+    captionArchive.value = undefined
     completedArchive.value = result.archive
     emit('archived')
     return
   }
   preview.value = result
+}
+
+async function saveCaption(item: ArchiveReviewItem, body: string): Promise<void> {
+  const archive = completedArchive.value ?? captionArchive.value
+  if (!archive || !item.platform || !body.trim() || pending.value || drivePending.value)
+    return
+  const result = await run(() => $fetch<{ campaign: Campaign }>(`/api/campaigns/${props.campaign.id}/archives/${archive.archiveId}/caption`, {
+    method: 'PATCH',
+    body: { platform: item.platform, expectedContentHash: item.contentHash, body },
+  }))
+  if (!result)
+    return
+  captionArchive.value = archive
+  captionEditing.value = false
+  workingCampaignRevision.value = result.campaign.revision
+  selectedPlatforms.value = [item.platform]
+  includeQqGroup.value = false
+  preview.value = undefined
+  completedArchive.value = undefined
+  void router.replace({ query: { ...route.query, archive: undefined } })
+  emit('archived')
+  await createPreview()
 }
 
 async function archiveAndRequestApproval(): Promise<void> {
@@ -260,13 +293,14 @@ async function archiveAndRequestApproval(): Promise<void> {
   if (!result)
     return
   completedArchive.value = result.archive
+  captionArchive.value = undefined
   archives.value = [result.archive, ...archives.value.filter(archive => archive.archiveId !== result.archive.archiveId)]
   emit('archived')
 }
 
 async function decideArchive(decision: 'approve' | 'reject'): Promise<void> {
   const archive = completedArchive.value
-  if (!archive || archive.status !== 'pending_approval' || (decision === 'approve' && !archiveReview.value) || (decision === 'reject' && !rejectionReason.value.trim()))
+  if (!archive || archive.status !== 'pending_approval' || captionEditing.value || (decision === 'approve' && !archiveReview.value) || (decision === 'reject' && !rejectionReason.value.trim()))
     return
   const result = await run(() => $fetch<{ archive: CampaignArchiveRecord }>(`/api/campaigns/${props.campaign.id}/archives/${archive.archiveId}/decision`, {
     body: decision === 'approve'
@@ -359,7 +393,7 @@ async function confirmCleanupArchive(): Promise<void> {
     <DialogContent class="campaign-archive-dialog">
       <DialogHeader>
         <div class="archive-heading-meta">
-          <span class="archive-status" :data-status="completedArchive?.status">{{ completedArchive ? ARCHIVE_STATUS_LABELS[completedArchive.status] : '准备送审' }}</span>
+          <span class="archive-status" :data-status="completedArchive?.status">{{ completedArchive ? ARCHIVE_STATUS_LABELS[completedArchive.status] : captionArchive ? '修改版 · 待送审' : '准备送审' }}</span>
           <span v-if="completedArchive || preview">版本 {{ completedArchive?.archiveVersion ?? preview?.manifest.archiveVersion }}</span>
         </div>
         <DialogTitle>{{ completedArchive ? '内容审批' : '预览并送审' }}</DialogTitle>
@@ -379,7 +413,7 @@ async function confirmCleanupArchive(): Promise<void> {
               <RefreshCw :size="15" />重新加载预览
             </Button>
           </div>
-          <CampaignArchiveReview v-else-if="archiveReview" :key="completedArchive.archiveId" :review="archiveReview" />
+          <CampaignArchiveReview v-else-if="archiveReview" :key="completedArchive.archiveId" v-model:editing="captionEditing" :review="archiveReview" :editable="completedArchive.status === 'pending_approval' && !rejecting" :pending="pending || drivePending" @save-caption="saveCaption" />
           <p v-if="completedArchive.rejection" class="archive-rejection-note">
             修改意见：{{ completedArchive.rejection.reason }}
           </p>
@@ -389,7 +423,10 @@ async function confirmCleanupArchive(): Promise<void> {
             <ArchiveOriginals :key="completedArchive.archiveId" :archive="completedArchive" />
           </details>
         </section>
-        <CampaignArchiveReview v-else-if="preview" :review="preview.review" />
+        <CampaignArchiveReview v-else-if="preview" v-model:editing="captionEditing" :review="preview.review" :editable="Boolean(captionArchive)" :pending="pending || drivePending" @save-caption="saveCaption" />
+        <p v-else-if="captionArchive" class="caption-saved-note" role="status">
+          简介已保存到草稿。{{ pending ? '正在生成修改版预览…' : '请重新生成预览后确认送审。' }}
+        </p>
 
         <div v-else class="archive-selection-stack">
           <section class="archive-selection-section">
@@ -427,6 +464,7 @@ async function confirmCleanupArchive(): Promise<void> {
         </div>
 
         <CampaignArchiveHistory
+          v-if="!captionEditing && !captionArchive"
           :archives="archives"
           :cleanups="cleanups"
           :downloads="downloads"
@@ -443,7 +481,10 @@ async function confirmCleanupArchive(): Promise<void> {
         <Textarea id="archive-rejection-reason" v-model="rejectionReason" autofocus maxlength="600" rows="2" placeholder="例如：封面标题被裁切，请调整后重新送审。" />
       </div>
       <DialogFooter class="archive-review-footer">
-        <template v-if="cleanupCandidate">
+        <p v-if="captionEditing" class="archive-decision-hint">
+          编辑完成后，请先保存简介或取消修改。
+        </p>
+        <template v-else-if="cleanupCandidate">
           <Button type="button" variant="outline" @click="cleanupCandidate = undefined">
             取消
           </Button>
@@ -472,8 +513,8 @@ async function confirmCleanupArchive(): Promise<void> {
           <Check :size="16" />完成
         </Button>
         <template v-else-if="preview">
-          <Button type="button" variant="outline" @click="preview = undefined">
-            返回修改
+          <Button :disabled="pending || drivePending" type="button" variant="outline" @click="captionArchive ? captionEditing = true : preview = undefined">
+            {{ captionArchive ? '继续修改简介' : '返回修改' }}
           </Button>
           <Button :disabled="pending || drivePending" type="button" @click="archiveAndRequestApproval">
             <Archive :size="16" />{{ pending || drivePending ? '正在校验并归档' : '确认归档并送审' }}
@@ -484,7 +525,7 @@ async function confirmCleanupArchive(): Promise<void> {
             取消
           </Button>
           <Button :disabled="pending || selectionCount === 0" type="button" @click="createPreview">
-            <ShieldCheck :size="16" />{{ pending ? '正在生成预览' : `预览 ${selectionCount} 项归档内容` }}
+            <ShieldCheck :size="16" />{{ pending ? '正在生成预览' : captionArchive ? '重新生成预览' : `预览 ${selectionCount} 项归档内容` }}
           </Button>
         </template>
       </DialogFooter>
@@ -502,6 +543,7 @@ async function confirmCleanupArchive(): Promise<void> {
 .archive-status[data-status='rejected'] { color: var(--danger); }
 .archive-dialog-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 28px 24px; }
 .archive-review-footer { flex: none; align-items: center; padding: 16px 28px; border-top: 1px solid var(--line); background: var(--surface); }
+.caption-saved-note { padding: 28px 0; font-size: 14px; color: var(--ink-soft); }
 .archive-decision-hint { flex: 1; margin: 0 12px 0 0; color: var(--ink-soft); font-size: 12px; line-height: 1.7; }
 .archive-technical { margin-top: 28px; padding: 16px 0 4px; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink-soft); }
 .archive-technical summary { cursor: pointer; }

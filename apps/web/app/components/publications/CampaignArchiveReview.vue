@@ -1,11 +1,17 @@
 <script setup lang="ts">
-import type { CampaignArchiveReview } from '../../../shared/campaign-archive-review'
-import { FileText, Film, Image, Link2 } from '@lucide/vue'
-import { computed, shallowRef, watch } from 'vue'
+import type { ArchiveReviewItem, CampaignArchiveReview } from '../../../shared/campaign-archive-review'
+import { FileText, Film, Image, Link2, Pencil, Save } from '@lucide/vue'
+import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue'
 import PlatformLabel from '../PlatformLabel.vue'
+import { Button } from '../ui/button'
+import { Textarea } from '../ui/textarea'
 import ArchiveMediaPreview from './ArchiveMediaPreview.vue'
 
-const props = defineProps<{ review: CampaignArchiveReview }>()
+const props = defineProps<{ review: CampaignArchiveReview, editable?: boolean, pending?: boolean }>()
+const emit = defineEmits<{ saveCaption: [item: ArchiveReviewItem, body: string] }>()
+const editing = defineModel<boolean>('editing', { default: false })
+const caption = shallowRef('')
+const captionInput = useTemplateRef<InstanceType<typeof Textarea>>('captionInput')
 const selectedItemId = shallowRef('')
 const selectedAssetId = shallowRef('')
 const item = computed(() => props.review.items.find(item => item.id === selectedItemId.value) ?? props.review.items[0])
@@ -14,13 +20,28 @@ const asset = computed(() => media.value.find(asset => asset.assetId === selecte
 const cover = computed(() => media.value.find(asset => asset.kind === 'cover') ?? media.value.find(asset => asset.kind === 'image'))
 watch(() => item.value?.id, () => {
   selectedAssetId.value = ''
+  editing.value = false
 })
+
+watch(editing, async (value) => {
+  if (!value)
+    return
+  caption.value = item.value?.body ?? ''
+  await nextTick()
+  if (editing.value)
+    captionInput.value?.$el.focus()
+})
+
+function editCaption() {
+  caption.value = item.value?.body ?? ''
+  editing.value = true
+}
 </script>
 
 <template>
   <section v-if="item" class="archive-review" aria-label="送审内容预览">
     <nav v-if="review.items.length > 1" class="review-items" aria-label="切换送审内容">
-      <button v-for="entry in review.items" :key="entry.id" type="button" :aria-pressed="entry.id === item.id" @click="selectedItemId = entry.id">
+      <button v-for="entry in review.items" :key="entry.id" :disabled="editing || pending" type="button" :aria-pressed="entry.id === item.id" @click="selectedItemId = entry.id">
         <PlatformLabel v-if="entry.platform" :platform="entry.platform" /><span v-else>{{ entry.title }}</span>
       </button>
     </nav>
@@ -49,9 +70,27 @@ watch(() => item.value?.id, () => {
           <span>投稿预览</span>
         </div>
         <h3>{{ item.title }}</h3>
-        <div class="review-body">
-          {{ item.body }}
-        </div>
+        <form v-if="editing" class="caption-editor" @submit.prevent="emit('saveCaption', item, caption)">
+          <label for="review-caption">投稿简介</label>
+          <Textarea id="review-caption" ref="captionInput" v-model="caption" autofocus :disabled="pending" required maxlength="120000" rows="12" />
+          <p>保存后预览修改版，再确认送审。平台已有草稿需同步修改。</p>
+          <div class="caption-actions">
+            <Button type="button" variant="ghost" :disabled="pending" @click="editing = false">
+              取消
+            </Button>
+            <Button type="submit" :disabled="pending || !caption.trim() || caption.trim() === item.body.trim()">
+              <Save :size="15" />{{ pending ? '正在保存' : '保存并预览' }}
+            </Button>
+          </div>
+        </form>
+        <template v-else>
+          <Button v-if="editable && item.platform" class="caption-edit-button" type="button" variant="outline" :disabled="pending" @click="editCaption">
+            <Pencil :size="14" />编辑简介
+          </Button>
+          <div class="review-body">
+            {{ item.body }}
+          </div>
+        </template>
         <details v-if="item.summary" class="review-summary">
           <summary>送审说明</summary><p>{{ item.summary }}</p>
         </details>
@@ -63,6 +102,11 @@ watch(() => item.value?.id, () => {
 
 <style scoped>
 .archive-review { min-width: 0; }
+.caption-edit-button { margin-bottom: 14px; }
+.caption-editor { display: grid; gap: 10px; font-size: 13px; }
+.caption-editor :deep(textarea) { min-height: 240px; font-size: 14px; line-height: 1.8; }
+.caption-editor p { margin: 0; color: var(--ink-soft); font-size: 12px; line-height: 1.7; }
+.caption-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .review-layout { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: start; gap: 26px; }
 .review-layout.text-only { grid-template-columns: minmax(0, 1fr); }
 .review-visual, .review-copy { min-width: 0; }

@@ -41,6 +41,13 @@ export async function requireStudioUser(event: H3Event): Promise<StudioUser> {
     })
   }
 
+  const config = useRuntimeConfig(event)
+  if (String(config.studioStorageDriver) === 'cloudbase'
+    && !isStudioAllowedUser(user.uid, parseStudioAllowedUserIds(String(config.studioAllowedUserIds || '')))) {
+    await clearUserSession(event)
+    throw createError({ statusCode: 401, statusMessage: 'Session does not match this Studio. Please sign in again.' })
+  }
+
   return user
 }
 

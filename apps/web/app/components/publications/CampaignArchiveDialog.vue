@@ -145,7 +145,7 @@ watch([open, () => props.campaign.id], async ([value], _, onCleanup) => {
   cleanupCandidate.value = undefined
   const result = await run(() => Promise.all([
     $fetch<{ archives: CampaignArchiveRecord[], tombstones: CampaignArchiveTombstone[] }>(`/api/campaigns/${props.campaign.id}/archives`),
-    $fetch<CampaignWorkspaceRevision>(`/api/campaigns/${props.campaign.id}/workspace`),
+    props.requestedArchiveId ? Promise.resolve(undefined) : $fetch<CampaignWorkspaceRevision>(`/api/campaigns/${props.campaign.id}/workspace`),
   ]))
   if (!active)
     return

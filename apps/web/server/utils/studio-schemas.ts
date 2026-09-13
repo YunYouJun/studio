@@ -161,7 +161,8 @@ export const publicationApprovalSchema = z.object({
 })
 
 export const publicationDispatchSchema = z.object({
-  adapter: z.enum(['x', 'bilibili-browser']),
+  archiveId: z.string().max(160).optional(),
+  adapter: z.enum(['x', 'bilibili-browser', 'douyin-browser', 'xiaohongshu-browser']),
   assetHashes: z.record(z.string().max(160), z.string().regex(/^[a-f\d]{64}$/i)),
   attemptId: z.string().trim().min(1).max(120),
   completedAt: z.iso.datetime({ offset: true }).optional(),

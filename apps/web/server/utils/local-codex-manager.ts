@@ -17,6 +17,7 @@ import process from 'node:process'
 import { createInterface } from 'node:readline'
 import { createError } from 'h3'
 import { useRuntimeConfig } from '#imports'
+import { PUBLICATION_CODEX_DEVELOPER_INSTRUCTIONS } from '../../config/publication-codex'
 import { LOCAL_CODEX_EVENT_LIMIT, LOCAL_CODEX_HISTORY_LIMIT } from '../../shared/local-codex'
 import { buildCampaignTaskPrompt, buildSanitizedCodexEnvironment } from './local-codex-task'
 
@@ -49,6 +50,7 @@ interface StartTurnInput {
   campaign: Campaign
   instruction: string
   ownerUid: string
+  publication?: boolean
 }
 
 interface RespondInput {
@@ -134,6 +136,7 @@ function createActivity(item: JsonRecord): LocalCodexActivity | undefined {
 }
 
 export class LocalCodexManager {
+  private starting = false
   private activeRun?: { key: string, runId: string }
   private child?: ChildProcessWithoutNullStreams
   private conversations = new Map<string, ConversationRecord>()
@@ -143,6 +146,7 @@ export class LocalCodexManager {
   private pendingRpc = new Map<number, PendingRpc>()
   private persistQueues = new Map<string, Promise<void>>()
   private probeResult?: Promise<CodexProbe>
+  private probeExpiresAt = 0
 
   constructor(private readonly options: LocalCodexManagerOptions) {}
 
@@ -160,7 +164,27 @@ export class LocalCodexManager {
     }
   }
 
+  async assertAvailable(): Promise<void> {
+    if (this.starting || this.activeRun)
+      throw createError({ statusCode: 409, statusMessage: '已有 Codex 任务正在执行，请等待完成。' })
+    const probe = await this.probe()
+    if (!probe.available)
+      throw createError({ statusCode: 503, statusMessage: probe.reason ?? 'Codex CLI is unavailable' })
+  }
+
   async startTurn(input: StartTurnInput): Promise<LocalCodexConversation> {
+    if (this.starting || this.activeRun)
+      throw createError({ statusCode: 409, statusMessage: 'Another local Codex task is already running' })
+    this.starting = true
+    try {
+      return await this.startReservedTurn(input)
+    }
+    finally {
+      this.starting = false
+    }
+  }
+
+  private async startReservedTurn(input: StartTurnInput): Promise<LocalCodexConversation> {
     if (this.activeRun)
       throw createError({ statusCode: 409, statusMessage: 'Another local Codex task is already running' })
 
@@ -170,7 +194,7 @@ export class LocalCodexManager {
 
     await this.ensureInitialized()
     const record = await this.loadConversation(input.ownerUid, input.campaign.id)
-    let threadId = record.conversation.threadId
+    let threadId = input.publication ? undefined : record.conversation.threadId
     const continuation = Boolean(threadId)
 
     if (threadId && !this.loadedThreads.has(threadId)) {
@@ -188,7 +212,7 @@ export class LocalCodexManager {
       const result = await this.request('thread/start', {
         approvalPolicy: 'never',
         cwd: this.options.repositoryRoot,
-        developerInstructions: LOCAL_CODEX_DEVELOPER_INSTRUCTIONS,
+        developerInstructions: input.publication ? PUBLICATION_CODEX_DEVELOPER_INSTRUCTIONS : LOCAL_CODEX_DEVELOPER_INSTRUCTIONS,
         ephemeral: false,
         sandbox: 'workspace-write',
         serviceName: 'yunyoujun_studio',
@@ -196,7 +220,8 @@ export class LocalCodexManager {
       threadId = readString(asRecord(result.thread).id)
       if (!threadId)
         throw createError({ statusCode: 502, statusMessage: 'Codex did not return a thread ID' })
-      record.conversation.threadId = threadId
+      if (!input.publication)
+        record.conversation.threadId = threadId
       this.loadedThreads.add(threadId)
     }
 
@@ -293,6 +318,10 @@ export class LocalCodexManager {
   }
 
   private async probe(): Promise<CodexProbe> {
+    if (Date.now() >= this.probeExpiresAt) {
+      this.probeResult = undefined
+      this.probeExpiresAt = Date.now() + 60_000
+    }
     this.probeResult ??= new Promise((resolve) => {
       execFile('codex', ['--version'], { cwd: this.options.repositoryRoot }, (error, stdout) => {
         if (error) {

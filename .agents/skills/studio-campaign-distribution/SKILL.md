@@ -49,3 +49,11 @@ For full-video upload preparation and result reconciliation, read [references/bi
 - This Skill owns one bounded preparation run and no durable state.
 - Platform credentials are outside this Skill. Never request or store them.
 - External publication requires the owner’s explicit final confirmation of the exact result. Confirmation may be in Studio or the current conversation; record its source. Studio approval records and execution leases are durable audit mechanisms, not grounds to ignore an already authorized native submission. Never fabricate a lease or backdate approval to repair an archive.
+
+## Approved automatic publication
+
+Studio's explicit “批准并发布” / “发布到平台” action may start a scoped local Codex execution. Follow its archive ID,
+platform and attempt ID exactly. Revalidate the execution immediately before native submission, synchronize the complete
+approved caption, and submit at most once. Report moderation, login blocks and uncertain responses as `unknown`; retain
+the lock and reconcile the existing native result before any further action. A task's completion is never publication
+proof. Write the verified URL through the provided execution endpoint; never approve another archive or widen the task.

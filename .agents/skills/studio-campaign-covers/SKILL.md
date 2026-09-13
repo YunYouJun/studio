@@ -13,7 +13,7 @@ Turn prepared publication packs into integrity-pinned cover assets without movin
 2. Read [references/contract.md](references/contract.md) before constructing a receipt or calling the Studio import endpoint.
 3. Locate the sibling `everything-generator` repository. Use its `cover-generator` Skill and CLI contract instead of reproducing templates, typography, previews, or audits.
 4. Resolve the selected background asset to a local PNG, JPEG, or WebP through an authorized Drive/COS adapter. Never discover credentials, invent asset IDs, or persist tokens.
-5. Create or update one `cover.json`, then run `pnpm cover -- render-all --project PATH`. Inspect every requested platform cover, preview sheet, audit report, and `output/manifest.json`.
+5. Create or update one `cover.json`, then run `pnpm cover -- render-all --project PATH`. Inspect every requested platform cover, preview sheet, audit report, and `output/manifest.json`. For Bilibili, include the mobile-space 16:9 preview with latest badge and bottom stats/duration overlays. Carry overflow, cropping, and occlusion warnings into the receipt; text baked into a background image still requires visual inspection.
 6. Preserve user-approved Chinese wording. Correct recoverable overflow at most twice; stop for human judgment if shortening changes meaning or cropping hides essential content.
 7. Upload `cover.json`, `manifest.json`, requested platform covers, and audit reports through the authorized asset adapter. Calculate each cover SHA-256 from the uploaded bytes.
 8. Construct the versioned Campaign cover receipt. Submit it to Studio only when every referenced upload succeeded and the Campaign revision still matches.

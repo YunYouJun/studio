@@ -13,6 +13,7 @@ export function useLocalCodexCampaign(campaignId: Ref<string>) {
   const pending = shallowRef(false)
   const errorMessage = shallowRef('')
   let pollTimer: ReturnType<typeof setTimeout> | undefined
+  let disposed = false
 
   const latestRun = computed<LocalCodexRun | undefined>(() => snapshot.value?.conversation.runs.at(-1))
   const activeRun = computed(() => {
@@ -23,13 +24,13 @@ export function useLocalCodexCampaign(campaignId: Ref<string>) {
   function schedulePoll(): void {
     if (pollTimer)
       clearTimeout(pollTimer)
-    if (!activeRun.value)
+    if (disposed || !activeRun.value)
       return
     pollTimer = setTimeout(() => void refresh(), 1500)
   }
 
   async function refresh(): Promise<void> {
-    if (!campaignId.value)
+    if (disposed || !campaignId.value)
       return
     try {
       snapshot.value = await $fetch<LocalCodexSnapshot>(`/api/local-codex/campaigns/${campaignId.value}`)
@@ -84,6 +85,7 @@ export function useLocalCodexCampaign(campaignId: Ref<string>) {
   })
   onMounted(() => void refresh())
   onBeforeUnmount(() => {
+    disposed = true
     if (pollTimer)
       clearTimeout(pollTimer)
   })

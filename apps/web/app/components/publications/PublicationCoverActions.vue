@@ -6,11 +6,12 @@ import { createCoverEditorUrl } from '../../utils/cover-project-links'
 interface Props {
   editorOrigin: string
   projectRef?: string
+  platform?: string
 }
 
 const props = defineProps<Props>()
 
-const editorUrl = computed(() => createCoverEditorUrl(props.editorOrigin, props.projectRef))
+const editorUrl = computed(() => createCoverEditorUrl(props.editorOrigin, props.projectRef, props.platform))
 </script>
 
 <template>
@@ -23,7 +24,7 @@ const editorUrl = computed(() => createCoverEditorUrl(props.editorOrigin, props.
   >
     <span>
       <strong>在封面生成器中微调</strong>
-      <small>载入 cover.json 后继续编辑与导出</small>
+      <small>载入对应平台封面，检查裁切与文字遮挡后重新导出</small>
     </span>
     <ArrowUpRight :size="16" />
   </a>

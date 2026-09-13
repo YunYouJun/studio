@@ -124,6 +124,7 @@ const approvalExpiry = computed(() => {
     <PublicationCoverActions
       :editor-origin="props.coverEditorOrigin"
       :project-ref="props.publication.pack?.coverProjectRef"
+      :platform="props.publication.platform"
     />
 
     <div class="publication-card-actions">

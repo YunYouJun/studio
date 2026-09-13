@@ -12,10 +12,12 @@ import type {
 } from '@yunyoujun/studio-core'
 import type { CampaignArchiveReview as ArchiveReview, ArchiveReviewItem } from '../../../shared/campaign-archive-review'
 import { Archive, Check, RefreshCw, ShieldCheck, Trash2 } from '@lucide/vue'
-import { getCampaignSourceRevision } from '@yunyoujun/studio-core'
+import { getCampaignSourceRevision, getPublicationQueueBlockers, PLATFORM_LABELS } from '@yunyoujun/studio-core'
 import { $fetch } from 'ofetch'
-import { computed, ref, shallowRef, useRoute, useRouter, watch } from '#imports'
+import { defineAsyncComponent } from 'vue'
+import { computed, ref, shallowRef, useRoute, useRouter, useRuntimeConfig, watch } from '#imports'
 import { ARCHIVE_STATUS_LABELS } from '#shared/campaign-archive-review'
+import { AUTOMATIC_PUBLICATION_PLATFORMS } from '#shared/publication-automation'
 import { useDriveUpload } from '../../composables/useDriveUpload'
 import { useWorkbenchMutation } from '../../composables/useWorkbenchMutation'
 import { getApiErrorMessage } from '../../utils/api-errors'
@@ -99,6 +101,39 @@ const reviewError = shallowRef('')
 const reviewAttempt = shallowRef(0)
 const preview = shallowRef<ArchivePreview>()
 const completedArchive = shallowRef<CampaignArchiveRecord>()
+const LocalCodexCampaignPanel = defineAsyncComponent(() => import('../codex/LocalCodexCampaignPanel.vue'))
+const runtimeConfig = useRuntimeConfig()
+const showPublicationTask = shallowRef(false)
+const publicationTaskLoaded = shallowRef(false)
+
+watch(showPublicationTask, (visible) => {
+  if (visible)
+    publicationTaskLoaded.value = true
+})
+
+watch(() => props.campaign.id, () => {
+  showPublicationTask.value = false
+  publicationTaskLoaded.value = false
+})
+const publicationStarting = shallowRef(false)
+const publicationStartupError = shallowRef('')
+function publicationDispatch(platform: PlatformId) {
+  return props.campaign.publications.find(item => item.platform === platform)?.dispatch
+}
+function isPublicationReconciliation(platform: PlatformId): boolean {
+  const dispatch = publicationDispatch(platform)
+  return Boolean(dispatch && dispatch.archiveId === completedArchive.value?.archiveId && dispatch.state === 'unknown')
+}
+function publicationBlockReason(platform: PlatformId): string {
+  if (isPublicationReconciliation(platform))
+    return ''
+  const blockers = getPublicationQueueBlockers(props.campaign, platform)
+  return blockers.length ? `发布顺序要求先完成：${blockers.map(value => PLATFORM_LABELS[value]).join('、')}。本次尚未启动，也未提交到平台。` : ''
+}
+const publicationTaskVersion = shallowRef(0)
+const automaticTargets = computed(() => completedArchive.value?.deliverables.filter(item => item.kind === 'platform' && item.platform && AUTOMATIC_PUBLICATION_PLATFORMS.some(platform => platform === item.platform) && ['approved', 'pending_approval'].includes(item.status)) ?? [])
+const publicationBlockingReason = computed(() => automaticTargets.value.map(item => item.platform && publicationBlockReason(item.platform)).filter(Boolean).join(' '))
+const automaticPublicationEnabled = computed(() => runtimeConfig.public.studioLocalCodexEnabled === true)
 const archives = ref<CampaignArchiveRecord[]>([])
 const downloads = ref<Record<string, GeneratedDownloadState>>({})
 const cleanups = ref<Record<string, GeneratedDownloadState>>({})
@@ -107,7 +142,7 @@ const cleanupCandidate = shallowRef<CampaignArchiveRecord>()
 const workspaceRevision = shallowRef<CampaignWorkspaceRevision>()
 const workingCampaignRevision = shallowRef(props.campaign.revision)
 const { errorMessage, pending, run } = useWorkbenchMutation()
-const { errorMessage: driveErrorMessage, pending: drivePending, upload } = useDriveUpload(() => `archive:${props.campaign.id}`)
+const { errorMessage: driveErrorMessage, pending: drivePending, upload } = useDriveUpload(() => `archive:${props.campaign.id}:${preview.value?.artifact.sha256 ?? 'preview'}`)
 
 const eligiblePlatforms = computed(() => props.campaign.publications
   .filter(publication => (publication.status === 'ready' || (publication.status === 'published' && publication.reconciliation && !publication.reconciliation.archiveId)) && publication.pack?.sourceRevision === getCampaignSourceRevision(props.campaign))
@@ -270,7 +305,8 @@ async function archiveAndRequestApproval(): Promise<void> {
   const value = preview.value
   if (!value)
     return
-  const file = new File([value.artifact.content], value.artifact.name, { type: value.artifact.mediaType })
+  // Generated content has no filesystem timestamp; keep its identity stable across retries.
+  const file = new File([value.artifact.content], value.artifact.name, { type: value.artifact.mediaType, lastModified: 0 })
   const uploaded = await upload(file, value.artifact.sha256)
   if (!uploaded)
     return
@@ -298,7 +334,34 @@ async function archiveAndRequestApproval(): Promise<void> {
   emit('archived')
 }
 
-async function decideArchive(decision: 'approve' | 'reject'): Promise<void> {
+async function publishArchive(platform: PlatformId): Promise<void> {
+  const archive = completedArchive.value
+  if (!archive || pending.value)
+    return
+  showPublicationTask.value = true
+  publicationStartupError.value = ''
+  if (publicationBlockReason(platform))
+    return
+  publicationStarting.value = true
+  const result = await run(() => $fetch(`/api/local-codex/campaigns/${props.campaign.id}/archives/${archive.archiveId}/publish`, { method: 'POST', body: { platform } }))
+  publicationStarting.value = false
+  if (!result)
+    publicationStartupError.value = errorMessage.value || '发布任务未能启动，请检查执行器状态。'
+  publicationTaskVersion.value++
+  if (result)
+    emit('archived')
+}
+
+async function refreshPublicationState(): Promise<void> {
+  const result = await run(() => $fetch<{ archives: CampaignArchiveRecord[] }>(`/api/campaigns/${props.campaign.id}/archives`))
+  if (result) {
+    archives.value = result.archives
+    completedArchive.value = result.archives.find(item => item.archiveId === completedArchive.value?.archiveId)
+    emit('archived')
+  }
+}
+
+async function decideArchive(decision: 'approve' | 'reject', publish = false): Promise<void> {
   const archive = completedArchive.value
   if (!archive || archive.status !== 'pending_approval' || captionEditing.value || (decision === 'approve' && !archiveReview.value) || (decision === 'reject' && !rejectionReason.value.trim()))
     return
@@ -313,6 +376,9 @@ async function decideArchive(decision: 'approve' | 'reject'): Promise<void> {
   completedArchive.value = result.archive
   archives.value = archives.value.map(archive => archive.archiveId === result.archive.archiveId ? result.archive : archive)
   emit('archived')
+  const target = automaticTargets.value[0]?.platform
+  if (publish && target)
+    await publishArchive(target)
 }
 
 async function downloadArchive(archive: CampaignArchiveRecord): Promise<void> {
@@ -480,6 +546,10 @@ async function confirmCleanupArchive(): Promise<void> {
         <label for="archive-rejection-reason">哪里需要修改？</label>
         <Textarea id="archive-rejection-reason" v-model="rejectionReason" autofocus maxlength="600" rows="2" placeholder="例如：封面标题被裁切，请调整后重新送审。" />
       </div>
+      <p v-if="publicationBlockingReason && !showPublicationTask" class="form-error" role="status">
+        {{ publicationBlockingReason }}
+      </p>
+      <LocalCodexCampaignPanel v-if="publicationTaskLoaded && automaticPublicationEnabled" v-show="showPublicationTask" :key="publicationTaskVersion" :campaign="props.campaign" :starting="publicationStarting" :blocking-reason="publicationBlockingReason" :startup-error="publicationStartupError" monitor-only @settled="refreshPublicationState" />
       <DialogFooter class="archive-review-footer">
         <p v-if="captionEditing" class="archive-decision-hint">
           编辑完成后，请先保存简介或取消修改。
@@ -494,7 +564,7 @@ async function confirmCleanupArchive(): Promise<void> {
         </template>
         <template v-else-if="completedArchive?.status === 'pending_approval'">
           <p class="archive-decision-hint">
-            {{ rejecting ? '修改意见会随本次审批保存。' : '批准仅确认这版内容，发布仍按流程执行。' }}
+            {{ rejecting ? '修改意见会随本次审批保存。' : '仅批准保存内容确认；批准并发布会立即提交到平台。' }}
           </p>
           <Button v-if="rejecting" :disabled="pending" type="button" variant="ghost" @click="rejecting = false">
             取消
@@ -506,7 +576,18 @@ async function confirmCleanupArchive(): Promise<void> {
             提交修改意见
           </Button>
           <Button v-else :disabled="pending || reviewPending || !archiveReview" type="button" @click="decideArchive('approve')">
-            <ShieldCheck :size="16" />{{ pending ? '正在提交' : '批准这版内容' }}
+            <ShieldCheck :size="16" />{{ pending ? '正在提交' : '仅批准内容' }}
+          </Button>
+          <Button v-if="!rejecting && automaticPublicationEnabled && automaticTargets.length === 1" :disabled="pending || reviewPending || !archiveReview || Boolean(publicationBlockingReason)" type="button" @click="decideArchive('approve', true)">
+            批准并发布
+          </Button>
+        </template>
+        <template v-else-if="completedArchive && automaticPublicationEnabled && ['approved', 'partially_published'].includes(completedArchive.status)">
+          <Button variant="outline" :aria-expanded="showPublicationTask" @click="showPublicationTask = !showPublicationTask">
+            {{ showPublicationTask ? '收起发布任务' : '查看发布任务' }}
+          </Button>
+          <Button v-for="target in automaticTargets" :key="target.id" :disabled="pending || Boolean(target.platform && publicationBlockReason(target.platform)) || Boolean(target.platform && publicationDispatch(target.platform) && !isPublicationReconciliation(target.platform))" @click="target.platform && publishArchive(target.platform)">
+            {{ target.platform && isPublicationReconciliation(target.platform) ? '核对' : '发布到' }} <PlatformLabel :platform="target.platform!" />
           </Button>
         </template>
         <Button v-else-if="completedArchive" type="button" @click="open = false">

@@ -59,8 +59,8 @@ function getAssetHashes(campaign: Campaign, assetIds: string[]): Record<string, 
   }))
 }
 
-export function assertCampaignHasNoActiveDispatch(campaign: Campaign): void {
-  const active = campaign.publications.find(publication => publication.status === 'publishing')
+export function assertCampaignHasNoActiveDispatch(campaign: Campaign, platform?: PlatformId): void {
+  const active = campaign.publications.find(publication => publication.status === 'publishing' && (!platform || publication.platform === platform))
   if (active) {
     throw createError({
       statusCode: 409,
@@ -155,7 +155,7 @@ export function prepareCampaignPublication(
   now = new Date(),
 ): Pick<Campaign, 'nextAction' | 'publications'> {
   assertRevision(campaign, expectedRevision)
-  assertCampaignHasNoActiveDispatch(campaign)
+  assertCampaignHasNoActiveDispatch(campaign, platform)
   const index = findPublicationIndex(campaign, platform)
   assertPlatformPackRequirements(campaign, platform, input)
   getAssetHashes(campaign, input.assetIds)
@@ -181,7 +181,6 @@ export function updateCampaignDistribution(
   publicationQueue: CampaignPublicationWave[],
 ): Pick<Campaign, 'nextAction' | 'publicationQueue' | 'publications' | 'targetPlatforms'> {
   assertRevision(campaign, expectedRevision)
-  assertCampaignHasNoActiveDispatch(campaign)
 
   const waveIds = publicationQueue.map(wave => wave.id)
   const targetPlatforms = publicationQueue.flatMap(wave => wave.platforms)
@@ -192,6 +191,9 @@ export function updateCampaignDistribution(
     })
   }
 
+  if (campaign.publications.some(publication => publication.status === 'publishing' && !targetPlatforms.includes(publication.platform)))
+    throw createError({ statusCode: 409, statusMessage: '提交中的平台必须保留在发布队列中，待结果核实后才能移除。' })
+
   const publicationByPlatform = new Map(campaign.publications.map(publication => [publication.platform, publication]))
   const requiredPublications = targetPlatforms.map(platform => publicationByPlatform.get(platform) ?? {
     platform,
@@ -200,9 +202,13 @@ export function updateCampaignDistribution(
   const optionalPublications = campaign.publications.filter(publication => !targetPlatforms.includes(publication.platform))
 
   return {
-    nextAction: '核对新增平台发布包，并按队列完成明确的人工批准',
+    nextAction: campaign.publications.some(publication => publication.status === 'publishing')
+      ? campaign.nextAction
+      : '核对新增平台发布包，并按队列完成明确的人工批准',
     publicationQueue,
-    publications: invalidatePublicationApprovals([...requiredPublications, ...optionalPublications]),
+    publications: [...requiredPublications, ...optionalPublications].flatMap(publication => publication.status === 'publishing'
+      ? [publication]
+      : invalidatePublicationApprovals([publication])),
     targetPlatforms,
   }
 }
@@ -248,7 +254,10 @@ export function importCampaignCovers(
       ...publication,
       pack: createPublicationPack({
         artifactRef: receipt.manifestRef,
-        assetIds: [...new Set([...publication.pack.assetIds, output.asset.assetId])],
+        assetIds: [...new Set([
+          ...publication.pack.assetIds.filter(assetId => !campaign.assets.some(asset => asset.assetId === assetId && asset.kind === 'cover')),
+          output.asset.assetId,
+        ])],
         body: publication.pack.body,
         coverProjectRef: receipt.projectRef,
         ...(publication.pack.coverText ? { coverText: publication.pack.coverText } : {}),
@@ -418,7 +427,7 @@ export function approveCampaignPublications(
     if (blockers.length > 0) {
       throw createError({
         statusCode: 409,
-        statusMessage: `${PLATFORM_LABELS[platform]} is waiting for ${blockers.map(blocker => PLATFORM_LABELS[blocker]).join(', ')} to be published`,
+        statusMessage: `${PLATFORM_LABELS[platform]} 尚未启动：请先完成 ${blockers.map(blocker => PLATFORM_LABELS[blocker]).join('、')} 的发布，或调整发布顺序。`,
       })
     }
   }
@@ -461,11 +470,11 @@ export function beginCampaignPublicationDispatch(
   expectedRevision: number,
   platform: PlatformId,
   startedBy: string,
-  options: { attemptId?: string, now?: Date, ttlMs?: number } = {},
+  options: { archiveId?: string, attemptId?: string, now?: Date, ttlMs?: number } = {},
 ): Pick<Campaign, 'nextAction' | 'publications'> {
   assertRevision(campaign, expectedRevision)
-  assertCampaignHasNoActiveDispatch(campaign)
-  if (platform !== 'x' && platform !== 'bilibili')
+  assertCampaignHasNoActiveDispatch(campaign, platform)
+  if (!['x', 'bilibili', 'douyin', 'xiaohongshu'].includes(platform))
     throw createError({ statusCode: 400, statusMessage: `${PLATFORM_LABELS[platform]} has no publication adapter` })
 
   const index = findPublicationIndex(campaign, platform)
@@ -474,7 +483,7 @@ export function beginCampaignPublicationDispatch(
   if (blockers.length > 0) {
     throw createError({
       statusCode: 409,
-      statusMessage: `${PLATFORM_LABELS[platform]} is waiting for ${blockers.map(blocker => PLATFORM_LABELS[blocker]).join(', ')} to be published`,
+      statusMessage: `${PLATFORM_LABELS[platform]} 尚未启动：请先完成 ${blockers.map(blocker => PLATFORM_LABELS[blocker]).join('、')} 的发布，或调整发布顺序。`,
     })
   }
   if (!current.pack)
@@ -491,7 +500,8 @@ export function beginCampaignPublicationDispatch(
   publications[index] = {
     ...current,
     dispatch: {
-      adapter: platform === 'bilibili' ? 'bilibili-browser' : 'x',
+      ...(options.archiveId ? { archiveId: options.archiveId } : {}),
+      adapter: platform === 'douyin' ? 'douyin-browser' : platform === 'xiaohongshu' ? 'xiaohongshu-browser' : platform === 'bilibili' ? 'bilibili-browser' : 'x',
       assetHashes,
       attemptId,
       packHash: current.pack.contentHash,
@@ -504,7 +514,7 @@ export function beginCampaignPublicationDispatch(
   }
 
   return {
-    nextAction: `${PLATFORM_LABELS[platform]} 发布正在执行；结果写回前禁止修改 Campaign 或启动后续平台`,
+    nextAction: `${PLATFORM_LABELS[platform]} 发布正在执行；结果写回前禁止修改该平台内容或重复提交`,
     publications,
   }
 }
@@ -589,8 +599,8 @@ export function finishCampaignPublicationDispatch(
   }
   return {
     nextAction: result.outcome === 'unknown'
-      ? 'X 发布结果未知：先人工核对账号时间线并登记 URL，禁止自动重试或继续后续平台'
-      : 'X 发布失败：修复 Adapter 或发布包后重新发起人工确认，后续平台保持锁定',
+      ? `${PLATFORM_LABELS[platform]} 发布结果未知：先核对平台稿件并登记 URL，禁止自动重试该平台；后续波次保持锁定`
+      : `${PLATFORM_LABELS[platform]} 发布失败：修复后重新发起人工确认；后续波次保持锁定`,
     publications,
     stage: campaign.stage,
   }

@@ -3,6 +3,13 @@
 Studio 通过 Drive 管理个人 COS，但文件字节不经过 Studio 或 Drive 的应用服务器。Drive 是鉴权、资产和
 回执控制面，COS 是上传数据面。
 
+本地送审同样通过同源 BFF 预约，再由浏览器直传 COS。Drive 私有桶的 CORS 必须包含精确来源
+`http://localhost:3000`、`http://127.0.0.1:3000`（2026-09-13 已配置），其他端口需单独配置，不能使用通配来源。
+保留线上来源及现有请求方法、请求头和响应暴露头。若出现 `CORS blocked or network error`，先检查 COS
+OPTIONS 预检是否允许当前 Origin；不要改 CloudBase 安全域名或增加媒体转发代理。
+归档清单文件名包含内容指纹，以内容 SHA-256 隔离上传恢复记录；生成的 File 使用固定时间戳，避免点击
+重试时被误判为不同文件，也避免同版本重新生成清单时与失败任务占用的文件名冲突。
+
 ```text
 Studio / Skill             Drive                       私有 COS
      |                       |                            |

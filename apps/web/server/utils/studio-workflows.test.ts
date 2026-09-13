@@ -97,6 +97,17 @@ describe('studio publication workflow', () => {
     return { ...campaign, publications: prepared.publications, revision: 4 }
   }
 
+  it('allows editing another platform without changing an active publication', () => {
+    const campaign = createPreparedXiaohongshuCampaign()
+    const active = { platform: 'douyin' as const, status: 'publishing' as const }
+    campaign.publications.push(active)
+    const pack = campaign.publications[0]!.pack!
+    const update = prepareCampaignPublication(campaign, 4, 'xiaohongshu', { ...pack, body: '更新后的简介' })
+    expect(update.publications.find(item => item.platform === 'douyin')).toBe(active)
+    expect(() => prepareCampaignPublication(campaign, 4, 'douyin', pack)).toThrow('publication dispatch must be reconciled')
+    expect(() => attachCampaignAsset(campaign, 4, { assetId: 'other', kind: 'cover', label: 'Cover', provider: 'drive', sha256: 'a'.repeat(64) })).toThrow('publication dispatch must be reconciled')
+  })
+
   it('prepares an immutable pack from attached assets', () => {
     const update = prepareCampaignPublication(createCampaign(), 3, 'x', {
       artifactRef: 'drive://ak-ui/x-pack.json',
@@ -114,6 +125,57 @@ describe('studio publication workflow', () => {
         sourceRevision: 3,
       },
       status: 'ready',
+    })
+  })
+
+  it('allows independent queue changes while preserving an unresolved submission', () => {
+    const active = {
+      platform: 'douyin' as const,
+      status: 'publishing' as const,
+      dispatch: {
+        adapter: 'douyin-browser' as const,
+        attemptId: 'codex-existing',
+        archiveId: 'archive-approved',
+        assetHashes: {},
+        packHash: 'a'.repeat(64),
+        sourceRevision: 3,
+        startedAt: '2026-08-05T00:00:00.000Z',
+        startedBy: 'owner',
+        state: 'unknown' as const,
+        errorCode: 'douyin_moderation_pending',
+      },
+    }
+    const campaign = { ...createCampaign(), publications: [active], targetPlatforms: ['douyin' as const] }
+    const update = updateCampaignDistribution(campaign, 3, [{ id: 'video', label: '视频首发', platforms: ['douyin', 'xiaohongshu'] }])
+    expect(update.publications.find(item => item.platform === 'douyin')).toBe(active)
+    expect(update.publicationQueue[0]!.platforms).toEqual(['douyin', 'xiaohongshu'])
+    expect(() => updateCampaignDistribution(campaign, 3, [{ id: 'video', label: '视频首发', platforms: ['xiaohongshu'] }])).toThrow('提交中的平台必须保留')
+  })
+
+  it('starts another platform in the same wave while preserving an unresolved submission', () => {
+    const active = {
+      platform: 'douyin' as const,
+      status: 'publishing' as const,
+      dispatch: {
+        adapter: 'douyin-browser' as const,
+        attemptId: 'codex-existing',
+        archiveId: 'archive-approved',
+        assetHashes: {},
+        packHash: 'a'.repeat(64),
+        sourceRevision: 3,
+        startedAt: '2026-08-05T00:00:00.000Z',
+        startedBy: 'owner',
+        state: 'unknown' as const,
+      },
+    }
+    const campaign = createPreparedXiaohongshuCampaign()
+    campaign.publicationQueue = [{ id: 'video', label: '视频首发', platforms: ['douyin', 'xiaohongshu'] }]
+    campaign.publications.push(active)
+    const update = beginCampaignPublicationDispatch(campaign, campaign.revision, 'xiaohongshu', 'owner', { attemptId: 'codex-xhs' })
+    expect(update.publications.find(item => item.platform === 'douyin')).toBe(active)
+    expect(update.publications.find(item => item.platform === 'xiaohongshu')).toMatchObject({
+      status: 'publishing',
+      dispatch: { attemptId: 'codex-xhs' },
     })
   })
 
@@ -514,7 +576,7 @@ describe('studio publication workflow', () => {
       outcome: 'failed',
     })
     expect(failed.publications[0]).toMatchObject({ dispatch: { state: 'failed' }, status: 'failed' })
-    expect(failed.nextAction).toContain('后续平台保持锁定')
+    expect(failed.nextAction).toContain('后续波次保持锁定')
 
     const unknown = finishCampaignPublicationDispatch(dispatching, 5, 'x', 'dispatch-x-1', {
       errorCode: 'POST_RESULT_UNKNOWN',
@@ -548,7 +610,7 @@ describe('studio publication workflow', () => {
     const readyCampaign = { ...campaign, publications: prepared.publications, revision: 4 }
 
     expect(() => approveCampaignPublications(readyCampaign, 4, ['wechat_official'], 'yunyoujun'))
-      .toThrow('微信公众号 is waiting for X to be published')
+      .toThrow('微信公众号 尚未启动：请先完成 X 的发布')
 
     const unlockedCampaign = {
       ...readyCampaign,
@@ -786,5 +848,23 @@ describe('studio publication workflow', () => {
       }),
     ]))
     expect(update.nextAction).toContain('人工批准')
+
+    const replacement: CampaignCoverReceipt = {
+      ...receipt,
+      outputs: [{ ...receipt.outputs[0]!, asset: { ...receipt.outputs[0]!.asset, assetId: 'drive-ak-ui-cover-bilibili-v2', sha256: 'd'.repeat(64) } }],
+    }
+    const regenerated = importCampaignCovers({
+      ...campaign,
+      ...update,
+      targetPlatforms: ['bilibili', 'douyin'],
+    }, 3, replacement)
+    expect(regenerated.publications.find(publication => publication.platform === 'bilibili')?.pack?.assetIds)
+      .toEqual(['drive-ak-ui-video', 'drive-ak-ui-cover-bilibili-v2'])
+    expect(regenerated.publications.find(publication => publication.platform === 'douyin')?.pack?.assetIds)
+      .toEqual(['drive-ak-ui-video', 'drive-ak-ui-cover-douyin'])
+    expect(regenerated.assets.map(asset => asset.assetId)).toContain('drive-ak-ui-cover-bilibili')
+    expect(regenerated.publications.find(publication => publication.platform === 'bilibili')?.pack?.contentHash)
+      .not
+      .toBe(update.publications.find(publication => publication.platform === 'bilibili')?.pack?.contentHash)
   })
 })

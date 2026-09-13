@@ -164,7 +164,8 @@ export interface PublicationApproval {
 }
 
 export interface PublicationDispatch {
-  adapter: 'x' | 'bilibili-browser'
+  archiveId?: string
+  adapter: 'x' | 'bilibili-browser' | 'douyin-browser' | 'xiaohongshu-browser'
   assetHashes: Record<string, string>
   attemptId: string
   completedAt?: string

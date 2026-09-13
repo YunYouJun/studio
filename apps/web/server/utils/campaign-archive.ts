@@ -241,11 +241,12 @@ export function createCampaignArchiveArtifact(plan: CampaignArchiveBundlePlan): 
     manifestHash: plan.manifestHash,
     schema: 'studio-campaign-archive/v1',
   }, null, 2)}\n`
+  const sha256 = hash(content)
   return {
     byteLength: Buffer.byteLength(content),
     content,
     mediaType: 'application/json',
-    name: `campaign-${plan.manifest.campaignId}-${plan.manifest.archiveVersion}.archive.json`,
-    sha256: hash(content),
+    name: `campaign-${plan.manifest.campaignId}-${plan.manifest.archiveVersion}-${sha256.slice(0, 16)}.archive.json`,
+    sha256,
   }
 }

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import type { Campaign } from '@yunyoujun/studio-core'
-import { Bot, CircleStop, Play, RefreshCw, Trash2, TriangleAlert } from '@lucide/vue'
+import { CircleStop, Play, RefreshCw, Trash2, TriangleAlert } from '@lucide/vue'
 import { computed, reactive, shallowRef, watch } from '#imports'
 import { useLocalCodexCampaign } from '../../composables/useLocalCodexCampaign'
+import { getLocalCodexStatus } from '../../utils/local-codex-status'
 import { Badge } from '../ui/badge'
 import { Button } from '../ui/button'
 import { Input } from '../ui/input'
@@ -10,9 +11,14 @@ import { Textarea } from '../ui/textarea'
 
 interface Props {
   campaign: Campaign
+  monitorOnly?: boolean
+  blockingReason?: string
+  startupError?: string
+  starting?: boolean
 }
 
 const props = defineProps<Props>()
+const emit = defineEmits<{ settled: [] }>()
 const campaignId = computed(() => props.campaign.id)
 const instruction = shallowRef(props.campaign.nextAction)
 const answers = reactive<Record<string, string>>({})
@@ -29,21 +35,13 @@ const {
   start,
 } = useLocalCodexCampaign(campaignId)
 
-const canStart = computed(() => Boolean(snapshot.value?.available && instruction.value.trim() && !activeRun.value && !pending.value))
-const statusLabel = computed(() => {
-  const status = latestRun.value?.status
-  if (status === 'completed')
-    return '已完成'
-  if (status === 'failed')
-    return '失败'
-  if (status === 'interrupted')
-    return '已停止'
-  if (status === 'running')
-    return '执行中'
-  if (status === 'waiting_for_input')
-    return '等待确认'
-  return '就绪'
+watch(() => latestRun.value?.status, (status) => {
+  if (props.monitorOnly && status && ['completed', 'failed', 'interrupted'].includes(status))
+    emit('settled')
 })
+
+const canStart = computed(() => Boolean(snapshot.value?.available && instruction.value.trim() && !activeRun.value && !pending.value))
+const status = computed(() => getLocalCodexStatus({ available: snapshot.value?.available, status: latestRun.value?.status, monitorOnly: props.monitorOnly, blocked: props.blockingReason, error: props.startupError, starting: props.starting }))
 
 watch(() => props.campaign.id, () => {
   instruction.value = props.campaign.nextAction
@@ -73,29 +71,34 @@ async function submitAnswers(): Promise<void> {
 </script>
 
 <template>
-  <section class="local-codex-panel">
+  <section class="local-codex-panel" :class="{ 'local-codex-monitor': props.monitorOnly }">
     <header class="local-codex-head">
-      <div>
-        <span class="utility-label">Local agent</span>
-        <h3><Bot :size="18" />Codex</h3>
+      <div class="local-codex-identity">
+        <span class="i-simple-icons-openai codex-brand" aria-hidden="true" />
+        <div>
+          <h3>{{ props.monitorOnly ? 'Codex 发布任务' : 'Codex 本地助手' }}</h3>
+          <p>{{ props.monitorOnly ? '使用已批准的文案与素材' : '在当前工作区执行任务' }}</p>
+        </div>
       </div>
       <div class="local-codex-status">
-        <Badge :variant="activeRun ? 'warning' : latestRun?.status === 'completed' ? 'success' : 'muted'">
-          {{ statusLabel }}
+        <Badge :variant="status.tone">
+          {{ status.label }}
         </Badge>
-        <span v-if="snapshot?.version">{{ snapshot.version }}</span>
-        <Button size="icon" variant="ghost" title="刷新" @click="refresh">
+        <Button size="icon" variant="ghost" :title="snapshot?.version ? `刷新状态 · ${snapshot.version}` : '刷新状态'" aria-label="刷新执行器状态" @click="refresh">
           <RefreshCw :size="15" />
         </Button>
       </div>
     </header>
+    <p class="codex-status-detail" :role="props.startupError || props.blockingReason ? 'alert' : 'status'">
+      {{ status.detail }}
+    </p>
 
     <div v-if="snapshot && !snapshot.available" class="codex-notice codex-notice-error">
       <TriangleAlert :size="17" />
       <div><strong>本地 Codex 不可用</strong><p>{{ snapshot.reason }}</p><code>codex login</code></div>
     </div>
 
-    <div v-if="snapshot?.dirtyFiles.length" class="codex-notice">
+    <div v-if="!props.monitorOnly && snapshot?.dirtyFiles.length" class="codex-notice">
       <TriangleAlert :size="17" />
       <div>
         <strong>当前工作区已有 {{ snapshot.dirtyFiles.length }} 项改动</strong>
@@ -104,7 +107,7 @@ async function submitAnswers(): Promise<void> {
       </div>
     </div>
 
-    <form class="codex-composer" @submit.prevent="submit">
+    <form v-if="!props.monitorOnly" class="codex-composer" @submit.prevent="submit">
       <label>
         <span>交给 Codex 的任务</span>
         <Textarea v-model="instruction" :disabled="Boolean(activeRun)" maxlength="4000" rows="4" :placeholder="props.campaign.nextAction || '描述要实施的推广任务'" />
@@ -119,13 +122,13 @@ async function submitAnswers(): Promise<void> {
 
     <article v-if="latestRun" class="codex-run">
       <header>
-        <div><strong>{{ statusLabel }}</strong><time>{{ new Date(latestRun.startedAt).toLocaleString('zh-CN') }}</time></div>
+        <div><strong>{{ status.label }}</strong><time>{{ new Date(latestRun.startedAt).toLocaleString('zh-CN') }}</time></div>
         <Button v-if="activeRun" size="sm" variant="warning" :disabled="pending" @click="interrupt">
           <CircleStop :size="15" />停止
         </Button>
       </header>
 
-      <p class="codex-run-instruction">
+      <p v-if="!props.monitorOnly" class="codex-run-instruction">
         {{ latestRun.instruction }}
       </p>
 
@@ -203,8 +206,15 @@ async function submitAnswers(): Promise<void> {
 <style scoped>
 .local-codex-panel {
   display: grid;
-  gap: 14px;
+  gap: var(--space-3);
+  margin-block: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--control-background);
 }
+
+.local-codex-monitor { margin-inline: var(--space-6); min-width: 0; }
 
 .local-codex-head,
 .local-codex-status,
@@ -215,32 +225,26 @@ async function submitAnswers(): Promise<void> {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
-.local-codex-head h3 {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin: 5px 0 0;
-}
-
-.local-codex-status span,
-.codex-composer-actions span,
-.codex-history-footer span,
-.codex-run time {
-  color: var(--ink-faint);
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.6rem;
-}
+.local-codex-head { flex-wrap: wrap; }
+.local-codex-identity { display: flex; align-items: center; gap: var(--space-3); }
+.codex-brand { width: 28px; height: 28px; flex: none; color: var(--ink); }
+.local-codex-head h3 { margin: 0; font-size: var(--text-base); font-weight: 600; }
+.local-codex-identity p, .codex-status-detail { margin: 0; font-size: var(--text-xs); line-height: 1.6; color: var(--ink-soft); }
+.local-codex-identity p { margin-top: var(--space-1); }
+.codex-status-detail { padding-top: var(--space-3); border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.local-codex-status { gap: var(--space-2); flex-wrap: wrap; }
+.codex-composer-actions span, .codex-history-footer span, .codex-run time { color: var(--ink-faint); font-size: var(--text-xs); }
 
 .codex-notice {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  padding: 12px;
+  gap: var(--space-3);
+  padding: var(--space-3);
   border: 1px solid var(--warning);
-  border-radius: 7px;
+  border-radius: var(--radius-control);
   color: var(--warning);
   background: rgb(var(--warning-rgb) / 0.06);
 }
@@ -254,7 +258,7 @@ async function submitAnswers(): Promise<void> {
 .codex-request p {
   margin: 4px 0;
   color: var(--ink-soft);
-  font-size: 0.66rem;
+  font-size: var(--text-xs);
 }
 
 .codex-composer,
@@ -262,24 +266,24 @@ async function submitAnswers(): Promise<void> {
 .codex-request,
 .codex-final {
   display: grid;
-  gap: 12px;
-  padding: 14px;
+  gap: var(--space-3);
+  padding: var(--space-4);
   border: 1px solid var(--line);
-  border-radius: 7px;
+  border-radius: var(--radius-control);
   background: var(--control-background);
 }
 
 .codex-composer label,
 .codex-request label {
   display: grid;
-  gap: 7px;
+  gap: var(--space-2);
 }
 
 .codex-composer label > span,
 .codex-request label > span,
 .codex-final > span {
   color: var(--ink-faint);
-  font-size: 0.62rem;
+  font-size: var(--text-xs);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -287,28 +291,28 @@ async function submitAnswers(): Promise<void> {
 
 .codex-run > header > div {
   display: grid;
-  gap: 3px;
+  gap: var(--space-1);
 }
 
 .codex-run-instruction {
   margin: 0;
   color: var(--ink-soft);
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
 }
 
 .codex-activities {
   display: grid;
-  gap: 7px;
+  gap: var(--space-2);
 }
 
 .codex-activities > div {
   display: grid;
   grid-template-columns: 78px minmax(0, 1fr) auto;
-  gap: 9px;
-  padding: 9px 10px;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
   border-left: 2px solid var(--draft);
   background: rgb(var(--draft-rgb) / 0.04);
-  font-size: 0.64rem;
+  font-size: var(--text-xs);
 }
 
 .codex-activities span,
@@ -336,14 +340,14 @@ async function submitAnswers(): Promise<void> {
   white-space: pre-wrap;
   word-break: break-word;
   font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.63rem;
+  font-size: var(--text-xs);
   line-height: 1.6;
 }
 
 details summary {
   cursor: pointer;
   color: var(--ink-soft);
-  font-size: 0.64rem;
+  font-size: var(--text-xs);
 }
 
 @media (max-width: 720px) {

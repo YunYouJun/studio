@@ -1749,7 +1749,7 @@ button.nav-link {
   display: flex;
   min-height: 48px;
   align-items: center;
-  gap: 5px;
+  gap: var(--space-2);
   padding: 4px clamp(8px, 1.4vw, 16px);
   border-bottom: 1px solid var(--chrome-edge);
   color: var(--chrome-ink);
@@ -1758,14 +1758,14 @@ button.nav-link {
 }
 
 .topbar-brand {
-  min-width: 151px;
+  min-width: 0;
+  min-height: var(--control-height-sm);
   flex: none;
-  gap: 8px;
-  align-self: stretch;
-  margin-right: 4px;
-  padding-right: 13px;
-  border-right: 1px solid var(--chrome-line);
-  border-radius: 3px;
+  gap: var(--space-2);
+  align-self: center;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
   outline: none;
   transition: background-color 90ms ease, box-shadow 90ms ease;
 }
@@ -1776,16 +1776,17 @@ button.nav-link {
 }
 
 .topbar-brand:focus-visible {
-  box-shadow: inset 0 -2px 0 rgb(var(--workspace-accent-rgb) / 0.72);
+  outline: 2px solid rgb(var(--workspace-accent-rgb) / 0.72);
+  outline-offset: 2px;
 }
 
 .topbar-brand .brand-mark {
   width: 23px;
   height: 23px;
   border: 0;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   background: var(--paper-deep);
-  box-shadow: inset 0 0 0 1px var(--chrome-line), 0 1px 2px rgb(0 0 0 / 0.3);
+  box-shadow: inset 0 0 0 1px var(--chrome-line);
   transform: none;
 }
 
@@ -1825,7 +1826,7 @@ button.nav-link {
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: 0;
+  gap: var(--space-1);
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -1839,7 +1840,7 @@ button.nav-link {
 .ui-menubar-trigger {
   position: relative;
   display: inline-flex;
-  min-height: 32px;
+  min-height: var(--control-height-sm);
   align-items: center;
   gap: 5px;
   padding: 0 11px;
@@ -3771,9 +3772,8 @@ button.nav-link {
   }
 
   .topbar-brand {
-    min-width: 28px;
-    margin-right: 0;
-    padding-right: 7px;
+    min-width: var(--control-height-sm);
+    padding-inline: var(--space-1);
   }
 
   .topbar-brand .brand-meta,

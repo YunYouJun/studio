@@ -84,6 +84,6 @@ POST /api/campaigns/:campaignId/covers/import
 
 ## Atomicity and retry rules
 
-- The Studio endpoint attaches all cover assets, updates matching publication packs, invalidates prior approvals, and writes one Skill receipt.
+- The Studio endpoint attaches all cover assets, replaces prior cover bindings in matching publication packs while retaining historical Campaign assets, invalidates prior approvals, and writes one Skill receipt. Reuse the existing project reference to edit and regenerate; reimport with new asset IDs and hashes against the same exact source revision.
 - HTTP 409 means the Campaign revision or asset set changed. Regenerate from a fresh Campaign snapshot; do not overwrite.
 - A validation error means the receipt is not importable. Fix the local/upload result and resubmit the same revision only if the Campaign is unchanged.

@@ -131,7 +131,7 @@ describe('createCampaignArchivePlan', () => {
 
   it('serializes a deterministic canonical text artifact for Drive', () => {
     const artifact = createCampaignArchiveArtifact(createCampaignArchivePlan(createInput()))
-    expect(artifact.name).toBe('campaign-campaign-1-2026.08.17.1.archive.json')
+    expect(artifact.name).toBe(`campaign-campaign-1-2026.08.17.1-${artifact.sha256.slice(0, 16)}.archive.json`)
     expect(artifact.mediaType).toBe('application/json')
     expect(artifact.byteLength).toBe(Buffer.byteLength(artifact.content))
     expect(artifact.sha256).toMatch(/^[a-f\d]{64}$/u)
@@ -139,6 +139,17 @@ describe('createCampaignArchivePlan', () => {
       manifestHash: expect.any(String),
       schema: 'studio-campaign-archive/v1',
     }))
+  })
+
+  it('avoids reserved filename collisions when regenerating the same archive version', () => {
+    const first = createCampaignArchiveArtifact(createCampaignArchivePlan(createInput()))
+    const regenerated = createCampaignArchiveArtifact(createCampaignArchivePlan({
+      ...createInput(),
+      archiveId: 'archive-regenerated',
+      createdAt: new Date('2026-08-17T02:00:00.000Z'),
+    }))
+    expect(regenerated.name).not.toBe(first.name)
+    expect(createCampaignArchiveArtifact(createCampaignArchivePlan(createInput()))).toEqual(first)
   })
 
   it('archives only selected platforms', () => {

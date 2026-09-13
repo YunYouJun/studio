@@ -3,6 +3,18 @@ import { STUDIO_DRIVE_MAX_UPLOAD_BYTES } from '../../shared/drive-upload'
 import { createDriveUploadSession } from './drive-upload-session'
 
 describe('drive upload recovery', () => {
+  it('retries regenerated archive bytes with a stable timestamp using the original reservation', async () => {
+    const reserve = vi.fn().mockResolvedValue({ uploadId: 'upl_archive', capability: { expiresAt: '2099-01-01T00:00:00Z' } })
+    const transfer = vi.fn().mockRejectedValueOnce(new Error('CORS blocked')).mockResolvedValue(undefined)
+    const receipt = { assetId: 'itm_archive', sha256: 'a'.repeat(64) }
+    const upload = createDriveUploadSession({ reserve, transfer, complete: vi.fn().mockResolvedValue(receipt) }, vi.fn(), vi.fn())
+    const makeFile = () => new File(['{}'], 'archive.json', { type: 'application/json', lastModified: 0 })
+    await expect(upload(makeFile(), receipt.sha256)).rejects.toThrow('CORS blocked')
+    await expect(upload(makeFile(), receipt.sha256)).resolves.toEqual(receipt)
+    expect(reserve).toHaveBeenCalledOnce()
+    expect(transfer).toHaveBeenCalledTimes(2)
+  })
+
   it('retries verification without uploading bytes again and preserves idempotency', async () => {
     const reserve = vi.fn().mockResolvedValue({ uploadId: 'upl_test', capability: { expiresAt: '2099-01-01T00:00:00Z' } })
     const transfer = vi.fn().mockResolvedValue(undefined)

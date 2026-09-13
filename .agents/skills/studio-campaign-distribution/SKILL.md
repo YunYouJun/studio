@@ -12,7 +12,7 @@ Turn one approved fact core into platform-native drafts while keeping durable st
 1. Read the Campaign, its content source, publications, assets, and existing queue. Stop if Brief, script, storyboard, or platform packs disagree on facts.
 2. Read [references/platform-contracts.md](references/platform-contracts.md) before drafting or reviewing any platform pack.
 3. Classify platforms as required queue targets or optional candidate drafts. Preserve optional drafts in the Campaign, but never let them block a required wave.
-4. Generate each platform pack from the same Campaign `sourceRevision`. Reuse facts and approved media; rewrite the hook, structure, evidence, CTA, and media plan for the platform contract.
+4. Generate each platform pack from the same Campaign `sourceRevision`. Reuse facts, author-approved wording and verified media. Apply only the adaptations needed by the platform contract; follow the source-copy rules below.
 5. Keep GitHub Release as the canonical landing source when selected. Do not claim a tag, version, compatibility result, asset, metric, or publication URL that has not been verified.
 6. When QQ-group sharing is requested, generate a short downstream handoff from one canonical destination. Keep it outside `targetPlatforms` and `publicationQueue`; if the destination URL is not yet verified, leave an explicit placeholder and mark the handoff blocked.
 7. Validate the full queue in order. A later required wave remains blocked until every platform in each earlier required wave has a recorded canonical publication URL.
@@ -23,11 +23,17 @@ Turn one approved fact core into platform-native drafts while keeping durable st
 
 For full-video upload preparation and result reconciliation, read [references/bilibili-video-handoff.md](references/bilibili-video-handoff.md). Keep draft upload, archive authorization, native submission, moderation and public publication distinct.
 
+## Source copy and caption edits
+
+- Use the author's finalized script as the wording source. When a caption draws on a recorded introduction or closing, preserve those passages and the author's CTA; do not replace them with a project summary or a new engagement question by default. Use the corrected script, not raw ASR text.
+- Adapt paragraph breaks, links and topics first. Rewrite or shorten author-approved passages only when requested or required by a verified platform limit, and show the changed wording in review. Keep project links, production notes and credits separate from the personal narrative.
+- For caption-only changes, use Studio's existing edit → save and preview → archive and submit for review flow. Reuse media IDs and hashes; do not invoke cover generation, video rendering or media upload. Preserve old archives and bind the next approval to the changed pack.
+- Saving in Studio does not update a native platform draft. Report whether that draft still needs synchronization; never claim a saved caption is published.
+
 ## Reuse rules
 
 - Preserve the fact core, dates, project identity, Agent Skill command, capability boundaries, and non-official disclaimer across every variant.
 - Prefer one recording plan, master script, and media source. When the production budget permits, derive a complete 16:9 master and a concise 9:16 master from them instead of creating a second factual narrative.
-- Use roughly 70% shared facts, footage, and voiceover with 30% platform-native packaging as a planning heuristic, not a validation quota. Adapt the opening hook, cover or first frame, duration, title, caption structure, CTA, and safe area where they materially affect the channel experience.
 - Upload watermark-free source exports natively. Reuse an identical export only when its framing, pacing, text safe area, and duration already satisfy both platform contracts; still create and approve a separate publication pack for each platform.
 - Reuse the WeChat narrative for Xiaohongshu and Juejin only after rewriting it for visual scanning or technical proof.
 - Reuse the X hook for Weibo, but write a self-contained Chinese post and pair it with an approved image or watermark-free demo.

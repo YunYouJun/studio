@@ -10,14 +10,15 @@
 
 Keep one approved factual narrative and adapt its presentation to each platform. Different platform packs must not introduce different product claims merely to appear original.
 
-Use this default production model when the Campaign includes video:
+The channel matrix describes packaging defaults, not permission to rewrite author-approved copy. Follow the source-copy rules in the parent Skill.
+
+For video, inspect the existing verified master first. Create another render only when the selected destinations require it:
 
 1. Record one high-quality source set against one master script.
-2. Produce a complete 16:9 master for explanation-led destinations such as Bilibili, GitHub, and long-form article embeds.
-3. Produce a concise 9:16 master from the same source set for vertical discovery destinations such as Douyin and Xiaohongshu. Reframe shots and text for vertical composition; do not treat a center crop as sufficient adaptation.
-4. Treat roughly 70% shared facts, footage, and voiceover plus 30% platform-native packaging as a cost-planning heuristic. It is not a required numeric score.
-5. Create channel-specific wrappers around the relevant master: a result-first hook for Douyin, a problem or takeaway-led hook for Xiaohongshu, and an update-led hook for Weibo. Adapt the cover or first frame, title, caption structure, CTA, duration, and safe area when needed.
-6. Export from the watermark-free source and upload natively per platform. The same rendered file may be reused only after verifying framing, pacing, on-screen text, safe areas, and duration against each target contract.
+2. Reuse a complete 16:9 master for explanation-led destinations such as Bilibili, GitHub, and long-form article embeds when suitable.
+3. When vertical composition is needed, derive a concise 9:16 master from the same source set for destinations such as Douyin and Xiaohongshu. Reframe shots and text for vertical composition; do not treat a center crop as sufficient adaptation.
+4. Adapt presentation where needed: cover or first frame, title, paragraph structure and safe areas. Preserve approved narrative and CTA unless an editorial change is requested or a verified limit requires it.
+5. Export from the watermark-free source and upload natively per platform. The same rendered file may be reused only after verifying framing, pacing, on-screen text, safe areas, and duration against each target contract.
 
 Record the selected master asset, edit variant, opening hook, cover or first frame, CTA, and target platforms in the Campaign pack. Sharing a media asset never permits sharing one platform's approval or publication receipt with another platform.
 

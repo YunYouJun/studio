@@ -172,7 +172,7 @@ async function handleCampaignCreated(): Promise<void> {
         <main v-else-if="viewCampaigns.length" class="control-grid">
           <aside class="campaign-selector">
             <header>
-              <span class="utility-label">{{ activeView === 'production' ? 'In production' : 'Completed' }}</span>
+              <span class="utility-label">{{ activeView === 'production' ? '制作中' : '已完成' }}</span>
               <strong>{{ String(viewCampaigns.length).padStart(2, '0') }}</strong>
             </header>
             <button

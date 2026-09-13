@@ -54,9 +54,9 @@ onMounted(() => {
       </Toolbar>
 
       <div class="command-guardrails" aria-label="Studio 工作原则">
-        <span><i />Source bound</span>
-        <span><i />Approval gated</span>
-        <span><i />Receipt logged</span>
+        <span><i />来源可追溯</span>
+        <span><i />发布前确认</span>
+        <span><i />操作有记录</span>
       </div>
     </div>
   </header>

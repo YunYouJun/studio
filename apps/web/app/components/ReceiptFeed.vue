@@ -27,7 +27,7 @@ function formatTime(value: string): string {
   <aside class="receipt-feed">
     <header>
       <div>
-        <span class="utility-label">Receipt stream</span>
+        <span class="utility-label">执行记录</span>
         <h2>执行回执</h2>
       </div>
       <Badge variant="warning">

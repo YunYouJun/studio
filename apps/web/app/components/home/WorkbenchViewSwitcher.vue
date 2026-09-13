@@ -23,7 +23,7 @@ const options: ViewOption[] = [
 <template>
   <div class="workbench-view-bar">
     <div class="workbench-view-context">
-      <span>Campaign pipeline</span>
+      <span>创作进度</span>
       <strong>按阶段查看企划</strong>
     </div>
 

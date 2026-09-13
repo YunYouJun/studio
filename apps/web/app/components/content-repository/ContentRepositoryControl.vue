@@ -19,20 +19,20 @@ const { connect, data, errorMessage, pending, pull, push, refresh } = useContent
 const syncLabel = computed(() => {
   const sync = data.value?.sync
   if (!sync)
-    return data.value?.driver === 'github' ? 'GitHub canonical' : 'In-memory preview'
+    return data.value?.driver === 'github' ? 'GitHub 内容源' : '临时预览'
   if (!sync.connected)
-    return sync.clean ? 'Local only' : 'Uncommitted changes'
+    return sync.clean ? '仅本地' : '有未提交修改'
   if (!sync.remoteAvailable)
-    return 'Offline · local available'
+    return '离线 · 本地可用'
   if (sync.diverged)
-    return 'Branches diverged'
+    return '分支存在分歧'
   if (!sync.clean)
-    return 'Uncommitted changes'
+    return '有未提交修改'
   if (sync.behind)
-    return `${sync.behind} commit behind`
+    return `${sync.behind} 个提交待拉取`
   if (sync.ahead)
-    return `${sync.ahead} commit ahead`
-  return 'Up to date'
+    return `${sync.ahead} 个提交待推送`
+  return '已同步'
 })
 
 const syncTone = computed(() => {
@@ -71,7 +71,7 @@ async function pushRepository(): Promise<void> {
     <div class="repository-identity">
       <span class="repository-icon"><FolderGit2 :size="17" /></span>
       <div>
-        <span>CONTENT REPOSITORY</span>
+        <span>内容仓库</span>
         <strong>{{ data?.repository || '正在读取…' }}</strong>
       </div>
     </div>

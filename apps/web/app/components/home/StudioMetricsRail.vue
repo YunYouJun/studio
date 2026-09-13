@@ -12,17 +12,17 @@ const props = defineProps<Props>()
 <template>
   <section class="studio-metrics" aria-label="工作台指标">
     <div class="metric-item" data-metric="candidate">
-      <span>Candidates</span>
+      <span>候选</span>
       <strong>{{ String(props.metrics.candidateCampaigns).padStart(2, '0') }}</strong>
       <p>候选企划</p>
     </div>
     <div class="metric-item" data-metric="queued">
-      <span>Queued</span>
+      <span>待办</span>
       <strong>{{ String(props.metrics.queuedCampaigns).padStart(2, '0') }}</strong>
       <p>近期承诺</p>
     </div>
     <div class="metric-item" data-metric="active">
-      <span>Active</span>
+      <span>进行中</span>
       <strong>{{ String(props.metrics.activeCampaigns).padStart(2, '0') }}</strong>
       <p>正在推进</p>
     </div>

@@ -72,18 +72,16 @@ async function signOut(): Promise<void> {
           创作
         </MenubarTrigger>
         <MenubarContent>
-          <MenubarLabel>Creation</MenubarLabel>
+          <MenubarLabel>创作空间</MenubarLabel>
           <MenubarItem :current="isCurrent('/')" @select="goTo('/')">
             <ChartNoAxesGantt :size="15" />
             <span>创作控制台</span>
             <Check v-if="isCurrent('/')" class="menu-check" :size="14" />
-            <MenubarShortcut>01</MenubarShortcut>
           </MenubarItem>
           <MenubarItem :current="isCurrent('/series')" @select="goTo('/series')">
             <LibraryBig :size="15" />
             <span>内容专栏</span>
             <Check v-if="isCurrent('/series')" class="menu-check" :size="14" />
-            <MenubarShortcut>02</MenubarShortcut>
           </MenubarItem>
         </MenubarContent>
       </MenubarMenu>
@@ -93,24 +91,22 @@ async function signOut(): Promise<void> {
           能力
         </MenubarTrigger>
         <MenubarContent>
-          <MenubarLabel>Capability & assets</MenubarLabel>
+          <MenubarLabel>工具与素材</MenubarLabel>
           <MenubarItem :current="isCurrent('/skills')" @select="goTo('/skills')">
             <Blocks :size="15" />
-            <span>Skill 用例</span>
+            <span>技能用例</span>
             <Check v-if="isCurrent('/skills')" class="menu-check" :size="14" />
-            <MenubarShortcut>03</MenubarShortcut>
           </MenubarItem>
           <MenubarItem :current="isCurrent('/assets')" @select="goTo('/assets')">
             <FolderOpen :size="15" />
             <span>素材引用</span>
             <Check v-if="isCurrent('/assets')" class="menu-check" :size="14" />
-            <MenubarShortcut>04</MenubarShortcut>
           </MenubarItem>
           <MenubarSeparator />
           <MenubarItem as-child>
             <a :href="driveOrigin" rel="noreferrer" target="_blank">
               <ExternalLink :size="15" />
-              <span>打开 Drive</span>
+              <span>打开云盘</span>
               <MenubarShortcut>↗</MenubarShortcut>
             </a>
           </MenubarItem>
@@ -122,12 +118,11 @@ async function signOut(): Promise<void> {
           发布
         </MenubarTrigger>
         <MenubarContent>
-          <MenubarLabel>Distribution</MenubarLabel>
+          <MenubarLabel>内容发布</MenubarLabel>
           <MenubarItem :current="isCurrent('/publications')" @select="goTo('/publications')">
             <Clapperboard :size="15" />
             <span>发布管理</span>
             <Check v-if="isCurrent('/publications')" class="menu-check" :size="14" />
-            <MenubarShortcut>05</MenubarShortcut>
           </MenubarItem>
         </MenubarContent>
       </MenubarMenu>
@@ -137,12 +132,11 @@ async function signOut(): Promise<void> {
           帮助
         </MenubarTrigger>
         <MenubarContent>
-          <MenubarLabel>Studio manual</MenubarLabel>
+          <MenubarLabel>使用指南</MenubarLabel>
           <MenubarItem :current="isCurrent('/help')" @select="goTo('/help')">
             <BookOpenText :size="15" />
             <span>工作流与安全边界</span>
             <Check v-if="isCurrent('/help')" class="menu-check" :size="14" />
-            <MenubarShortcut>?</MenubarShortcut>
           </MenubarItem>
         </MenubarContent>
       </MenubarMenu>
@@ -161,7 +155,7 @@ async function signOut(): Promise<void> {
 
     <div class="topbar-session" title="个人会话已连接">
       <RadioTower :size="13" />
-      <span>SESSION</span>
+      <span>已登录</span>
     </div>
 
     <Menubar class="studio-account-menu" aria-label="账户菜单">
@@ -172,12 +166,12 @@ async function signOut(): Promise<void> {
           <ChevronDown :size="13" />
         </MenubarTrigger>
         <MenubarContent align="end">
-          <MenubarLabel>Personal session</MenubarLabel>
+          <MenubarLabel>当前账号</MenubarLabel>
           <div class="menu-session-card">
             <span class="state-light" />
             <div>
               <strong>{{ displayName }}</strong>
-              <span>UID allowlist verified</span>
+              <span>已登录工作台</span>
             </div>
           </div>
           <MenubarSeparator />

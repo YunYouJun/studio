@@ -25,6 +25,8 @@ For full-video upload preparation and result reconciliation, read [references/bi
 
 ## Source copy and caption edits
 
+For native Weibo video preparation, single-submit publication and result reconciliation, read [references/weibo-video-handoff.md](references/weibo-video-handoff.md). Prefer a verified official connector/CLI capability when it covers the complete action; otherwise use the authorized browser workflow.
+
 - Use the author's finalized script as the wording source. When a caption draws on a recorded introduction or closing, preserve those passages and the author's CTA; do not replace them with a project summary or a new engagement question by default. Use the corrected script, not raw ASR text.
 - Adapt paragraph breaks, links and topics first. Rewrite or shorten author-approved passages only when requested or required by a verified platform limit, and show the changed wording in review. Keep project links, production notes and credits separate from the personal narrative.
 - For caption-only changes, use Studio's existing edit → save and preview → archive and submit for review flow. Reuse media IDs and hashes; do not invoke cover generation, video rendering or media upload. Preserve old archives and bind the next approval to the changed pack.

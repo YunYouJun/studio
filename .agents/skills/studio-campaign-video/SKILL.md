@@ -42,3 +42,12 @@ Close the gap between an approved Campaign source and reviewable video files wit
 - Verify the installed renderer's actual streaming behavior before large outputs. In HyperFrames 0.8.34, `--low-memory-mode` with multiple workers can still select a disk-heavy path; a single worker selects streaming. Read the installed code/CLI because this is version-specific.
 - Freeze composition dependencies, render parameters and output hashes in an ignored manifest. Keep full decode validation and representative frame checks distinct from render completion.
 - An enlarged canvas improves rendered text/vector detail but does not make earlier raster recordings natively higher resolution. Describe output resolution and footage provenance accurately.
+
+
+## Motion continuity and project preservation
+
+- Share viewport geometry between demo frames and transition masks. Check computed bounds after the full CSS cascade and parent transforms; an earlier declaration may be overridden. Match corner clipping and box sizing as well as position and dimensions. For example, assign both `.demo` and `.mask` `top:var(--viewport-top); height:var(--viewport-height); clip-path:var(--viewport-clip)`.
+- After scene reordering, verify stacking order separately from timeline tracks. Inspect consecutive frames on both sides of each cut in the actual rendered file; isolated snapshots can miss a one-frame flash. Retire outgoing inner content at the cut while leaving timed-host visibility to HyperFrames.
+- Preserve motion through the end of a shot when a hard stop is unintended. Check both position and velocity across easing segments, and retain approved audio beat times when refining the curve.
+- Save each approved full composition with its exact selected sub-compositions, renderer pin, captions, asset hashes and render command. Distinguish a linked local workspace from a portable archive: dereference required assets and verify the archive contains no external symlinks before calling it self-contained. Store binary archives in ignored local storage or the authorized media store, never Git.
+- Validate the assembled full timeline after a local preview passes. Inspect every changed transition at final output scale, not only the hero effect; then verify the exact delivery bytes with a full decode and audio packet comparison when audio is stream-copied.

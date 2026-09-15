@@ -16,3 +16,16 @@ coverage
 dist
 node_modules
 temp
+
+# Production media and export bundles belong in Drive/COS, not Git.
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.wav
+*.flac
+*.mp3
+*.m4a
+*.zip
+*.7z
+/draft_*_folder/

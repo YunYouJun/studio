@@ -7,6 +7,12 @@ description: Review and update YunYouJun Studio's promotion candidate pool and s
 
 Manage the durable Project-to-Campaign planning state in Studio. Treat Studio as the fact source and this Skill as a bounded API client that returns an audited receipt for every committed mutation.
 
+## Creative notes
+
+Feishu inspiration notes do not constitute Campaigns or queue commitments. Use only the explicitly selected theme when planning; leave script/storyboard drafting to the creative task. The current planning API has no creative-note URL field; do not invent one.
+
+When working from online notes, read [creative notes handoff](../../../docs/product/creative-notes.md) for link placement and adoption boundaries. If access fails, report it and use supplied text or the existing confirmed source only within the requested scope; do not claim the latest note was read.
+
 ## Workflow
 
 1. Read [references/api-contract.md](references/api-contract.md) before the first mutation in a session.

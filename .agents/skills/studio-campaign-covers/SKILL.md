@@ -7,6 +7,12 @@ description: Generate and import approval-gated multi-platform cover assets for 
 
 Turn prepared publication packs into integrity-pinned cover assets without moving rendering or durable Campaign state into the Skill.
 
+## Creative notes
+
+Feishu moodboards and notes can supply creative context, but the prepared platform pack owns the final cover wording. Adopt requested title changes into the pack before generating covers; resolve production media through Drive/COS instead of treating a note attachment as an integrity-pinned asset.
+
+When working from online notes, read [creative notes handoff](../../../docs/product/creative-notes.md) for link placement and adoption boundaries. If access fails, report it and use supplied text or the existing confirmed source only within the requested scope; do not claim the latest note was read.
+
 ## Workflow
 
 1. Read the Campaign and its target publications. Continue only for prepared packs; use `coverText` as the exact title when present, otherwise use the platform pack title.

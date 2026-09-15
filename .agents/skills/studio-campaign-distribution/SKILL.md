@@ -7,6 +7,12 @@ description: Prepare source-revision-bound, platform-tailored publication packs,
 
 Turn one approved fact core into platform-native drafts while keeping durable state and final authority in Studio.
 
+## Creative notes
+
+Derive packs from the current adopted Campaign source, not unadopted Feishu drafts or comments. Incorporate requested narrative changes into the production source before regenerating affected packs. Keep private creative-note and wiki links out of public copy unless explicitly requested.
+
+When working from online notes, read [creative notes handoff](../../../docs/product/creative-notes.md) for link placement and adoption boundaries. If access fails, report it and use supplied text or the existing confirmed source only within the requested scope; do not claim the latest note was read.
+
 ## Workflow
 
 1. Read the Campaign, its content source, publications, assets, and existing queue. Stop if Brief, script, storyboard, or platform packs disagree on facts.

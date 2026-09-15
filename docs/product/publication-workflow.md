@@ -2,7 +2,9 @@
 
 ## Source of truth
 
-Every project update is one campaign. Platform copy is a variant of that campaign, not a separate document tree. Studio stores private drafts and operational state; reusable public methods and sanitized retrospectives are exported to `YunYouJun/docs` only after review.
+Every project update is one campaign. Platform copy is a variant of that campaign, not a separate document tree. Feishu holds exploratory creative notes; the private Git content repository holds adopted production text, and Studio stores its exact revision pointers and operational state. Reusable public methods and sanitized retrospectives are exported to `YunYouJun/docs` only after review.
+
+Before production, follow [飞书创作笔记与 Studio 交接](./creative-notes.md): link the episode note in the Campaign Brief, adopt the selected script/storyboard into Git, and bind the resulting source revision before invoking production skills. Later Feishu edits remain proposals until adopted into a new production revision.
 
 ## Per-platform lifecycle
 
@@ -74,7 +76,7 @@ An automatic X receipt additionally records the attempt ID, approval ID, post UR
 5. For manual channels, publish and then register the canonical platform URL and native content ID. For an adapter-backed X publication, review the exact rendered post and pinned media hash, then use the one final-confirmation action. Studio atomically stores approval plus dispatch state before calling X.
 6. Record operational friction through “记录流程问题”. Treat repeated receipts as product backlog evidence.
 
-Campaign-specific drafts and internal observations remain in CloudBase receipts or Drive. Only a sanitized, reusable conclusion should be copied to `YunYouJun/docs`; do not create one documentation file per routine platform post.
+Campaign-specific production drafts remain in the private Git content repository, exploratory notes in Feishu, operational receipts in Studio/CloudBase, and media in Drive/COS. Only a sanitized, reusable conclusion should be copied to `YunYouJun/docs`; do not create one documentation file per routine platform post.
 
 
 ## Bilibili video browser handoff

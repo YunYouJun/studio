@@ -7,6 +7,12 @@ description: Inspect, finalize, and verify approval-gated HyperFrames video outp
 
 Close the gap between an approved Campaign source and reviewable video files without moving creative ownership, media storage, or durable Campaign state into the Skill.
 
+## Creative notes
+
+Use the adopted Git script/storyboard and the current Studio source revision for production. Feishu notes and timecoded review comments are proposed edits until incorporated into that source. If the requested work depends on newer notes, reconcile them before rendering; do not silently replace frozen input with live page text.
+
+When working from online notes, read [creative notes handoff](../../../docs/product/creative-notes.md) for link placement and adoption boundaries. If access fails, report it and use supplied text or the existing confirmed source only within the requested scope; do not claim the latest note was read.
+
 ## Workflow
 
 1. Read the current Campaign, content `sourceRevision`, storyboard, selected recording Takes, target publication packs, and existing receipts. Do not infer approval from file presence.
@@ -42,7 +48,6 @@ Close the gap between an approved Campaign source and reviewable video files wit
 - Verify the installed renderer's actual streaming behavior before large outputs. In HyperFrames 0.8.34, `--low-memory-mode` with multiple workers can still select a disk-heavy path; a single worker selects streaming. Read the installed code/CLI because this is version-specific.
 - Freeze composition dependencies, render parameters and output hashes in an ignored manifest. Keep full decode validation and representative frame checks distinct from render completion.
 - An enlarged canvas improves rendered text/vector detail but does not make earlier raster recordings natively higher resolution. Describe output resolution and footage provenance accurately.
-
 
 ## Motion continuity and project preservation
 

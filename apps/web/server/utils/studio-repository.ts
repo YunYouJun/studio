@@ -73,6 +73,8 @@ type CampaignUpdateField
   = | 'archivedFrom'
     | 'assets'
     | 'content'
+    | 'measurements'
+    | 'reviewNotes'
     | 'nextAction'
     | 'promotionReason'
     | 'publications'
@@ -280,7 +282,7 @@ function createStudioRepository(event: H3Event, controls: CampaignControlReposit
         revision: expectedRevision + 1,
         updatedAt: new Date().toISOString(),
       })
-      const nextWorkspace = mergeCampaignWorkspace(currentRevision.workspace, next)
+      const nextWorkspace = mergeCampaignWorkspace(currentRevision.workspace, { ...next, updatedAt: currentRevision.workspace.updatedAt })
       const workspaceChanged = JSON.stringify(encodeCampaignWorkspace(nextWorkspace))
         !== JSON.stringify(encodeCampaignWorkspace(currentRevision.workspace))
       const nextRevision = workspaceChanged
@@ -288,7 +290,7 @@ function createStudioRepository(event: H3Event, controls: CampaignControlReposit
             expectedContentRef: currentControl.contentRef,
             message: `feat(content): checkpoint ${campaignId}`,
             ownerUid,
-            workspace: nextWorkspace,
+            workspace: { ...nextWorkspace, updatedAt: next.updatedAt },
           })
         : currentRevision
       const nextControl = campaignControlRecordSchema.parse(createCampaignControlRecord(next, nextRevision.contentRef))

@@ -1,37 +1,70 @@
 <script setup lang="ts">
-import type { CampaignContentSource } from '@yunyoujun/studio-core'
+import type { Campaign } from '@yunyoujun/studio-core'
 import { ExternalLink, Film, RefreshCw } from '@lucide/vue'
-import { computed, onMounted, shallowRef } from '#imports'
+import { computed, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
+import VideoReviewNotes from './VideoReviewNotes.vue'
 
-interface Props {
-  content: CampaignContentSource
-}
-
-const props = defineProps<Props>()
-const localPreviewAvailable = shallowRef(false)
-const primaryPreview = computed(() => props.content.videoPreviews[0])
-
+const props = defineProps<{ campaign: Campaign }>()
+const emit = defineEmits<{ changed: [] }>()
+const selectedId = shallowRef('')
+const mounted = shallowRef(false)
+const timeMs = shallowRef(0)
+const failed = shallowRef(false)
+const video = useTemplateRef<HTMLVideoElement>('video')
+const content = computed(() => props.campaign.content!)
+const primaryPreview = computed(() => content.value.videoPreviews.find(item => item.id === selectedId.value) ?? content.value.videoPreviews[0])
+const asset = computed(() => props.campaign.assets.find(item => item.assetId === primaryPreview.value?.assetId && item.kind === 'video'))
+const mediaUrl = computed(() => asset.value?.sha256 ? `/api/drive/items/${encodeURIComponent(asset.value.assetId)}/download?sha256=${asset.value.sha256}` : undefined)
+const editorUrl = computed(() => {
+  try {
+    const url = new URL(primaryPreview.value?.previewUrl ?? '')
+    return ['http:', 'https:'].includes(url.protocol) ? url : undefined
+  }
+  catch { return undefined }
+})
+const localPreviewAvailable = computed(() => mounted.value && ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname) && ['localhost', '127.0.0.1', '[::1]'].includes(editorUrl.value?.hostname ?? ''))
 onMounted(() => {
-  localPreviewAvailable.value = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname)
-    && Boolean(primaryPreview.value?.previewUrl?.startsWith('http://localhost:'))
+  mounted.value = true
+})
+watch(mediaUrl, () => {
+  timeMs.value = 0
+  failed.value = false
+})
+function seek(ms: number) {
+  if (video.value) {
+    video.value.currentTime = ms / 1000
+    timeMs.value = ms
+  }
+}
+onBeforeUnmount(() => {
+  video.value?.pause()
 })
 </script>
 
 <template>
   <section class="content-video-panel">
-    <div class="video-stage" :data-aspect="primaryPreview?.aspectRatio ?? '16:9'">
+    <label v-if="content.videoPreviews.length > 1">审阅版本
+      <select v-model="selectedId" class="ui-select" aria-label="选择审阅视频">
+        <option v-for="preview in content.videoPreviews" :key="preview.id" :value="preview.id">{{ preview.label }} · {{ preview.aspectRatio }}</option>
+      </select>
+    </label>
+    <div class="video-stage">
+      <video v-if="mediaUrl && !failed" :key="mediaUrl" ref="video" :src="mediaUrl" controls playsinline preload="metadata" :aria-label="primaryPreview?.label" @timeupdate="timeMs = ($event.target as HTMLVideoElement).currentTime * 1000" @error="failed = true" />
       <iframe
-        v-if="localPreviewAvailable && primaryPreview?.previewUrl"
-        :src="primaryPreview.previewUrl"
-        :title="primaryPreview.label"
+        v-else-if="localPreviewAvailable && editorUrl"
+        :src="editorUrl.href"
+        :title="primaryPreview?.label"
         allow="autoplay"
       />
       <div v-else class="video-stage-fallback">
         <Film :size="34" />
         <strong>{{ primaryPreview?.label ?? '等待视频预览' }}</strong>
         <p>{{ primaryPreview?.artifactRef ?? '上传成片后只保存 Drive asset ID，不在 Studio 复制视频文件。' }}</p>
-        <a v-if="primaryPreview?.previewUrl" :href="primaryPreview.previewUrl" target="_blank" rel="noreferrer">
-          打开本地 HyperFrames <ExternalLink :size="14" />
+        <button v-if="failed" type="button" @click="failed = false">
+          播放失败，重新加载
+        </button>
+        <a v-if="editorUrl" :href="editorUrl.href" target="_blank" rel="noreferrer">
+          打开制作预览 <ExternalLink :size="14" />
         </a>
       </div>
     </div>
@@ -43,12 +76,13 @@ onMounted(() => {
       <div><span>SOURCE</span><strong>REV {{ primaryPreview.sourceRevision }}</strong></div>
     </div>
 
+    <VideoReviewNotes v-if="primaryPreview" :campaign="campaign" :preview="primaryPreview" :time-ms="timeMs" @changed="emit('changed')" @seek="seek" />
     <div class="variant-list">
       <header>
         <div><RefreshCw :size="16" /><strong>平台重构，不复制母稿</strong></div>
-        <span>{{ props.content.variants.length }} VARIANTS</span>
+        <span>{{ content.variants.length }} VARIANTS</span>
       </header>
-      <article v-for="variant in props.content.variants" :key="variant.id">
+      <article v-for="variant in content.variants" :key="variant.id">
         <div class="variant-title">
           <span>{{ variant.platform.toUpperCase() }} / {{ variant.aspectRatio }}</span>
           <strong>{{ variant.label }}</strong>
@@ -80,10 +114,12 @@ onMounted(() => {
     var(--media-background);
 }
 
-.video-stage iframe {
+.video-stage iframe,
+.video-stage video {
   width: 100%;
   height: min(64vh, 690px);
   border: 0;
+  object-fit: contain;
 }
 
 .video-stage-fallback {

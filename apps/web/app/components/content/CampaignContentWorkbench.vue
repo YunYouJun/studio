@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowUpRight, CircleDotDashed, FileText, Film, Layers3, Pane
 import { CAMPAIGN_STAGE_LABELS } from '@yunyoujun/studio-core'
 import { NuxtLink } from '#components'
 import { computed, useRoute, useRouter } from '#imports'
+import CampaignMeasurements from '../publications/CampaignMeasurements.vue'
 import RecordingScriptPreview from '../recordings/RecordingScriptPreview.vue'
 import { Badge } from '../ui/badge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs'
@@ -11,7 +12,9 @@ import ContentDocumentPanel from './ContentDocumentPanel.vue'
 import ContentPlatformPanel from './ContentPlatformPanel.vue'
 import ContentVideoPanel from './ContentVideoPanel.vue'
 import MasterReceiptImport from './MasterReceiptImport.vue'
+import ProductionAdoption from './ProductionAdoption.vue'
 import SourceRevisionRail from './SourceRevisionRail.vue'
+import VideoProductionHandoff from './VideoProductionHandoff.vue'
 
 interface Props {
   campaign: Campaign
@@ -21,7 +24,7 @@ const props = defineProps<Props>()
 const emit = defineEmits<{ changed: [] }>()
 const route = useRoute()
 const router = useRouter()
-const tabNames = ['brief', 'recording-script', 'script', 'storyboard', 'video', 'platforms']
+const tabNames = ['brief', 'recording-script', 'script', 'storyboard', 'video', 'platforms', 'measurements']
 const activeTab = computed({
   get: () => typeof route.query.tab === 'string' && tabNames.includes(route.query.tab) ? route.query.tab : 'brief',
   set: (tab: string | number) => { void router.replace({ query: { ...route.query, tab: String(tab) } }) },
@@ -85,9 +88,13 @@ const activeTab = computed({
           <TabsTrigger value="platforms">
             <CircleDotDashed :size="15" />平台包
           </TabsTrigger>
+          <TabsTrigger value="measurements">
+            复盘
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="brief">
+          <ProductionAdoption :campaign="props.campaign" @changed="emit('changed')" />
           <ContentDocumentPanel :document="props.campaign.content.brief" />
         </TabsContent>
         <TabsContent value="script">
@@ -100,8 +107,12 @@ const activeTab = computed({
           <ContentDocumentPanel :document="props.campaign.content.storyboard" />
         </TabsContent>
         <TabsContent value="video">
+          <VideoProductionHandoff :campaign="props.campaign" />
           <MasterReceiptImport :campaign-id="props.campaign.id" @changed="emit('changed')" />
-          <ContentVideoPanel :content="props.campaign.content" />
+          <ContentVideoPanel :campaign="props.campaign" @changed="emit('changed')" />
+        </TabsContent>
+        <TabsContent value="measurements">
+          <CampaignMeasurements :campaign="props.campaign" @changed="emit('changed')" />
         </TabsContent>
         <TabsContent value="platforms">
           <ContentPlatformPanel :campaign="props.campaign" />
@@ -115,7 +126,8 @@ const activeTab = computed({
   <section v-else class="content-source-empty">
     <span>NO CONTENT SOURCE</span>
     <h1>{{ props.campaign.title }}</h1>
-    <p>项目状态已经接入 Studio，但 Brief、脚本、分镜与视频预览还没有形成统一 source revision。</p>
+    <p>采用一份制作稿，开始脚本、分镜和视频制作。</p>
+    <ProductionAdoption :campaign="props.campaign" @changed="emit('changed')" />
     <MasterReceiptImport :campaign-id="props.campaign.id" @changed="emit('changed')" />
     <NuxtLink to="/">
       返回项目队列
@@ -223,7 +235,7 @@ const activeTab = computed({
   border: 1px solid var(--line-strong);
   border-radius: 0;
   background: var(--control-background);
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
 }
 
 .content-tabs :deep(.ui-tabs-trigger) {
@@ -283,7 +295,7 @@ const activeTab = computed({
 
 @media (max-width: 1050px) {
   .content-workbench-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .content-workbench-grid :deep(.source-revision-rail) {
@@ -307,8 +319,7 @@ const activeTab = computed({
   }
 
   .content-tabs :deep(.ui-tabs-list) {
-    overflow-x: auto;
-    grid-template-columns: repeat(5, minmax(112px, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 </style>

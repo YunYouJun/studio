@@ -7,7 +7,6 @@ import type {
 } from './types'
 import type {
   CampaignControlRecord,
-  CampaignPublicationControl,
   CampaignWorkspace,
   CampaignWorkspaceFiles,
 } from './workspace-types'
@@ -293,16 +292,4 @@ export function mergeCampaignWorkspace(
   if (current.campaignId !== campaign.id)
     throw new TypeError('Campaign workspace identity cannot change')
   return createCampaignWorkspace(campaign, current.handoffs)
-}
-
-export function splitCampaignPublications(publications: Campaign['publications']): {
-  controls: CampaignPublicationControl[]
-  workspace: CampaignWorkspace['publications']
-} {
-  return {
-    controls: publications.map(({ pack: _pack, ...control }) => control),
-    workspace: publications.flatMap(publication => publication.pack
-      ? [{ pack: structuredClone(publication.pack), platform: publication.platform }]
-      : []),
-  }
 }

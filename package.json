@@ -23,6 +23,7 @@
     "test:watch": "vitest",
     "typecheck": "pnpm -r --if-present run typecheck && pnpm run typecheck:migrations",
     "typecheck:migrations": "tsc --noEmit -p scripts/tsconfig.json",
+    "video:receipt": "node scripts/video/export-receipt.mjs",
     "voiceover:generate": "node scripts/voiceover/generate.mjs"
   },
   "devDependencies": {

@@ -6,6 +6,7 @@ import type {
   CampaignSeriesRef,
   ContentSeries,
   PlatformId,
+  ProductionTextSource,
   PublicationApproval,
   PublicationFormat,
   PublicationMarkdownSource,
@@ -17,6 +18,7 @@ import type {
   RecordingTakeReceipt,
   StudioProject,
   StudioReceipt,
+  VideoProductionEvidence,
   VoiceoverGenerationReceipt,
 } from '@yunyoujun/studio-core'
 import { createHash, randomUUID } from 'node:crypto'
@@ -38,12 +40,14 @@ export interface PublicationPackInput {
 }
 
 interface CampaignContentDocumentInput {
+  provenance?: ProductionTextSource
   artifactRef?: string
   label: string
   markdown: string
 }
 
 interface CampaignVideoPreviewInput {
+  production?: VideoProductionEvidence
   artifactRef: string
   aspectRatio: '16:9' | '9:16'
   assetId?: string

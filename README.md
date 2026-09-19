@@ -85,7 +85,7 @@ pnpm build
               -> 生成平台发布包 -> 人工确认发布 -> 记录链接 -> 24h / 7d 复盘
 ```
 
-灵感、旁白与分镜草稿先记录在飞书，采用的制作稿再进入私有 Git 内容仓库并绑定 Studio 来源版本。知识库层级、每期笔记模板及 skill 交接见[飞书创作笔记工作流](./docs/product/creative-notes.md)。详细边界见 [`docs/architecture/content-system.md`](./docs/architecture/content-system.md)。
+灵感、旁白与分镜草稿先记录在飞书，采用的制作稿再进入私有 Git 内容仓库并绑定 Studio 来源版本。知识库层级、每期笔记模板及 skill 交接见[飞书创作笔记工作流](./docs/product/creative-notes.md)，存储职责见[内容架构](./docs/architecture/content-system.md)。制作稿采用、ChatCut 交接、母版导入、审片和复盘的实际能力与验收状态见[制作工作流](./docs/product/production-workflow.md)。
 
 ## Production runtime
 

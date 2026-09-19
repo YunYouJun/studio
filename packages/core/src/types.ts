@@ -4,6 +4,7 @@ import type {
   RECEIPT_ARTIFACT_KINDS,
   RECEIPT_STATUSES,
 } from './constants'
+import type { CampaignReviewNote, ProductionTextSource, PublicationMeasurement, VideoProductionEvidence } from './production-types'
 
 export type AssetKind = 'audio' | 'cover' | 'image' | 'subtitle' | 'video'
 
@@ -106,6 +107,7 @@ export interface PublicationMarkdownSource {
 }
 
 export interface CampaignContentDocument {
+  provenance?: ProductionTextSource
   artifactRef?: string
   contentHash: string
   kind: CampaignContentDocumentKind
@@ -115,6 +117,7 @@ export interface CampaignContentDocument {
 }
 
 export interface CampaignVideoPreview {
+  production?: VideoProductionEvidence
   artifactRef: string
   aspectRatio: CampaignVideoAspectRatio
   assetId?: string
@@ -222,6 +225,8 @@ export interface StudioProject {
 }
 
 export interface Campaign {
+  measurements?: PublicationMeasurement[]
+  reviewNotes?: CampaignReviewNote[]
   archivedFrom?: Exclude<CampaignStage, 'archived'>
   assets: AssetReference[]
   content?: CampaignContentSource

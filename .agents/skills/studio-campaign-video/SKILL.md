@@ -1,6 +1,6 @@
 ---
 name: studio-campaign-video
-description: Inspect, finalize, and verify approval-gated HyperFrames video outputs for a YunYouJun Studio Campaign, then prepare Drive/COS upload handoffs and Studio receipt drafts. Use after the Campaign script, storyboard, and selected recording takes are fixed; when checking timeline, audio, caption, or source-revision drift; when producing 16:9 or 9:16 deliverables; or when validating rendered media before human review. Do not use for concept development, scriptwriting, per-Take processing, cover generation, or external publication.
+description: Inspect HyperFrames projects and verify renderer-neutral video outputs for a YunYouJun Studio Campaign, then prepare Drive/COS upload handoffs and Studio receipt drafts. Use after the Campaign script, storyboard, and selected recording takes are fixed; when checking timeline, audio, caption, or source-revision drift; when producing 16:9 or 9:16 deliverables; or when validating rendered media before human review. Do not use for concept development, scriptwriting, per-Take processing, cover generation, or external publication.
 ---
 
 # Studio Campaign Video
@@ -15,6 +15,12 @@ When working from online notes, read [creative notes handoff](../../../docs/prod
 
 ## Workflow
 
+For ChatCut, first discover the actual tools in the current session and identify hosted versus Desktop project access. Use the installed matching ChatCut skills for editing. An installed skill is not connection or export evidence. Read the frozen Campaign snapshot, preserve originals and selected Takes, then return verified output through the existing master import. Do not install or update another editing tool implicitly.
+
+For additional product-shot ideas, use `$studio-video-shotcraft` to select motion references before composition changes. The project inspection steps below apply to HyperFrames only. For ChatCut, Remotion, or another editor, follow [the shared export receipt guide](../../../scripts/video/README.md) instead: verify every requested output, upload and compare hashes, generate the master receipt, then end with human review in Studio. The chosen editor owns timeline review. Do not pass its project to the HyperFrames inspector.
+
+### HyperFrames project path
+
 1. Read the current Campaign, content `sourceRevision`, storyboard, selected recording Takes, target publication packs, and existing receipts. Do not infer approval from file presence.
 2. Read [references/contract.md](references/contract.md) before creating a request, upload handoff, or receipt draft.
 3. Create a versioned request JSON in the ignored `.studio` workspace and run `node scripts/studio-video.mjs inspect --request PATH` from this Skill directory.
@@ -24,7 +30,7 @@ When working from online notes, read [creative notes handoff](../../../docs/prod
 7. Render only the explicitly requested variants. Keep platform-native framing in separate 16:9 and 9:16 outputs when one export cannot satisfy both packs.
 8. Run `node scripts/studio-video.mjs verify --request PATH`. Treat dimensions, duration, required audio, SHA-256, and probe failures as blocking.
 9. Upload verified files through an authorized Drive/COS adapter. Return the upload handoff and a Studio receipt draft; submit a receipt only after uploads succeed and the Campaign revision still matches.
-10. End with human review in Studio. Never approve or publish a platform pack.
+10. For content binding, use the existing revision-checked master import described in [the master receipt guide](../../../docs/operations/master-receipts.md); a generic audit receipt alone cannot attach the preview. End with human review in Studio. Never approve or publish a platform pack.
 
 ## Failure behavior
 
@@ -38,7 +44,7 @@ When working from online notes, read [creative notes handoff](../../../docs/prod
 
 - Studio owns Campaign state, exact revisions, selected Takes, approvals, publication packs, and durable receipts.
 - The private content repository owns editable scripts, storyboards, and stable asset-reference manifests.
-- HyperFrames owns composition, animation, audio placement, preview, snapshots, and rendering behavior.
+- The selected production tool owns composition, animation, audio placement, preview, snapshots, and rendering behavior.
 - Drive/COS owns binary video assets.
 - This Skill owns one bounded inspection/finalization run and no durable state.
 

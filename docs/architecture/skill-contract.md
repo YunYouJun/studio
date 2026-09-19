@@ -129,6 +129,12 @@ PATCH /api/campaigns/:campaignId/recordings/:takeId
 
 One Take can be selected per role. Selection changes only the next non-destructive edit input, preserves every other Take, invalidates older publication approvals and records a Campaign audit receipt. Publication remains a separate, approval-gated workflow.
 
+## Product-video shot design: `$studio-video-shotcraft`
+
+The repository-local Skill wraps the separately installed `video-shotcraft` library for shot selection, product storyboards, and production handoffs. The catalog recipe `design-product-video-shots` is ready for this bounded design task. Its [integration reference](../../.agents/skills/studio-video-shotcraft/references/integration.md) pins the reviewed upstream revision and records installation, asset provenance, and runtime boundaries.
+
+Existing HyperFrames campaigns may use its cards and demos as motion references, then continue through `$hyperframes` and `$studio-campaign-video`. A requested Remotion film uses a separate project and dependencies; the current HyperFrames inspector cannot validate it. Remotion production requires its own source/timeline review and output verification before Drive/COS upload and human review. Installing the skill adds no automatic Campaign state transition or receipt endpoint, and does not establish renderer readiness on another machine.
+
 ## Campaign video finalization: `$studio-campaign-video`
 
 `$studio-campaign-video` runs after the script, storyboard and selected recording Takes are fixed for an exact source revision. It adds Studio-specific gates around a HyperFrames project: deterministic inspection catches duration, caption, mute, audio-candidate and source-revision drift; HyperFrames remains responsible for composition, preview, snapshots and rendering; and `ffprobe` plus SHA-256 verification describes the exact local output bytes.
@@ -140,3 +146,9 @@ POST /api/campaigns/:campaignId/receipts
 ```
 
 That receipt does not mutate Campaign content, bind a preview, approve a publication or publish externally. A reviewed video can enter the content source only through a separate revision-checked Studio action. If a requested variant fails or the Campaign revision changes, the Skill preserves local outputs for diagnosis but does not claim a complete finalization.
+
+## 制作交接、审片与复盘
+
+当前实现及验收证据统一见[制作工作流](../product/production-workflow.md)。ChatCut / Remotion 等工具使用独立导出验证与已有母版导入，不经过 HyperFrames 工程检查器。审片意见和指标在 Campaign 控制状态持久化；文稿来源和成片生产证据随 Git 内容快照保存。
+
+Skill 目录的“已有配方”描述仓库实现，不能作为当前工具已连接、账号已授权或真实生产验收通过的证据。移除尚无执行实现的 `capture-and-store` 占位配方；已有录制 Take 处理与 Drive 上传入口继续使用。

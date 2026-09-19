@@ -30,6 +30,7 @@ import { CAMPAIGN_STAGE_BADGE_VARIANTS, PUBLICATION_STATUS_BADGE_VARIANTS } from
 import { getApiErrorMessage } from '../utils/api-errors'
 import LocalCodexCampaignPanel from './codex/LocalCodexCampaignPanel.vue'
 import PlatformLabel from './PlatformLabel.vue'
+import CampaignMeasurements from './publications/CampaignMeasurements.vue'
 import RecordingTakeWorkspace from './recordings/RecordingTakeWorkspace.vue'
 import { Badge } from './ui/badge'
 import { Button } from './ui/button'
@@ -213,6 +214,9 @@ async function saveFeedback(): Promise<void> {
         <TabsTrigger value="recordings">
           录制 {{ props.campaign.recording?.takes.length ?? 0 }}
         </TabsTrigger>
+        <TabsTrigger value="measurements">
+          复盘
+        </TabsTrigger>
         <TabsTrigger value="receipts">
           回执 {{ campaignReceipts.length }}
         </TabsTrigger>
@@ -303,6 +307,10 @@ async function saveFeedback(): Promise<void> {
 
       <TabsContent value="recordings">
         <RecordingTakeWorkspace :campaign="props.campaign" @changed="emit('changed')" />
+      </TabsContent>
+
+      <TabsContent value="measurements">
+        <CampaignMeasurements :campaign="props.campaign" @changed="emit('changed')" />
       </TabsContent>
 
       <TabsContent value="receipts">

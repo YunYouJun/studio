@@ -8,6 +8,7 @@ import {
 } from '@yunyoujun/studio-core'
 import { z } from 'zod'
 import { STUDIO_DRIVE_MAX_UPLOAD_BYTES } from '../../shared/drive-upload'
+import { campaignReviewNoteSchema, productionTextSourceSchema, publicationMeasurementSchema, videoProductionEvidenceSchema } from './production-schemas'
 
 export const platformSchema = z.enum(PLATFORM_IDS)
 export const campaignStageSchema = z.enum(['candidate', 'queued', 'draft', 'prepared', 'recorded', 'published', 'measuring', 'archived'])
@@ -45,6 +46,7 @@ export const assetReferenceSchema = z.object({
 const campaignSourceRevisionSchema = z.number().int().positive()
 
 const campaignContentDocumentInputSchema = z.object({
+  provenance: productionTextSourceSchema.optional(),
   artifactRef: z.string().trim().min(1).max(2048).optional(),
   label: z.string().trim().min(1).max(120),
   markdown: z.string().trim().min(1).max(100000),
@@ -57,6 +59,7 @@ const campaignContentDocumentSchema = campaignContentDocumentInputSchema.extend(
 })
 
 const campaignVideoPreviewInputSchema = z.object({
+  production: videoProductionEvidenceSchema.optional(),
   artifactRef: z.string().trim().min(1).max(2048),
   aspectRatio: z.enum(['16:9', '9:16']),
   assetId: z.string().trim().min(1).max(160).optional(),
@@ -111,6 +114,10 @@ export const campaignContentSourceSchema = z.object({
   })
 
   const previewIds = new Set(value.videoPreviews.map(preview => preview.id))
+  if (previewIds.size !== value.videoPreviews.length)
+    context.addIssue({ code: 'custom', message: 'Video preview IDs must be unique', path: ['videoPreviews'] })
+  if (new Set(value.variants.map(variant => variant.id)).size !== value.variants.length)
+    context.addIssue({ code: 'custom', message: 'Video variant IDs must be unique', path: ['variants'] })
   value.variants.forEach((variant, index) => {
     if (!previewIds.has(variant.sourcePreviewId)) {
       context.addIssue({
@@ -428,6 +435,8 @@ export const studioProjectSchema = z.object({
 })
 
 const campaignBaseSchema = z.object({
+  measurements: z.array(publicationMeasurementSchema).max(100).optional(),
+  reviewNotes: z.array(campaignReviewNoteSchema).max(300).optional(),
   archivedFrom: campaignArchivableStageSchema.optional(),
   assets: z.array(assetReferenceSchema).max(100),
   content: campaignContentSourceSchema.optional(),
@@ -704,6 +713,10 @@ export const updateCampaignContentSchema = z.object({
   videoPreviews: z.array(campaignVideoPreviewInputSchema).max(20),
 }).superRefine((value, context) => {
   const previewIds = new Set(value.videoPreviews.map(preview => preview.id))
+  if (previewIds.size !== value.videoPreviews.length)
+    context.addIssue({ code: 'custom', message: 'Video preview IDs must be unique', path: ['videoPreviews'] })
+  if (new Set(value.variants.map(variant => variant.id)).size !== value.variants.length)
+    context.addIssue({ code: 'custom', message: 'Video variant IDs must be unique', path: ['variants'] })
   value.variants.forEach((variant, index) => {
     if (!previewIds.has(variant.sourcePreviewId)) {
       context.addIssue({

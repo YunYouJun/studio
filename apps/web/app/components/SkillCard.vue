@@ -14,7 +14,7 @@ const props = defineProps<Props>()
     <header class="skill-head">
       <span class="skill-sequence">S{{ String(props.index + 1).padStart(2, '0') }}</span>
       <span class="skill-availability" :class="props.recipe.availability">
-        {{ props.recipe.availability === 'ready' ? '可接入' : '待打通' }}
+        {{ props.recipe.availability === 'ready' ? '已有配方' : '规划中' }}
       </span>
     </header>
     <h2>{{ props.recipe.title }}</h2>

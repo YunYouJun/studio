@@ -39,7 +39,7 @@ The supported platform set is GitHub Release, X, V2EX, Weibo, WeChat Official Ac
 
 ## Studio interface
 
-- `Brief / 脚本 / 分镜 / 视频预览 / 平台包` are five views of one content source, not separate projects.
+- `Brief / 脚本 / 真人提词 / 分镜 / 视频预览 / 平台包` share one Campaign content source. The `复盘` tab records publication metrics in Campaign control state.
 - The Platform Pack view shows each channel's task, reuse source and pre-publication check beside its draft.
 - `WAVE NN` marks a required channel. `OPTIONAL / 候选渠道` marks a stored draft that does not block the main queue.
 - The publication workspace only allows approval when the exact pack is current, required earlier waves are published, asset hashes match and the owner explicitly selects the platform.
@@ -93,16 +93,11 @@ After verifying the public video, use **登记已发布视频**. The owner-authe
 
 The publication card distinguishes **已发布 · 待补归档** from **已发布 · 已归档**. Archival can include the already-recorded version; the server verifies its exact pack, source and asset hashes before marking the corresponding deliverable published. This backfill does not retroactively create an approval or send an approval notification for an entirely published archive.
 
-Uploads retain an in-memory reservation and completion key. Retrying a failed verification reuses the completed byte transfer. Closing or reloading the page still loses this local retry state. The browser checks the deployed sub-128 MiB limit before reserving storage and supports explicit subtitle references. Larger masters can be imported through a trusted Drive maintenance verifier, with authoritative COS readback and normal ownership/quota checks.
+## 当前制作与上传能力
 
-## Next workflow improvements
+母版导入、大文件异步验收与刷新恢复已经实现。2026-09-12 最终验收已覆盖真实生产部署、170 MB 母版上传／哈希、上传中与验收中刷新恢复。此前“仅内存恢复”和“128 MiB 浏览器固定上限”描述已过期；协议上限仍不等于实测容量承诺。
 
-1. **Drive large-file verification:** deploy the asynchronous hash worker, leases, status polling and result persistence before enabling larger browser uploads. Replace the fixed size gate with server-reported capabilities.
-2. **Durable upload recovery:** persist only reservation IDs, file fingerprints and stage progress across page reloads. Reissue scoped capabilities server-side; never store STS secrets in local storage.
-3. **One-step master import:** import the accepted render receipt, update source documents and chapter times, bind media hashes, and invalidate stale platform packs in one reviewable operation. A generic receipt alone currently cannot update those entities.
-4. **Credential deployment health:** track non-secret credential version/expiry and test a small reserve/transfer/verify loop on the actual deployed BFF after rotation. A successful local probe is insufficient.
-5. **Native draft reconciliation:** preserve owner edits, compare description/chapter changes, and check 4:3 and 16:9 cover crops before freezing the pack. Never overwrite the uploader from an older local draft.
-6. **Targeted video QA:** render and inspect only changed time ranges first; reuse approved audio and a verified master when metadata alone changes. Keep anti-flicker recording settings and render manifests with the media receipt.
+制作稿采用、跨工具母版回执、分画幅时间码审片、24h／7d 人工复盘的入口、限制与证据统一维护在[制作工作流与能力状态](./production-workflow.md)。自动局部重渲染、平台指标自动采集和后台复盘推送仍未实现。
 
 ## Portable archive integrity
 

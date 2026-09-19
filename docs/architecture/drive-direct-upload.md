@@ -73,8 +73,7 @@ user membership、HEAD/大小/MIME 与权威 SHA-256；SRT/VTT 也按内容字�
 提交 `6a7dc6a`；已登录用户可访问素材上传界面，页面无浏览器错误，跨源请求返回 `403`，同源未登录请求返回
 `401`。自动化选择本地文件仍需要给 Chrome 扩展开启 file URL 权限，但不影响普通用户手工选择文件。
 
-未配置 secret 时 Studio BFF 仍必须以 `503` 失败关闭。异步 hash worker 尚未部署，因此 Studio 首期只接受
-小于 128 MiB 的文件。该链路不使用、绑定或修改 CloudBase 自带公开存储。
+未配置 secret 时 Studio BFF 仍必须以 `503` 失败关闭。上述为 2026-08-11 小文件首期验收；2026-09-12 已部署独立异步 hash Worker，并完成真实大文件和生产刷新恢复验收，详见[母版回执与上传恢复](../operations/master-receipts.md)。当前浏览器按协议上限校验，实际配额和异步验收能力由 Drive 检查。该链路不使用、绑定或修改 CloudBase 自带公开存储。
 
 Drive 的规范决策见
 [ADR-0011](https://github.com/YunLeFun/drive/blob/main/docs/decisions/0011-studio-direct-cos-upload.md)。

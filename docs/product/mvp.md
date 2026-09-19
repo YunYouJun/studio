@@ -1,5 +1,7 @@
 # MVP roadmap
 
+当前功能与验收状态以[制作工作流](./production-workflow.md)为准；下方 dogfood 和栏目清单保留当时的里程碑记录。
+
 ## Goal
 
 Prove one complete content loop for a developer project update before adding integrations or more platforms.
@@ -32,8 +34,8 @@ Prove one complete content loop for a developer project update before adding int
 - [x] Process local narration, screen and camera Takes without overwriting originals and emit a Drive upload handoff
 - [ ] Browse and attach an existing Drive asset after the Drive Picker ships
 - [x] Upload recording output through Drive to COS
-- [ ] Store only provider IDs and immutable metadata in Studio
-- [ ] Preview signed media URLs without exposing COS credentials
+- [x] Store only provider IDs and immutable metadata in Studio
+- [x] Preview signed media URLs through owner-authenticated, hash-bound download endpoints
 - [x] Import immutable original/processed Recording Take references with media-use provenance
 - [x] Require technical readiness and explicit human selection before a Take becomes an edit input
 - [x] Preserve recording workflow state without triggering automatic publication
@@ -51,10 +53,11 @@ Prove one complete content loop for a developer project update before adding int
 
 - [x] Model per-platform state and publication URLs
 - [x] Persist platform URLs after manual publishing
-- [ ] Schedule 24-hour and 7-day metric collection
-- [ ] Generate a sanitized public postmortem candidate for `YunYouJun/docs`
+- [x] Derive 24-hour and 7-day review tasks and record metrics manually
+- [ ] Collect platform metrics automatically or send background reminders
+- [x] Export a sanitized metric-only postmortem candidate for human review before copying to `YunYouJun/docs`
 
-Automatic publishing is intentionally outside the MVP. It should be evaluated only after the approval and audit model is reliable.
+自动发布不属于最初 MVP 范围；后续已增加基于人工批准归档的发布执行能力，当前边界见[发布工作流](./publication-workflow.md)。
 
 ## 小云梦工坊 — 第一阶段
 

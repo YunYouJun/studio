@@ -37,6 +37,8 @@ export {
   isPublicationPackCurrent,
 } from './content'
 export { getCampaignWorkbenchView, getQueuedCampaigns, getQueueRankForInsertion } from './planning'
+export { createMeasurementReport, getPublicationReviewTasks, isReviewNoteCurrent } from './production'
+export type { CampaignReviewNote, ProductionTextSource, PublicationMeasurement, PublicationReviewTask, VideoProductionEvidence } from './production-types'
 export { createProjectIdFromUrl, getCampaignProjectId, mergeCampaignProjects, normalizeProjectUrl } from './projects'
 export {
   findPublication,
@@ -124,10 +126,11 @@ export {
   encodeCampaignWorkspace,
   getCampaignWorkspacePath,
   mergeCampaignWorkspace,
-  splitCampaignPublications,
 } from './workspace'
 export { STUDIO_CONTENT_REPOSITORY_SCHEMA_VERSION } from './workspace'
+
 export { CAMPAIGN_WORKSPACE_SCHEMA_VERSION } from './workspace-types'
+
 export type {
   CampaignContentDriver,
   CampaignContentRef,
@@ -139,5 +142,4 @@ export type {
   CampaignWorkspacePublication,
   CampaignWorkspaceRevision,
 } from './workspace-types'
-
 export { buildXPublicationText, countXWeightedCharacters, isXPublicationTextValid } from './x'

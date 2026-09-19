@@ -46,6 +46,7 @@ const boundPackCount = computed(() => props.campaign.publications.filter(publica
 <style scoped>
 .source-revision-rail {
   position: sticky;
+  min-width: 0;
   top: 92px;
   align-self: start;
   border: 1px solid var(--line-strong);

@@ -36,7 +36,7 @@ const { theme, toggleTheme } = useStudioTheme()
 
 const displayName = computed(() => user.value?.name || user.value?.handle || 'YunYouJun')
 const driveOrigin = computed(() => String(config.public.driveOrigin))
-const creationCurrent = computed(() => isCurrent('/', '/series') || route.path.startsWith('/campaigns/'))
+const creationCurrent = computed(() => isCurrent('/', '/series', '/creative') || route.path.startsWith('/campaigns/'))
 
 function isCurrent(...paths: string[]): boolean {
   return paths.includes(route.path)
@@ -73,6 +73,11 @@ async function signOut(): Promise<void> {
         </MenubarTrigger>
         <MenubarContent>
           <MenubarLabel>创作空间</MenubarLabel>
+          <MenubarItem :current="isCurrent('/creative')" @select="goTo('/creative')">
+            <BookOpenText :size="15" />
+            <span>飞书创作库</span>
+            <Check v-if="isCurrent('/creative')" class="menu-check" :size="14" />
+          </MenubarItem>
           <MenubarItem :current="isCurrent('/')" @select="goTo('/')">
             <ChartNoAxesGantt :size="15" />
             <span>创作控制台</span>

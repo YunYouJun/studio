@@ -12,6 +12,8 @@ const schema = publicationReceiptSchema.extend({ confirmation: z.literal('record
 export default defineEventHandler(async (event) => {
   assertStudioSameOrigin(event)
   const user = await requireStudioUser(event)
+  if (getRouterParam(event, 'platform') !== 'bilibili')
+    throw createError({ statusCode: 404, statusMessage: 'Publication reconciliation is only available for Bilibili' })
   const campaignId = getRouterParam(event, 'id')
   const input = await readStudioBody(event, schema)
   const { repository } = getStudioRepository(event)

@@ -34,6 +34,7 @@ pnpm build
 
 - ESM only and strict TypeScript.
 - Prefer explicit imports; Nuxt component, app and Nitro auto-imports are disabled.
+- Prefer `YunLeFun/design` UI components via explicit `@yunlefun/vue` imports and `@yunlefun/ui` tokens; compose Reka UI only when the published wrappers do not cover the required behavior.
 - Use `catalog:<name>` for shared external dependency versions and `workspace:*` for internal packages.
 - Keep exported types and constants in dedicated files.
 - Place Vitest files next to the module they cover as `*.test.ts`.

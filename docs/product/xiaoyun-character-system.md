@@ -9,6 +9,14 @@
 - 无发卡参考：`/Users/yunyou/repos/github.com/YunYouJun/yun/images/yun-no-hairpin.png`
 - 授权：CC BY-NC-SA 4.0；公开使用时遵循来源仓库的署名与非商业约束
 
+## 扁平 Q 版动画资产与 Codex 调整
+
+当前已认可的扁平 Q 版 V2 外观参考和 SVG 已归档至 `YunYouJun/yun/images/chibi/flat-v2`，与角色来源清单、局部 Rig 和试验动作 JSON 一起维护。Studio 的 [小云动作工具](../../packages/xiaoyun-motion/README.md) 读取这些素材，不在已跟踪目录复制角色二进制资源。
+
+作者描述表演意图后，Codex 修改动作 JSON，执行 `pnpm xiaoyun:motion validate` 和 `pnpm xiaoyun:motion build`；`pnpm xiaoyun:motion preview` 提供静态／动态对照、定位和面部特写。微调面板默认折叠，可以保存或下载参数；预览与导出共用同一编译器。
+
+静态外观认可、试验动作与正式成片采用分别保留各自范围。这些控制只覆盖眨眼、静音口型和轻晃跟随，尚无全身骨骼或配音口型对齐；素材归档不改变 Campaign 的采用、审片或发布状态。
+
 ## 稳定识别与可变插槽
 
 ```text

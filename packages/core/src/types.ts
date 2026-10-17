@@ -261,7 +261,18 @@ export interface RecordingQuality {
   width?: number
 }
 
+export interface RecordingTakeSourceSnapshot {
+  artifactRef: string
+  contentHash: string
+  recordedAt: string
+  recovered?: boolean
+  segmentId: string
+  segmentTitle: string
+  takeNumber: number
+}
+
 export interface RecordingTake {
+  captureSource?: RecordingTakeSourceSnapshot
   durationMs: number
   id: string
   importedAt: string
@@ -271,6 +282,7 @@ export interface RecordingTake {
   processorReceipt?: string
   quality: RecordingQuality
   role: RecordingRole
+  sourceRevision?: number
   status: RecordingTakeStatus
   transcriptRef?: string
   warnings: string[]
@@ -409,6 +421,7 @@ export interface RecordingTakeReceipt {
   schemaVersion: 1
   kind: 'recording-take'
   campaignId: string
+  captureSource?: RecordingTakeSourceSnapshot
   durationMs: number
   operations: RecordingOperation[]
   original: AssetReference & {

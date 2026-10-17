@@ -1,4 +1,6 @@
+@import '@yunlefun/ui/css';
 @import './tokens.css';
+@import './recording-design.css';
 @import './primitives.css';
 
 * {

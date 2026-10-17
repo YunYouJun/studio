@@ -33,6 +33,7 @@
     "@unocss/eslint-plugin": "catalog:build",
     "@yunyoujun/studio-core": "workspace:*",
     "eslint": "catalog:dev",
+    "fake-indexeddb": "catalog:testing",
     "lint-staged": "catalog:dev",
     "simple-git-hooks": "catalog:dev",
     "tsx": "catalog:dev",

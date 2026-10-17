@@ -8,6 +8,7 @@ import type {
   Publication,
   RecordingTake,
   RecordingTakeReceipt,
+  RecordingTakeSourceSnapshot,
   VoiceoverGenerationReceipt,
 } from '@yunyoujun/studio-core'
 import type { PublicationPackInput } from './studio-factories'
@@ -82,6 +83,16 @@ function attachOrAssertRecordingAsset(assets: AssetReference[], asset: Recording
       statusMessage: `Recording asset ${normalized.assetId} conflicts with its existing immutable reference`,
     })
   }
+}
+
+function isSameRecordingSource(left: RecordingTakeSourceSnapshot, right: RecordingTakeSourceSnapshot): boolean {
+  return left.artifactRef === right.artifactRef
+    && left.contentHash.toLowerCase() === right.contentHash.toLowerCase()
+    && left.recordedAt === right.recordedAt
+    && (left.recovered ?? false) === (right.recovered ?? false)
+    && left.segmentId === right.segmentId
+    && left.segmentTitle === right.segmentTitle
+    && left.takeNumber === right.takeNumber
 }
 
 function assertPlatformPackRequirements(campaign: Campaign, platform: PlatformId, input: PublicationPackInput): void {
@@ -333,6 +344,21 @@ export function importCampaignRecordingTake(
   if (existing && (existing.role !== receipt.role || existing.originalAssetId !== receipt.original.assetId)) {
     throw createError({ statusCode: 409, statusMessage: 'Recording take identity cannot be changed' })
   }
+  if (existing?.sourceRevision !== undefined && (campaign.content || existing.captureSource) && existing.sourceRevision !== receipt.sourceRevision) {
+    throw createError({ statusCode: 409, statusMessage: 'Recording take source revision cannot be changed' })
+  }
+  if (existing?.captureSource && receipt.captureSource && !isSameRecordingSource(existing.captureSource, receipt.captureSource)) {
+    throw createError({ statusCode: 409, statusMessage: 'Recording take capture source cannot be changed' })
+  }
+  const captureSource = existing?.captureSource ?? receipt.captureSource
+  if (captureSource) {
+    if (receipt.role !== 'narration')
+      throw createError({ statusCode: 400, statusMessage: 'Script capture snapshots are only supported for narration takes' })
+    const script = campaign.content?.script
+    if (!script || script.sourceRevision !== receipt.sourceRevision || script.artifactRef !== captureSource.artifactRef || script.contentHash.toLowerCase() !== captureSource.contentHash.toLowerCase()) {
+      throw createError({ statusCode: 409, statusMessage: 'Recording take capture source does not match the current adopted script' })
+    }
+  }
 
   const statusRank = { captured: 0, processed: 1, ready: 2 } as const
   if (existing && statusRank[receipt.status] < statusRank[existing.status]) {
@@ -340,6 +366,7 @@ export function importCampaignRecordingTake(
   }
 
   const take: RecordingTake = {
+    ...(captureSource ? { captureSource: { ...captureSource, contentHash: captureSource.contentHash.toLowerCase() } } : {}),
     durationMs: receipt.durationMs,
     id: receipt.takeId,
     importedAt: now.toISOString(),
@@ -349,6 +376,7 @@ export function importCampaignRecordingTake(
     ...(receipt.processor ? { processorReceipt: receipt.processor.receipt } : {}),
     quality: receipt.quality,
     role: receipt.role,
+    sourceRevision: receipt.sourceRevision,
     status: receipt.status,
     ...(receipt.transcriptRef ? { transcriptRef: receipt.transcriptRef } : {}),
     warnings: receipt.warnings,

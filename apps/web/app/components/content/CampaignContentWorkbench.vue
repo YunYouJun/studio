@@ -100,8 +100,8 @@ const activeTab = computed({
         <TabsContent value="script">
           <ContentDocumentPanel :document="props.campaign.content.script" />
         </TabsContent>
-        <TabsContent value="recording-script">
-          <RecordingScriptPreview :key="props.campaign.content.script.contentHash" :document="props.campaign.content.script" />
+        <TabsContent value="recording-script" force-mount :style="{ display: activeTab === 'recording-script' ? undefined : 'none' }">
+          <RecordingScriptPreview :document="props.campaign.content.script" :campaign="props.campaign" @changed="emit('changed')" />
         </TabsContent>
         <TabsContent value="storyboard">
           <ContentDocumentPanel :document="props.campaign.content.storyboard" />

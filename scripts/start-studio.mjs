@@ -3,6 +3,7 @@ import { createConnection } from 'node:net'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
+import { resolveStudioLaunchPath } from './studio-launch-options.mjs'
 
 const repositoryRoot = fileURLToPath(new URL('..', import.meta.url))
 const defaultPort = 3000
@@ -22,7 +23,7 @@ const { values: options } = parseArgs({
 
 function printHelp() {
   process.stdout.write('Project shortcut: --project <id-or-name> opens all project campaigns (exclusive with --campaign and --recording).\n\n')
-  process.stdout.write(`Usage: pnpm studio -- [options]\n\nOptions:\n  --port <port>    Listen on a fixed port (default: 3000)\n  --campaign <id> Open a campaign by its unique ID\n  --recording     Open the campaign's recording script (requires --campaign)\n  --no-open       Do not open the browser automatically\n  --help          Show this help\n`)
+  process.stdout.write(`Usage: pnpm studio -- [options]\n\nOptions:\n  --port <port>    Listen on a fixed port (default: 3000)\n  --campaign <id> Open a campaign by its unique ID\n  --recording     Open recording setup; with --campaign, open its local script\n  --no-open       Do not open the browser automatically\n  --help          Show this help\n\nRecord: pnpm studio -- --recording\n`)
 }
 
 if (options.help) {
@@ -37,13 +38,12 @@ if (!/^\d+$/u.test(portValue) || !Number.isInteger(port) || port < 1 || port > 6
   process.exit(1)
 }
 
-if (options.project !== undefined && (!options.project.trim() || options.campaign !== undefined || options.recording)) {
-  process.stderr.write('--project requires a non-empty project ID or name and cannot be combined with --campaign or --recording.\n')
-  process.exit(1)
+let entryPath
+try {
+  entryPath = resolveStudioLaunchPath(options)
 }
-
-if ((options.campaign !== undefined && !/^[a-z0-9][a-z0-9-]{0,95}$/u.test(options.campaign)) || (options.recording && !options.campaign)) {
-  process.stderr.write('Provide a valid --campaign <id>; --recording requires --campaign.\n')
+catch (error) {
+  process.stderr.write(`${error.message}\n`)
   process.exit(1)
 }
 
@@ -71,13 +71,7 @@ if (codexProbe.status !== 0) {
 }
 
 const origin = `http://localhost:${port}`
-const targetUrl = options.campaign
-  ? options.recording
-    ? `${origin}/recordings/${encodeURIComponent(options.campaign)}`
-    : `${origin}/?campaign=${encodeURIComponent(options.campaign)}`
-  : options.project
-    ? `${origin}/projects/${encodeURIComponent(options.project.trim())}`
-    : `${origin}/`
+const targetUrl = `${origin}${entryPath}`
 const childEnvironment = {
   ...process.env,
   CLOUDBASE_APIKEY: '',

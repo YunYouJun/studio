@@ -10,6 +10,7 @@ import {
   mutateCampaignPlanningSchema,
   platformSchema,
   publicationPackSchema,
+  recordingTakeSchema,
   skillReceiptSchema,
   updateCampaignDistributionSchema,
 } from './studio-schemas'
@@ -424,8 +425,65 @@ describe('recording take receipt schema', () => {
     warnings: [],
   } as const
 
+  const captureSource = {
+    artifactRef: 'git://content/campaigns/ak-ui/script.md',
+    contentHash: 'd'.repeat(64),
+    recordedAt: '2026-10-07T01:00:00.000Z',
+    recovered: true,
+    segmentId: 'opening',
+    segmentTitle: 'Opening',
+    takeNumber: 2,
+  }
+
   it('accepts original and derived Drive assets with processing provenance', () => {
     expect(importRecordingTakeSchema.safeParse({ expectedRevision: 3, receipt }).success).toBe(true)
+  })
+
+  it('retains capture provenance in both imported receipts and stored take records', () => {
+    const input = importRecordingTakeSchema.parse({ expectedRevision: 3, receipt: { ...receipt, captureSource } })
+    expect(input.receipt.captureSource).toEqual(captureSource)
+    const take = recordingTakeSchema.parse({
+      ...receipt,
+      captureSource,
+      id: receipt.takeId,
+      importedAt: '2026-10-07T02:00:00.000Z',
+      originalAssetId: receipt.original.assetId,
+    })
+    expect(take.captureSource).toEqual(captureSource)
+    expect(take.sourceRevision).toBe(receipt.sourceRevision)
+  })
+
+  it.each([
+    { artifactRef: '' },
+    { artifactRef: 'a'.repeat(2049) },
+    { contentHash: 'not-a-sha256' },
+    { recordedAt: 'yesterday' },
+    { segmentId: '' },
+    { segmentId: 'a'.repeat(161) },
+    { segmentTitle: '' },
+    { segmentTitle: 'a'.repeat(241) },
+    { takeNumber: 0 },
+    { takeNumber: 1.5 },
+    { takeNumber: 10001 },
+    { recovered: 'yes' },
+  ])('rejects invalid captured source metadata: %j', (patch) => {
+    expect(importRecordingTakeSchema.safeParse({
+      expectedRevision: 3,
+      receipt: { ...receipt, captureSource: { ...captureSource, ...patch } },
+    }).success).toBe(false)
+  })
+
+  it('rejects script capture metadata attached to a camera recording', () => {
+    expect(importRecordingTakeSchema.safeParse({
+      expectedRevision: 3,
+      receipt: {
+        ...receipt,
+        captureSource,
+        original: { ...receipt.original, kind: 'video' },
+        processed: { ...receipt.processed, kind: 'video' },
+        role: 'camera',
+      },
+    }).success).toBe(false)
   })
 
   it('rejects mutating operations without a derived asset or processor receipt', () => {

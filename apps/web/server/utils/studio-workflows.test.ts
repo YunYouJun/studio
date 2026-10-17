@@ -1,5 +1,6 @@
 import type { Campaign, CampaignCoverReceipt, RecordingTakeReceipt, VoiceoverGenerationReceipt } from '@yunyoujun/studio-core'
 import { describe, expect, it } from 'vitest'
+import { createCampaignContentSource } from './studio-factories'
 import {
   approveCampaignPublications,
   attachCampaignAsset,
@@ -75,6 +76,138 @@ function createSocialDynamicCampaign(platform: 'qzone' | 'wechat_moments'): Camp
     targetPlatforms: [platform],
   }
 }
+
+function createRecordingCampaign(): Campaign {
+  return {
+    ...createCampaign(),
+    content: createCampaignContentSource({
+      brief: { label: 'Brief', markdown: 'A product introduction' },
+      script: { artifactRef: 'git://content/campaigns/ak-ui/script.md', label: 'Script', markdown: '# Opening\nWelcome to AK UI.' },
+      storyboard: { label: 'Storyboard', markdown: 'Show the product.' },
+      variants: [],
+      videoPreviews: [],
+    }, 3),
+  }
+}
+
+function createCapturedRecordingReceipt(campaign: Campaign): RecordingTakeReceipt {
+  const script = campaign.content!.script
+  return {
+    schemaVersion: 1,
+    kind: 'recording-take',
+    campaignId: campaign.id,
+    captureSource: {
+      artifactRef: script.artifactRef!,
+      contentHash: script.contentHash,
+      recordedAt: '2026-10-07T01:00:00.000Z',
+      segmentId: 'opening',
+      segmentTitle: 'Opening',
+      takeNumber: 2,
+    },
+    durationMs: 10000,
+    operations: [],
+    original: { assetId: 'drive-narration-take', kind: 'audio', label: 'Opening take 2', provider: 'drive', sha256: 'b'.repeat(64) },
+    quality: {},
+    role: 'narration',
+    sourceRevision: script.sourceRevision,
+    status: 'captured',
+    takeId: 'narration-opening-take-2',
+    warnings: [],
+  }
+}
+
+describe('recording capture source integrity', () => {
+  it('retains the captured script and take metadata when later processing omits the snapshot', () => {
+    const campaign = createRecordingCampaign()
+    const receipt = createCapturedRecordingReceipt(campaign)
+    const imported = importCampaignRecordingTake(campaign, campaign.revision, receipt)
+    expect(imported.recording.takes[0]).toMatchObject({ captureSource: receipt.captureSource, sourceRevision: 3 })
+
+    const next = { ...campaign, ...imported, revision: 4 }
+    const processed = importCampaignRecordingTake(next, next.revision, {
+      ...receipt,
+      captureSource: undefined,
+      operations: ['transcribe'],
+      processor: { id: 'media-use', receipt: 'media-use:transcribe:opening', version: '1' },
+      status: 'ready',
+      transcriptRef: 'drive://opening/transcript.json',
+    })
+    expect(processed.recording.takes[0]).toMatchObject({ captureSource: receipt.captureSource, sourceRevision: 3, status: 'ready' })
+  })
+
+  it.each([
+    { artifactRef: 'git://content/another-script.md' },
+    { contentHash: 'f'.repeat(64) },
+  ])('rejects capture metadata that does not match the adopted script: %j', (patch) => {
+    const campaign = createRecordingCampaign()
+    const receipt = createCapturedRecordingReceipt(campaign)
+    expect(() => importCampaignRecordingTake(campaign, campaign.revision, {
+      ...receipt,
+      captureSource: { ...receipt.captureSource!, ...patch },
+    })).toThrow('capture source does not match the current adopted script')
+  })
+
+  it('requires the captured script to exist and belong to the adopted source revision', () => {
+    const campaign = createRecordingCampaign()
+    const receipt = createCapturedRecordingReceipt(campaign)
+    expect(() => importCampaignRecordingTake({ ...campaign, content: undefined }, campaign.revision, receipt))
+      .toThrow('capture source does not match the current adopted script')
+    const misaligned = { ...campaign, content: { ...campaign.content!, script: { ...campaign.content!.script, sourceRevision: 2 } } }
+    expect(() => importCampaignRecordingTake(misaligned, campaign.revision, receipt))
+      .toThrow('capture source does not match the current adopted script')
+    expect(() => importCampaignRecordingTake(campaign, campaign.revision, { ...receipt, sourceRevision: 2 }))
+      .toThrow('another content source revision')
+  })
+
+  it.each([
+    { artifactRef: 'git://content/another-script.md' },
+    { contentHash: 'f'.repeat(64) },
+    { segmentId: 'closing' },
+    { segmentTitle: 'Closing' },
+    { takeNumber: 3 },
+    { recordedAt: '2026-10-07T02:00:00.000Z' },
+    { recovered: true },
+  ])('rejects replacing a stored capture snapshot: %j', (patch) => {
+    const campaign = createRecordingCampaign()
+    const receipt = createCapturedRecordingReceipt(campaign)
+    const next = { ...campaign, ...importCampaignRecordingTake(campaign, campaign.revision, receipt), revision: 4 }
+    expect(() => importCampaignRecordingTake(next, next.revision, {
+      ...receipt,
+      captureSource: { ...receipt.captureSource!, ...patch },
+    })).toThrow('capture source cannot be changed')
+  })
+
+  it.each([true, false])('rejects rebinding an existing take to a new source revision, snapshot included: %s', (includeSnapshot) => {
+    const campaign = createRecordingCampaign()
+    const receipt = createCapturedRecordingReceipt(campaign)
+    const imported = importCampaignRecordingTake(campaign, campaign.revision, receipt)
+    const next = {
+      ...campaign,
+      ...imported,
+      content: { ...campaign.content!, sourceRevision: 4, script: { ...campaign.content!.script, sourceRevision: 4 } },
+      revision: 5,
+    }
+    expect(() => importCampaignRecordingTake(next, next.revision, {
+      ...receipt,
+      captureSource: includeSnapshot ? receipt.captureSource : undefined,
+      sourceRevision: 4,
+    })).toThrow('source revision cannot be changed')
+  })
+
+  it('checks the stored snapshot even if a processing receipt omits it', () => {
+    const campaign = createRecordingCampaign()
+    const receipt = createCapturedRecordingReceipt(campaign)
+    const imported = importCampaignRecordingTake(campaign, campaign.revision, receipt)
+    const next = {
+      ...campaign,
+      ...imported,
+      content: { ...campaign.content!, script: { ...campaign.content!.script, contentHash: 'f'.repeat(64) } },
+      revision: 4,
+    }
+    expect(() => importCampaignRecordingTake(next, next.revision, { ...receipt, captureSource: undefined }))
+      .toThrow('capture source does not match the current adopted script')
+  })
+})
 
 describe('studio publication workflow', () => {
   function createPreparedXiaohongshuCampaign(): Campaign {

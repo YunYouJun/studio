@@ -5,6 +5,7 @@
   "private": true,
   "scripts": {
     "build": "nuxt build && node scripts/verify-server-bundle.mjs",
+    "build:teleprompter": "vite build --config standalone/teleprompter/vite.config.ts",
     "dev": "nuxt dev",
     "generate": "nuxt generate",
     "prepare": "nuxt prepare",
@@ -17,6 +18,8 @@
     "@cloudbase/js-sdk": "catalog:platform",
     "@lucide/vue": "catalog:frontend",
     "@yunlefun/sso": "catalog:platform",
+    "@yunlefun/ui": "catalog:frontend",
+    "@yunlefun/vue": "catalog:frontend",
     "@yunyoujun/studio-core": "workspace:*",
     "class-variance-authority": "catalog:frontend",
     "clsx": "catalog:frontend",
@@ -35,10 +38,13 @@
     "@nuxt/eslint": "catalog:build",
     "@types/ws": "catalog:dev",
     "@unocss/nuxt": "catalog:build",
+    "@vitejs/plugin-vue": "catalog:build",
     "nuxt": "catalog:build",
     "oxc-parser": "catalog:build",
+    "sass": "catalog:build",
     "typescript": "catalog:dev",
     "unocss": "catalog:build",
+    "vite": "catalog:build",
     "vue-tsc": "catalog:build"
   }
 }

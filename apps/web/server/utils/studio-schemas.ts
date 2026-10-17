@@ -347,7 +347,18 @@ export const recordingQualitySchema = z.object({
   width: z.number().int().positive().max(16384).optional(),
 })
 
+export const recordingTakeSourceSnapshotSchema = z.object({
+  artifactRef: z.string().trim().min(1).max(2048),
+  contentHash: z.string().regex(/^[a-f\d]{64}$/i),
+  recordedAt: z.iso.datetime({ offset: true }),
+  recovered: z.boolean().optional(),
+  segmentId: z.string().trim().min(1).max(160),
+  segmentTitle: z.string().trim().min(1).max(240),
+  takeNumber: z.number().int().positive().max(10000),
+})
+
 export const recordingTakeSchema = z.object({
+  captureSource: recordingTakeSourceSnapshotSchema.optional(),
   durationMs: z.number().int().positive().max(24 * 60 * 60 * 1000),
   id: z.string().trim().min(1).max(160),
   importedAt: z.iso.datetime({ offset: true }),
@@ -357,6 +368,7 @@ export const recordingTakeSchema = z.object({
   processorReceipt: z.string().trim().min(1).max(600).optional(),
   quality: recordingQualitySchema,
   role: recordingRoleSchema,
+  sourceRevision: z.number().int().positive().optional(),
   status: recordingTakeStatusSchema,
   transcriptRef: z.string().trim().min(1).max(2048).optional(),
   warnings: z.array(z.string().trim().min(1).max(600)).max(20),
@@ -967,6 +979,7 @@ export const recordingTakeReceiptSchema = z.object({
   schemaVersion: z.literal(1),
   kind: z.literal('recording-take'),
   campaignId: z.string().trim().min(1).max(96),
+  captureSource: recordingTakeSourceSnapshotSchema.optional(),
   durationMs: z.number().int().positive().max(24 * 60 * 60 * 1000),
   operations: z.array(recordingOperationSchema).max(12),
   original: recordingAssetSchema,
@@ -984,6 +997,13 @@ export const recordingTakeReceiptSchema = z.object({
   transcriptRef: z.string().trim().min(1).max(2048).optional(),
   warnings: z.array(z.string().trim().min(1).max(600)).max(20),
 }).superRefine((value, context) => {
+  if (value.captureSource && value.role !== 'narration') {
+    context.addIssue({
+      code: 'custom',
+      message: 'Script capture snapshots are only supported for narration takes',
+      path: ['captureSource'],
+    })
+  }
   const expectedKind = value.role === 'narration' ? 'audio' : 'video'
   if (value.original.kind !== expectedKind) {
     context.addIssue({

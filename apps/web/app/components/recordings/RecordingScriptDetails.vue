@@ -18,7 +18,7 @@ const blocks = computed(() => parseMarkdownPreview(props.document.markdown))
         <ul class="reader-tips">
           <li><strong>像讲故事一样读。</strong>只念正文，不念段落标题；不用追赶分镜时长。</li>
           <li><strong>首尾各留 3 秒安静。</strong>手机离嘴约 15–20 cm，略偏侧，尽量避开风声。</li>
-          <li><strong>录两遍，留原件。</strong>用语音备忘录录制，通过 AirDrop 发到 Mac，暂不裁剪或降噪。</li>
+          <li><strong>录两遍，留原件。</strong>用上方录音入口试听并下载到电脑；也可以用语音备忘录录制后 AirDrop 到 Mac，暂不裁剪或降噪。</li>
         </ul>
       </div>
     </details>

@@ -1,0 +1,8 @@
+* { box-sizing: border-box; }
+html { color-scheme: light; background: var(--ylf-c-bg); min-width: 320px; }
+body { margin: 0; color: var(--ylf-c-text); font-family: var(--ylf-font-body); }
+button, input { font: inherit; }
+.standalone-prompter { max-width: 1480px; margin: 0 auto; padding: 24px; }
+.standalone-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; font-size: 11px; padding: 16px 4px; color: var(--ylf-c-text-3); }
+.standalone-footer a { color: var(--ylf-c-brand); text-decoration: none; }
+@media (max-width: 600px) { .standalone-prompter { padding: 10px; } }

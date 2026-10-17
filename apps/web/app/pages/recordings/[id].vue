@@ -15,8 +15,8 @@ useSeoMeta({ title: '真人提词 · 本地草稿' })
 <template>
   <main class="recording-page">
     <nav class="recording-nav">
-      <NuxtLink to="/" class="recording-back">
-        <ArrowLeft :size="14" />工作台
+      <NuxtLink to="/recordings" class="recording-back">
+        <ArrowLeft :size="14" />录音工作台
       </NuxtLink><span>录音准备</span>
     </nav>
     <header class="recording-page-head">
@@ -24,7 +24,7 @@ useSeoMeta({ title: '真人提词 · 本地草稿' })
         <h1 class="recording-page-title">
           真人提词
         </h1><p class="recording-page-subtitle">
-          打开手机录音，按自己的节奏讲。
+          连接麦克风，按自己的节奏讲。
         </p>
       </div><Button variant="outline" size="sm" :disabled="status === 'pending'" @click="refresh()">
         <RefreshCw :size="14" />{{ status === 'pending' ? '正在读取…' : '刷新文案' }}
@@ -36,7 +36,7 @@ useSeoMeta({ title: '真人提词 · 本地草稿' })
     <p v-if="error" role="alert">
       无法读取本地文案：{{ error.message }}
     </p>
-    <RecordingScriptPreview v-else-if="data" :key="data.contentHash" :document="data" :draft="true" />
+    <RecordingScriptPreview v-if="data" :document="data" :draft="true" />
   </main>
 </template>
 

@@ -100,6 +100,7 @@ export type {
   RecordingRole,
   RecordingTake,
   RecordingTakeReceipt,
+  RecordingTakeSourceSnapshot,
   RecordingTakeStatus,
   SeriesVoiceoverProfile,
   SeriesVoiceoverVoice,

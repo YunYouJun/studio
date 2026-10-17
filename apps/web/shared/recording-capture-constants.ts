@@ -1,0 +1,1 @@
+export const RECORDING_TEST_DURATION_MS = 20_000

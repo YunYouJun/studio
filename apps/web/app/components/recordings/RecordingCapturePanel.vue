@@ -4,7 +4,7 @@ import type { RecordingDeviceReadiness } from '../../../shared/recording-prepara
 import { Mic, Pause, Play, Square } from '@lucide/vue'
 import YlfButton from '@yunlefun/vue/components/YlfButton.vue'
 import { computed, shallowRef, useTemplateRef, watch } from 'vue'
-import { RECORDING_TEST_DURATION_MS } from '../../../shared/recording-capture-constants'
+import { RECORDING_TEST_DURATION_MS } from '#shared/recording-capture-constants'
 import { useBrowserRecording } from '../../composables/useBrowserRecording'
 import { recordingBucket } from '../../utils/browser-recording-cache'
 import RecordingMicrophoneControls from './RecordingMicrophoneControls.vue'

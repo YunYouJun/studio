@@ -1,7 +1,7 @@
-import type { RememberedMicrophone } from '../../shared/microphone-selection'
+import type { RememberedMicrophone } from '#shared/microphone-selection'
 import type { RecordingCaptureSnapshot } from '../../shared/recording-capture-types'
 import { computed, onBeforeUnmount, onMounted, shallowRef, watch } from 'vue'
-import { MICROPHONE_SELECTION_STORAGE_KEY, SYSTEM_DEFAULT_MICROPHONE_ID } from '../../shared/microphone-selection'
+import { MICROPHONE_SELECTION_STORAGE_KEY, SYSTEM_DEFAULT_MICROPHONE_ID } from '#shared/microphone-selection'
 
 function isConcreteDevice(deviceId: string): boolean {
   return !!deviceId && !['default', 'communications', SYSTEM_DEFAULT_MICROPHONE_ID].includes(deviceId)

@@ -1,6 +1,6 @@
 import type { RecordingPreview } from '../../shared/recording-capture-types'
 import type { RecordingDenoiseResult } from '../../shared/recording-denoise-types'
-import { RECORDING_DENOISE_HEADERS, RECORDING_DENOISE_MAX_BYTES, RECORDING_DENOISE_MAX_DURATION_MS, RECORDING_DENOISE_RECIPE } from '../../shared/recording-audio-processing'
+import { RECORDING_DENOISE_HEADERS, RECORDING_DENOISE_MAX_BYTES, RECORDING_DENOISE_MAX_DURATION_MS, RECORDING_DENOISE_RECIPE } from '#shared/recording-audio-processing'
 
 async function sha256(blob: Blob): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer())

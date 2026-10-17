@@ -1,5 +1,5 @@
 import type { RecordingCaptureCallbacks, RecordingCapturePlatform, RecordingCaptureSnapshot, RecordingCaptureSource } from '../../shared/recording-capture-types'
-import { RECORDING_TEST_DURATION_MS } from '../../shared/recording-capture-constants'
+import { RECORDING_TEST_DURATION_MS } from '#shared/recording-capture-constants'
 
 export function recordingErrorMessage(error: unknown): string {
   const name = error instanceof Error ? error.name : ''

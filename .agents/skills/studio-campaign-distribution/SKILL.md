@@ -25,6 +25,10 @@ When working from online notes, read [creative notes handoff](../../../docs/prod
 8. Return reviewable artifacts and a Studio receipt. Set `requiresApproval: true` only when the owner has not already authorized the exact action. Record optional drafts and share handoffs as such, and identify missing facts, assets, links, or platform-native checks.
 9. Apply existing owner authorization. For preparation-only requests, end with a reviewable draft. When the owner explicitly confirms the exact native submission in the conversation, execute it and reconcile Studio afterward if needed; do not ask for duplicate confirmation. Sending group messages requires its own explicit authorization.
 
+## Image-post handoff
+
+For native Weibo or Douyin image posts, read [references/image-post-handoff.md](references/image-post-handoff.md). It covers ordered originals, native topics and AI declarations, single-submit execution, and moderation evidence. Choose the image-post workflow when requested; the video contract does not require converting an image series into a video.
+
 ## Bilibili video handoff
 
 For full-video upload preparation and result reconciliation, read [references/bilibili-video-handoff.md](references/bilibili-video-handoff.md). Keep draft upload, archive authorization, native submission, moderation and public publication distinct.
@@ -40,6 +44,7 @@ For native Weibo video preparation, single-submit publication and result reconci
 
 ## Reuse rules
 
+- For video packs, apply the [production playbook's final promise check](../../../docs/product/video-production-playbook.md#审片与返修先确定影响范围): match the title, cover, body and CTA against the adopted source and evidence actually present in the final video. Narrow unsupported wording or identify missing production evidence; a render receipt alone does not prove an editorial claim. This check joins the existing pack review and adds no approval round. The playbook records the Table-VideoSOP attribution.
 - Preserve the fact core, dates, project identity, Agent Skill command, capability boundaries, and non-official disclaimer across every variant.
 - Prefer one recording plan, master script, and media source. When the production budget permits, derive a complete 16:9 master and a concise 9:16 master from them instead of creating a second factual narrative.
 - Upload watermark-free source exports natively. Reuse an identical export only when its framing, pacing, text safe area, and duration already satisfy both platform contracts; still create and approve a separate publication pack for each platform.

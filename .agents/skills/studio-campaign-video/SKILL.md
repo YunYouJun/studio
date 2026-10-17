@@ -43,10 +43,22 @@ For additional product-shot ideas, use `$studio-video-shotcraft` to select motio
 ## Boundaries
 
 - Studio owns Campaign state, exact revisions, selected Takes, approvals, publication packs, and durable receipts.
-- The private content repository owns editable scripts, storyboards, and stable asset-reference manifests.
+- The private content repository stores adopted script/storyboard revisions and stable asset-reference manifests. For Feishu-authored text, edit its declared master before adopting a new revision; production snapshots are not a second authoring master.
 - The selected production tool owns composition, animation, audio placement, preview, snapshots, and rendering behavior.
 - Drive/COS owns binary video assets.
 - This Skill owns one bounded inspection/finalization run and no durable state.
+
+## Editorial checks and bounded repairs
+
+For new visual work, read [the creator's video style](../../../DESIGN.md) and the Campaign's adopted style scope in its Brief. Do not retrofit newer default colors or motion into an already adopted composition. Style initialization remains separate from render, listening and editorial verification.
+
+For editorial checks and repairs, read [the Studio production playbook](../../../docs/product/video-production-playbook.md) and its change-impact table. The Table-VideoSOP attribution is recorded there; these are execution practices, not additional receipt fields or automated inspector coverage.
+
+- Check the adopted segment intent, visual rules and reference clip before refining motion. If a motion feels abrupt, inspect its allocated duration, preparation and reading hold before changing easing; do not import another series' fixed timing thresholds.
+- Preserve real input, action and result evidence in screen recordings. Compress waiting separately from reading windows. Recheck timing and audio after trimming or changing speed, and inspect adjacent frames across changed cuts in the full assembly.
+- Before repairs, state the requested change, what must remain, and the affected checks. Keep author feedback verbatim in existing Studio review notes when writing back is authorized; separate diagnosis from the quote. Use current media/revision bindings and preserve historical notes.
+- Report technical validation, visual review and listening separately, each with the exact output hash, scope and evidence. Use pass, fail, unverified or not applicable with a reason in the handoff text. Contact sheets and decode success do not prove normal-speed viewing or listening; leave those unverified when not performed.
+- After a completed production or an explicit retrospective request, use the template's retrospective section to identify reusable clips, missing versus unexecuted rules, and redundant checks. Keep qualitative learning in creative notes and existing metrics in Studio; update only authorized workflow rules, with no automatic public export.
 
 ## Final render efficiency
 
@@ -59,6 +71,6 @@ For additional product-shot ideas, use `$studio-video-shotcraft` to select motio
 
 - Share viewport geometry between demo frames and transition masks. Check computed bounds after the full CSS cascade and parent transforms; an earlier declaration may be overridden. Match corner clipping and box sizing as well as position and dimensions. For example, assign both `.demo` and `.mask` `top:var(--viewport-top); height:var(--viewport-height); clip-path:var(--viewport-clip)`.
 - After scene reordering, verify stacking order separately from timeline tracks. Inspect consecutive frames on both sides of each cut in the actual rendered file; isolated snapshots can miss a one-frame flash. Retire outgoing inner content at the cut while leaving timed-host visibility to HyperFrames.
-- Preserve motion through the end of a shot when a hard stop is unintended. Check both position and velocity across easing segments, and retain approved audio beat times when refining the curve.
+- When the same object continues across shots, reuse its identity, semantic state and scene clock; do not reset completed actions on scene entry. Preserve intended motion through easing segments by checking position and velocity, and retain approved audio beat times. A deliberate change of scene or viewpoint may change screen geometry; inspect its narrative anchor instead of requiring geometric equality.
 - Save each approved full composition with its exact selected sub-compositions, renderer pin, captions, asset hashes and render command. Distinguish a linked local workspace from a portable archive: dereference required assets and verify the archive contains no external symlinks before calling it self-contained. Store binary archives in ignored local storage or the authorized media store, never Git.
 - Validate the assembled full timeline after a local preview passes. Inspect every changed transition at final output scale, not only the hero effect; then verify the exact delivery bytes with a full decode and audio packet comparison when audio is stream-copied.

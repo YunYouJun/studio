@@ -30,6 +30,8 @@ describe('local Codex manager', () => {
     expect(prompt).toContain(`"campaignId": "${campaign!.id}"`)
     expect(prompt).toContain(`"revision": ${campaign!.revision}`)
     expect(prompt).toContain('准备分平台发布包')
+    expect(prompt).toContain('DESIGN.md')
+    expect(prompt).toContain('Preserve the Campaign\'s adopted source')
   })
 
   it('validates bounded turns and pending request responses', () => {

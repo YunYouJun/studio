@@ -11,7 +11,9 @@ import {
   FolderOpen,
   LibraryBig,
   LogOut,
+  Mic,
   Moon,
+  Palette,
   RadioTower,
   Sun,
 } from '@lucide/vue'
@@ -36,7 +38,7 @@ const { theme, toggleTheme } = useStudioTheme()
 
 const displayName = computed(() => user.value?.name || user.value?.handle || 'YunYouJun')
 const driveOrigin = computed(() => String(config.public.driveOrigin))
-const creationCurrent = computed(() => isCurrent('/', '/series', '/creative') || route.path.startsWith('/campaigns/'))
+const creationCurrent = computed(() => isCurrent('/', '/series', '/creative', '/style') || route.path.startsWith('/campaigns/') || route.path.startsWith('/recordings'))
 
 function isCurrent(...paths: string[]): boolean {
   return paths.includes(route.path)
@@ -87,6 +89,16 @@ async function signOut(): Promise<void> {
             <LibraryBig :size="15" />
             <span>内容专栏</span>
             <Check v-if="isCurrent('/series')" class="menu-check" :size="14" />
+          </MenubarItem>
+          <MenubarItem :current="isCurrent('/style')" @select="goTo('/style')">
+            <Palette :size="15" />
+            <span>视频风格</span>
+            <Check v-if="isCurrent('/style')" class="menu-check" :size="14" />
+          </MenubarItem>
+          <MenubarItem :current="route.path.startsWith('/recordings')" @select="goTo('/recordings')">
+            <Mic :size="15" />
+            <span>录音工作台</span>
+            <Check v-if="route.path.startsWith('/recordings')" class="menu-check" :size="14" />
           </MenubarItem>
         </MenubarContent>
       </MenubarMenu>

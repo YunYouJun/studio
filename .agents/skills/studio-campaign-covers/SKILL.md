@@ -9,6 +9,8 @@ Turn prepared publication packs into integrity-pinned cover assets without movin
 
 ## Creative notes
 
+For a new cover direction, consult [the creator's video style](../../../DESIGN.md) and the Campaign Brief's adopted scope. Candidate style samples are references, not cover approvals. Preserve the product's own brand and the prepared pack's exact wording; select and validate the actual platform cover through the existing generator workflow.
+
 Feishu moodboards and notes can supply creative context, but the prepared platform pack owns the final cover wording. Adopt requested title changes into the pack before generating covers; resolve production media through Drive/COS instead of treating a note attachment as an integrity-pinned asset.
 
 When working from online notes, read [creative notes handoff](../../../docs/product/creative-notes.md) for link placement and adoption boundaries. If access fails, report it and use supplied text or the existing confirmed source only within the requested scope; do not claim the latest note was read.

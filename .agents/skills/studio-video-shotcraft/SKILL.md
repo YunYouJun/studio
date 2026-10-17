@@ -13,6 +13,19 @@ Read [the integration reference](references/integration.md) for the reviewed ups
 
 For a Campaign, read its current snapshot, exact Git source, storyboard, and selected Takes. Existing adopted decisions remain the input. Before adoption, label the output as a proposal; after adoption, keep shot refinements within the frozen brief and report changes that need a new source revision. A standalone exploration need not create a Campaign.
 
+## Plan the viewing sequence
+
+Read [the creator's video style](../../../DESIGN.md) before proposing a new visual direction. It is the single source used by Studio's `/style` workspace. Reuse confirmed preferences, retain its candidate/unverified labels, and record only the scope actually adopted into the Campaign Brief. Product-specific visuals and existing author decisions remain authoritative.
+
+Before choosing effects for narrative planning or shot refinement, read [the Studio production playbook](../../../docs/product/video-production-playbook.md) and use only the relevant parts of [its template](../../../docs/templates/video-production.md). These methods are adapted from Table-VideoSOP; attribution and changes are recorded in the playbook.
+
+- Reuse the existing product/series visual rules and adopted examples. Record static appearance and demonstrated motion separately in the Brief; a screenshot cannot establish motion approval. Keep unknown parameters unverified.
+- Plan the subject's action chain before dividing it into shots by narrative purpose, visual relationship, production route, or risk. State what the voice explains and the picture adds, including state changes, attention and reading pauses. At each boundary name the carried subject, action, cause or attention anchor and the reason to cut before selecting a card.
+- Use real captures for product evidence. Generated imagery may illustrate a metaphor; record each reference's role and do not invent results. Without selected narration, use sentence anchors and label duration estimates rather than inventing final timecodes.
+- Compare familiar work with an exact adopted example. For an unproven technique or unresolved costly risk, prepare a preview that exercises the actual difficulty through the existing preview workflow. Reuse valid prior decisions; do not add approval rounds for each template section.
+
+Keep these additions inside the existing Brief/storyboard adoption path. Do not create a second production-state table, switch renderers, or start parallel agents merely because the reference SOP describes them.
+
 ## Choose the useful route
 
 - **Shot selection or storyboard:** inspect the product and brand, resolve card names and style keys in `gallery/api/library.json`, then read only the selected cards and their referenced demo TSX. Return a timeline with the purpose, duration, asset, caption, transition, and sound intent of each shot. Explain how each effect supports the product being shown.

@@ -16,8 +16,8 @@ YunYouJun/studio (private runtime)
   └─ adapters that invoke skills
           │
           ├─ Drive / COS: binary media and derived files
-          ├─ Feishu wiki: creative notes and exploratory storyboard drafts
-          ├─ Git content repo: editable campaign text and history
+          ├─ Feishu wiki: declared creative master and discussions
+          ├─ Git content repo: adopted production snapshots, derived text and history
           ├─ GitHub projects: project facts and release context
           ├─ Platform: manual publishing in MVP
           └─ YunYouJun/docs: one-way public knowledge export
@@ -29,14 +29,16 @@ YunYouJun/studio (private runtime)
 | --- | --- | --- |
 | Studio / CloudBase | campaign identity, current commit pointer, next action, approvals, dispatch, receipts, publication URLs, metrics | editable text bytes, media bytes, immutable archive bytes |
 | Private Git content repo | Campaign Markdown, pack/handoff drafts, stable asset references, diff/history/rollback | credentials, approval/lease state, media binaries |
-| Feishu wiki | inspirations, exploratory script/storyboard drafts, review comments | confirmed production revisions, approvals, dispatch, canonical media assets |
+| Feishu wiki | declared creative master, inspirations, script/storyboard drafts and discussions | confirmed production revisions, approvals, dispatch, canonical media assets |
 | Drive / COS | originals, recordings, covers, transcoded media, immutable Campaign archive bundles | campaign state, mutable platform copy |
 | YunYouJun/docs | reusable public methods, final case studies, public postmortems | credentials, drafts, unpublished metrics |
 | Publishing platforms | final published copy and platform analytics | canonical internal workflow |
 
 Studio only stores an `assetId`, immutable SHA-256, provider and metadata for media. A Drive adapter resolves a short-lived download or preview URL when needed.
 
-飞书草稿按采用范围整理进 Git，之后才成为可复现的制作来源。知识库入口与每期笔记直达链接分开保存；目前采用 Brief Markdown 链接约定，未实现专用字段或同步接口。见[飞书创作笔记与 Studio 交接](../product/creative-notes.md)。
+同一正文只在已声明的主稿中持续编辑；默认飞书，尚未完成迁入的本地稿或已明确选择 Git 写作的 Campaign 保持原归属。飞书主稿按采用范围单向整理进 Git，固定 commit 是某次制作的输入，不成为第二份日常主稿。正文变化先更新主稿再重新采用；批准和当前制作指针仍只由 Studio 维护。见[单一编辑来源](../product/creative-notes.md#单一编辑来源)。
+
+知识库入口与每期笔记直达链接分开保存；目前采用 Brief Markdown 链接与主稿入口声明约定，未实现主稿所有权专用字段、编辑锁或正文同步接口。
 
 An explicit archive action reads an exact commit, freezes selected files into a Drive artifact and binds the archive record to that `contentRef`. Git history remains editing history; Drive archive bytes remain approval evidence. See [Campaign archive bundles](./campaign-archives.md).
 

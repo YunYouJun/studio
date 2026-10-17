@@ -8,6 +8,8 @@ A skill performs a bounded action. Studio owns orchestration and durable state.
 
 Follow [飞书创作笔记与 Studio 交接](../product/creative-notes.md) when a Campaign uses online notes. Feishu is an exploratory input, not a production revision or approval record. Adopt selected text into the private Git content repository, record its provenance, and bind the exact commit in Studio before production skills run. Planning does not import every idea; video uses frozen scripts/storyboards; distribution and covers use the current source and packs. Reading a note or receiving a comment never advances Campaign state by itself.
 
+Before rewriting scripts/storyboards, resolve their declared authoring source and edit only that master. For Feishu-authored text, production snapshots are derived inputs; narrative changes must return to the master before a new adoption. If access fails, a local proposed patch remains a proposal, while an existing confirmed snapshot can serve work that does not depend on new edits. Never silently promote an export, cache or historical draft into the master; a source handover requires verified transfer and a new declaration at the master entry point.
+
 The platform should expose curated recipes and usage guidance rather than a general-purpose workflow DSL. The first interface is intentionally small:
 
 ```ts

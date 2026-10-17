@@ -2,7 +2,9 @@
 
 ## Decision
 
-Campaign editing is local-first and Git-native. A local checkout is the working copy; one dedicated private `studio-content` repository and its protected `main` branch are the shared canonical text source. CloudBase remains a thin control plane, and Drive/COS remains the binary/immutable artifact plane.
+Campaign production workspaces are local-first and Git-native. A local checkout is the working copy; one dedicated private `studio-content` repository and its protected `main` branch store adopted production text and its history. CloudBase remains a thin control plane, and Drive/COS remains the binary/immutable artifact plane.
+
+Each script/storyboard has one declared authoring source. For Feishu-authored content, narrative edits go to the Feishu master and are adopted one way into Git; the pinned commit is the exact input to one production run. A Campaign explicitly authored in Git may edit its Git master, with Feishu serving as navigation/discussion only. Do not maintain two editable masters of the same text or infer a handover from access failure. Authoring ownership changes only after the selected content is transferred and read back successfully; see [single authoring source](../product/creative-notes.md#单一编辑来源). This is currently an execution convention, not an enforced cross-system editing lock.
 
 This makes the domain boundary simpler even though GitHub adds an infrastructure dependency: Markdown, multi-file atomic changes, diff, history, rollback, offline work and pull/push reuse Git; approval, execution and searchable workflow state stay in the database where atomic control updates matter.
 

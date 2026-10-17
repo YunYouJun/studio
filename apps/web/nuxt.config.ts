@@ -164,6 +164,26 @@ export default defineNuxtConfig({
     },
   },
 
+  vite: {
+    optimizeDeps: {
+      // Prebundle client dependencies that are only reached through async pages or SSO. Discovering them on the
+      // first request re-optimizes mid-load; the stale page chunk then 504s and hydration falls back to a placeholder.
+      include: [
+        '@cloudbase/js-sdk/app',
+        '@cloudbase/js-sdk/auth',
+        '@lucide/vue',
+        '@yunlefun/sso',
+        '@yunlefun/sso/browser',
+        'class-variance-authority',
+        'clsx',
+        'cos-js-sdk-v5',
+        'reka-ui',
+        'tailwind-merge',
+        'zod',
+      ],
+    },
+  },
+
   eslint: {
     config: {
       standalone: false,

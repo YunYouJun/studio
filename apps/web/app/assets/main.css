@@ -3149,6 +3149,9 @@ button.nav-link {
 
 .control-loading {
   display: flex;
+  min-height: 160px;
+  align-items: center;
+  justify-content: center;
   gap: 12px;
   color: var(--ink-faint);
   font-family: var(--font-mono);

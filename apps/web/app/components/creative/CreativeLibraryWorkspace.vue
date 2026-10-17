@@ -23,6 +23,15 @@ const editor = shallowRef<{ id: string, kind: CreativeKind, record?: CreativeRec
 const notice = shallowRef('')
 const exporting = shallowRef(false)
 const loading = computed(() => status.value === 'idle' || status.value === 'pending')
+const errorMessage = computed(() => {
+  if (!error.value)
+    return ''
+  if (error.value.statusCode === 403)
+    return '当前登录身份不是创作库配置的所有者，无法读取飞书选题。请切换到所有者账号，或检查 Studio 的创作库所有者配置。'
+  if (error.value.statusCode === 503)
+    return '飞书创作库配置不完整，请检查应用凭据与选题、项目表配置。'
+  return getApiErrorMessage(error.value)
+})
 const canEdit = computed(() => Boolean(data.value?.writable && !error.value && status.value !== 'pending'))
 const rows = computed(() => (data.value?.[kind.value] ?? []).filter(row => (showArchived.value || row.stage !== '已归档') && `${row.title} ${row.description}`.toLowerCase().includes(query.value.toLowerCase())))
 const columns = computed(() => CREATIVE_STAGES.filter(stage => showArchived.value || stage !== '已归档').map(stage => ({ stage, rows: rows.value.filter(row => row.stage === stage) })))
@@ -74,7 +83,7 @@ async function exportData() {
       </div>
     </header>
     <p v-if="error" role="alert" class="creative-warning">
-      读取失败。{{ getApiErrorMessage(error) }} 原有制作工作台仍可使用；不要把空白当作数据已删除。
+      <strong>读取失败</strong>{{ errorMessage }}<br>原有制作工作台仍可使用；这里显示空白不代表数据已删除。
     </p>
     <p v-if="data?.message" role="status" class="creative-warning">
       {{ data.message }}
@@ -139,7 +148,8 @@ async function exportData() {
 .creative-header p, .creative-sync, .creative-guide p { color: var(--ink-soft); line-height: 1.8; }
 .creative-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; }
 .creative-link, .creative-actions a { color: var(--interactive-strong); min-height: 44px; display: inline-flex; align-items: center; }
-.creative-warning { border-left: 3px solid var(--warning); padding: 12px; background: var(--surface); overflow-wrap: anywhere; }
+.creative-warning { border-left: 3px solid var(--warning); padding: 12px; background: var(--surface); line-height: 1.8; overflow-wrap: anywhere; }
+.creative-warning strong { margin-right: 8px; }
 .creative-guide { padding: 16px; border: 1px solid var(--line); border-radius: var(--radius-panel); }
 .creative-guide summary { cursor: pointer; min-height: 32px; }
 .creative-toolbar { display: flex; align-items: end; flex-wrap: wrap; gap: 16px; }

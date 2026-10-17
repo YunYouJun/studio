@@ -15,6 +15,7 @@ import ReceiptFeed from '../components/ReceiptFeed.vue'
 import { Button } from '../components/ui/button'
 import { Tabs, TabsContent } from '../components/ui/tabs'
 import WorkflowRail from '../components/WorkflowRail.vue'
+import { getApiErrorMessage } from '../utils/api-errors'
 
 useSeoMeta({
   description: '同步内容项目、素材引用、平台发布结果和可审计回执。',
@@ -53,6 +54,7 @@ const selectedCampaignId = shallowRef(viewCampaigns.value.some(campaign => campa
   : viewCampaigns.value[0]?.id ?? '')
 const createDialogOpen = shallowRef(route.query.create === '1')
 const importing = shallowRef(false)
+const importError = shallowRef('')
 
 const selectedCampaign = computed(() => {
   return viewCampaigns.value.find(campaign => campaign.id === selectedCampaignId.value)
@@ -105,9 +107,15 @@ async function handleViewUpdate(view: string | number): Promise<void> {
 
 async function importDemo(): Promise<void> {
   importing.value = true
+  importError.value = ''
   try {
     await $fetch('/api/campaigns/import-demo', { method: 'POST' })
     await refresh()
+  }
+  catch (error) {
+    importError.value = (error as { statusCode?: number }).statusCode === 409
+      ? '示例项目没有导入：内容仓库里已有同名示例工作区且内容不同，为避免覆盖已停止。'
+      : `示例项目没有导入：${getApiErrorMessage(error)}`
   }
   finally {
     importing.value = false
@@ -216,6 +224,9 @@ async function handleCampaignCreated(): Promise<void> {
               {{ importing ? '正在导入' : '导入示例项目' }}
             </Button>
           </div>
+          <p v-if="importError" class="control-empty-error" role="alert">
+            {{ importError }}
+          </p>
         </section>
       </TabsContent>
     </Tabs>
@@ -232,6 +243,14 @@ async function handleCampaignCreated(): Promise<void> {
 </template>
 
 <style scoped>
+.control-empty-error {
+  max-width: 560px;
+  margin: 16px 0 0;
+  color: var(--danger);
+  font-size: 0.75rem;
+  line-height: 1.7;
+}
+
 .workbench-tabs {
   gap: 18px;
 }

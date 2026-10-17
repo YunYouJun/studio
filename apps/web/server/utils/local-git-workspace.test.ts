@@ -25,7 +25,9 @@ afterEach(async () => {
   await Promise.all(roots.splice(0).map(root => rm(root, { force: true, recursive: true })))
 })
 
-describe('localGitWorkspaceStore', () => {
+// Each case runs 20–50 real git processes in sequence (~40 ms each on an idle Mac, several times
+// that under load), so the 5s default leaves no headroom. There are no sleeps or polls to remove.
+describe('localGitWorkspaceStore', { timeout: 30_000 }, () => {
   it('persists and reads a Campaign workspace at a pinned commit', async () => {
     const root = await mkdtemp(join(tmpdir(), 'studio-local-git-'))
     roots.push(root)
@@ -80,7 +82,8 @@ describe('localGitWorkspaceStore', () => {
     await exec('git', ['-C', firstClone, 'remote', 'add', 'origin', remote])
     const firstStore = new LocalGitWorkspaceStore({ repositoryPath: firstClone })
     const first = await firstStore.checkpoint({ message: 'feat(content): add workspace', ownerUid: 'owner', workspace: workspace() })
-    await firstStore.push()
+    // Seed the remote with one plain push; `store.push()` costs ~14 git processes and is exercised below.
+    await exec('git', ['-C', firstClone, 'push', 'origin', 'HEAD:main'])
     await exec('git', ['clone', '--branch', 'main', remote, secondClone])
     const secondStore = new LocalGitWorkspaceStore({ repositoryPath: secondClone })
 
@@ -91,7 +94,9 @@ describe('localGitWorkspaceStore', () => {
       workspace: workspace('2026-08-18T12:02:00.000Z'),
     })
     expect(updated.workspace.updatedAt).toContain('12:02')
-    await firstStore.push()
+    const pushed = await firstStore.push()
+    expect(pushed.ahead).toBe(0)
+    expect(pushed.remoteCommitSha).toBe(updated.contentRef.commitSha)
 
     const pulled = await secondStore.pullSafely()
     expect(pulled.action).toBe('fast_forwarded')

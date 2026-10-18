@@ -85,6 +85,14 @@ pnpm test
 pnpm build
 ```
 
+### Dependabot 自动合并
+
+每周将 npm 和 GitHub Actions 的 minor / patch 更新分别分组。`Dependabot auto-merge` 在 PR 的 `CI` 成功后检查当前提交：`check`、`edgeone-runtime` 和所有其他检查、commit status 都必须成功，且没有要求修改的 review。确认每项升级均为 minor / patch 后 squash merge，删除该 PR 的 Dependabot 分支，并显式触发主分支 CI。
+
+大版本、无法识别的升级元数据、草稿、带 `do-not-automerge` 标签、人工追加提交，以及依赖清单 / 既有 workflow 之外的改动都保留人工处理。只接受一个签名验证通过的 Dependabot 提交；若 `main` 已前进，需要先让 Dependabot rebase，再通过 CI。其他检查超过 10 分钟仍未完成时不合并，重新运行 CI 即可重试。
+
+合并工作流只执行主分支上的策略脚本，不 checkout 或执行 PR 代码，不读取 PR 构建产物，也不使用个人访问令牌。仓库当前套餐不提供私有仓库的分支保护，因此在脚本中明确检查上述条件，而不是依赖 `gh pr merge --auto` 等待 required checks。策略测试包含在 `pnpm test` 中。
+
 ## Initial workflow
 
 ```text

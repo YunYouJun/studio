@@ -40,14 +40,14 @@ catalogs:
     '@antfu/eslint-config': ^9.3.0
     '@types/node': ^24.13.3
     '@types/ws': ^8.18.1
-    eslint: ^10.8.0
+    eslint: ^10.9.1
     lint-staged: ^17.3.0
     simple-git-hooks: ^2.13.1
     tsx: ^4.23.1
-    typescript: ^5.9.3
+    typescript: ^6.0.3
   frontend:
-    '@lucide/vue': ^1.28.0
-    '@yunlefun/ui': 0.0.4
+    '@lucide/vue': ^1.30.0
+    '@yunlefun/ui': 0.0.7
     '@yunlefun/vue': 0.3.0
     class-variance-authority: ^0.7.1
     clsx: ^2.1.1
@@ -62,7 +62,7 @@ catalogs:
     h3: ^1.15.11
     nuxt-auth-utils: ^0.5.30
     ofetch: ^1.5.1
-    ws: ^8.21.2
+    ws: ^8.21.3
     zod: ^4.4.3
   testing:
     fake-indexeddb: ^6.2.5

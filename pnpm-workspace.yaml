@@ -66,7 +66,7 @@ catalogs:
     zod: ^4.4.3
   testing:
     fake-indexeddb: ^6.2.5
-    vitest: ^4.1.10
+    vitest: ^5.0.5
 
 ignoredOptionalDependencies:
   # Native macOS/Linux bindings are used; the WASI package currently references an unpublished dependency.

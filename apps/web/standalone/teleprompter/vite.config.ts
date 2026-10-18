@@ -6,6 +6,11 @@ export default defineConfig({
   root: fileURLToPath(new URL('.', import.meta.url)),
   base: './',
   plugins: [vue()],
+  resolve: {
+    alias: {
+      '#shared': fileURLToPath(new URL('../../shared', import.meta.url)),
+    },
+  },
   build: {
     // Never empty a Campaign preview directory; copy this isolated build into it.
     outDir: '../../dist/teleprompter',

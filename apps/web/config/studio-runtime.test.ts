@@ -14,7 +14,6 @@ describe('studio runtime defaults', () => {
       devAuthEnabled: false,
       production: false,
     })
-    expect(defaults.sessionPassword.length).toBeGreaterThanOrEqual(32)
   })
 
   it('allows developers to enable the local session flow explicitly', () => {
@@ -24,14 +23,12 @@ describe('studio runtime defaults', () => {
     }).devAuthEnabled).toBe(true)
   })
 
-  it('honors explicit local origins and session passwords', () => {
+  it('honors explicit local origins', () => {
     expect(resolveStudioRuntimeDefaults({
       appOrigin: 'http://127.0.0.1:3000',
       nodeEnvironment: 'development',
-      sessionPassword: 'custom-development-session-password-value',
     })).toMatchObject({
       appOrigin: 'http://127.0.0.1:3000',
-      sessionPassword: 'custom-development-session-password-value',
     })
   })
 
@@ -43,7 +40,6 @@ describe('studio runtime defaults', () => {
       appOrigin: 'https://studio.yunyoujun.cn',
       devAuthEnabled: false,
       production: true,
-      sessionPassword: '',
     })
   })
 })

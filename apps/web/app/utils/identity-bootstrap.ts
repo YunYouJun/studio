@@ -114,11 +114,19 @@ async function createTransientAuth(cloudbaseEnvId: string): Promise<TransientAut
     region: 'ap-shanghai',
   } as unknown as Parameters<typeof cloudbase.init>[0])
 
+  const auth = app.auth({
+    persistence: 'none',
+    storage,
+  } as unknown as Parameters<typeof app.auth>[0])
   return {
-    auth: app.auth({
-      persistence: 'none',
-      storage,
-    } as unknown as Parameters<typeof app.auth>[0]),
+    auth: {
+      async getSession() {
+        const { data, error } = await auth.getSession()
+        return { data: { session: data?.session ?? undefined }, error }
+      },
+      signInWithCustomTicket: getTicket => auth.signInWithCustomTicket(getTicket),
+      signOut: () => auth.signOut(),
+    },
   }
 }
 

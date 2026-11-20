@@ -1,80 +1,35 @@
 ignoreWorkspaceRootCheck: true
 linkWorkspacePackages: true
 sharedWorkspaceLockfile: true
-minimumReleaseAge: 1440
-minimumReleaseAgeExclude:
-  - '@yunlefun/sso'
-shellEmulator: true
-strictPeerDependencies: true
-trustPolicy: no-downgrade
-trustPolicyExclude:
-  - semver@6.3.1
-
-packages:
-  - apps/*
-  - packages/*
-
-update:
-  ignoreDeps:
-    # Keep Node types on the active-LTS line used by CI.
-    - '@types/node'
-    # 2.x is still a release candidate.
-    - h3
-    # typescript-eslint currently supports TypeScript <6.1.
-    - typescript
-
-catalogs:
-  build:
-    '@iconify-json/simple-icons': ^1.2.93
-    '@nuxt/eslint': ^1.17.0
-    '@unocss/eslint-plugin': ^66.7.5
-    '@unocss/nuxt': ^66.7.5
-    '@vitejs/plugin-vue': 6.0.9
-    nuxt: ^4.5.2
-    oxc-parser: ^0.143.0
-    sass: 1.105.0
-    unocss: ^66.7.5
-    vite: 8.2.0
-    vue-tsc: ^3.3.9
-  dev:
-    '@antfu/eslint-config': ^9.3.0
-    '@types/node': ^24.13.3
-    '@types/ws': ^8.18.1
-    eslint: ^10.9.1
-    lint-staged: ^17.3.0
-    simple-git-hooks: ^2.13.1
-    tsx: ^4.23.1
-    typescript: ^6.0.3
-  frontend:
-    '@lucide/vue': ^1.30.0
-    '@yunlefun/ui': 0.0.7
-    '@yunlefun/vue': 0.3.0
-    class-variance-authority: ^0.7.1
-    clsx: ^2.1.1
-    gsap: 3.14.2
-    reka-ui: ^2.10.1
-    tailwind-merge: ^3.6.0
-    vue: ^3.5.41
-  platform:
-    '@cloudbase/js-sdk': ^3.7.1
-    '@yunlefun/sso': ^0.6.2
-    cos-js-sdk-v5: ^1.10.1
-    h3: ^1.15.11
-    nuxt-auth-utils: ^0.5.30
-    ofetch: ^1.5.1
-    ws: ^8.21.3
-    zod: ^4.4.3
-  testing:
-    fake-indexeddb: ^6.2.5
-    vitest: ^4.1.10
 
 ignoredOptionalDependencies:
   # Native macOS/Linux bindings are used; the WASI package currently references an unpublished dependency.
   - '@rolldown/binding-wasm32-wasi'
-peerDependencyRules:
-  allowedVersions:
-    # 0.0.22 declares cac 7 support, but no-downgrade keeps the trusted 0.0.19 artifact.
-    '@bomb.sh/tab@0.0.19>cac': '7'
+
+minimumReleaseAge: 1440
+minimumReleaseAgeExcludePrune: true
+minimumReleaseAgeExclude:
+  - '@yunlefun/sso'
+
+trustPolicy: no-downgrade
+
+update:
+  ignoreDeps:
+    # Upgrade Node types together with the development LTS runtime.
+    - '@types/node'
+    # Nuxt 4's Nitro server uses H3 1.x.
+    - h3
+    # typescript-eslint currently supports TypeScript <6.1.
+    - typescript
+
+strictPeerDependencies: true
+shellEmulator: true
+# GitHub's dependency graph requires a single-document lockfile.
+pmOnFail: ignore
+
+packages:
+  - apps/*
+  - packages/*
 
 allowBuilds:
   # The preview compiles Sass once; it does not use the native file watcher.
@@ -85,3 +40,48 @@ allowBuilds:
   simple-git-hooks: true
   unrs-resolver: true
   vue-demi: true
+
+catalogs:
+  build:
+    '@iconify-json/simple-icons': ^1.2.103
+    '@nuxt/eslint': ^1.17.0
+    '@unocss/eslint-plugin': ^66.13.0
+    '@unocss/nuxt': ^66.13.0
+    '@vitejs/plugin-vue': 6.0.11
+    nuxt: ^4.6.4
+    oxc-parser: ^0.159.0
+    sass: 1.108.2
+    unocss: ^66.13.0
+    vite: 8.3.8
+    vue-tsc: ^3.3.14
+  dev:
+    '@antfu/eslint-config': ^10.0.0
+    '@types/node': ^26.6.6
+    '@types/ws': ^8.18.2
+    eslint: ^10.15.0
+    lint-staged: ^17.6.1
+    simple-git-hooks: ^2.14.0
+    tsx: ^4.23.15
+    typescript: ^6.0.3
+  frontend:
+    '@lucide/vue': ^1.75.0
+    '@yunlefun/ui': 0.0.7
+    '@yunlefun/vue': 0.6.0
+    class-variance-authority: ^0.7.1
+    clsx: ^2.1.1
+    gsap: 3.15.1
+    reka-ui: ^2.11.0
+    tailwind-merge: ^3.7.0
+    vue: ^3.5.45
+  platform:
+    '@cloudbase/js-sdk': ^3.11.1
+    '@yunlefun/sso': ^0.7.0
+    cos-js-sdk-v5: ^1.10.1
+    h3: ^1.15.11
+    nuxt-auth-utils: ^0.6.2
+    ofetch: ^1.5.1
+    ws: ^8.23.0
+    zod: ^4.6.7
+  testing:
+    fake-indexeddb: ^6.2.8
+    vitest: ^5.1.1

@@ -1,3 +1,4 @@
+import type cloudbaseSdk from '@cloudbase/js-sdk'
 import type {
   ArchiveExecutionLease,
   Campaign,
@@ -12,6 +13,7 @@ import type {
   StudioStorageDriver,
 } from '@yunyoujun/studio-core'
 import type { H3Event } from 'h3'
+import { createRequire } from 'node:module'
 import process from 'node:process'
 import {
   composeCampaign,
@@ -35,6 +37,7 @@ import {
   studioProjectSchema,
 } from './studio-schemas'
 
+const studioRequire = createRequire(import.meta.url)
 const ARCHIVE_COLLECTION = 'studio_campaign_archives'
 const ARCHIVE_TOMBSTONE_COLLECTION = 'studio_campaign_archive_tombstones'
 const CAMPAIGN_COLLECTION = 'studio_campaigns'
@@ -493,7 +496,8 @@ function createMemoryControlRepository(): CampaignControlRepository {
 
 async function createCloudbaseDatabase(environment: string) {
   await import('ws')
-  const { default: cloudbase } = await import('@cloudbase/js-sdk')
+  // The SDK's Node ESM build passes a read-only fs namespace to graceful-fs.
+  const cloudbase = studioRequire('@cloudbase/js-sdk') as typeof cloudbaseSdk
   return cloudbase.init({ env: environment }).database()
 }
 

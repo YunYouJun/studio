@@ -18,7 +18,7 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
     ignore:
-      # Keep type declarations aligned with the Node 24 production runtime.
+      # Upgrade Node type majors alongside the development LTS runtime.
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
       # Compiler major upgrades need an explicit ecosystem compatibility check.

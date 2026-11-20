@@ -6,7 +6,7 @@ import { resolveStudioRuntimeDefaults } from './config/studio-runtime'
 import { STUDIO_THEME_COLORS, STUDIO_THEME_STORAGE_KEY } from './shared/theme'
 
 const studioRequire = createRequire(import.meta.url)
-const cloudbaseServerEntry = fileURLToPath(import.meta.resolve('@cloudbase/js-sdk'))
+const cloudbaseServerEntry = studioRequire.resolve('@cloudbase/js-sdk')
 const websocketServerEntry = fileURLToPath(import.meta.resolve('ws'))
 const websocketCommonJsEntry = studioRequire.resolve('ws')
 const studioRepositoryRoot = fileURLToPath(new URL('../..', import.meta.url))
@@ -15,7 +15,6 @@ const studioRuntime = resolveStudioRuntimeDefaults({
   appOrigin: process.env.NUXT_PUBLIC_APP_ORIGIN,
   devAuth: process.env.NUXT_STUDIO_DEV_AUTH,
   nodeEnvironment: process.env.NODE_ENV,
-  sessionPassword: process.env.NUXT_SESSION_PASSWORD,
 })
 const studioThemeInitScript = `(() => { try { const stored = localStorage.getItem('${STUDIO_THEME_STORAGE_KEY}'); const theme = stored === 'light' || stored === 'dark' ? stored : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; document.documentElement.dataset.theme = theme; document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '${STUDIO_THEME_COLORS.dark}' : '${STUDIO_THEME_COLORS.light}'); } catch {} })()`
 
@@ -99,7 +98,6 @@ export default defineNuxtConfig({
     studioSsoIssuer: process.env.NUXT_STUDIO_SSO_ISSUER ?? 'https://www.yunle.fun',
     studioSsoJwksUrl: process.env.NUXT_STUDIO_SSO_JWKS_URL ?? 'https://api.yunle.fun/sso-ticket',
     session: {
-      password: studioRuntime.sessionPassword,
       maxAge: 60 * 60 * 24 * 14,
       cookie: {
         httpOnly: true,
@@ -143,6 +141,8 @@ export default defineNuxtConfig({
       ],
       inline: [
         'fnv1a-64',
+        // Legacy externals matches bare imports. The renderer needs Nitro's generated manifest.
+        'nuxt/internal',
         'object-identity',
         'perfect-debounce',
       ],
@@ -165,6 +165,10 @@ export default defineNuxtConfig({
   },
 
   vite: {
+    resolve: {
+      // The app and YunLeFun components share Reka UI in the server bundle.
+      dedupe: ['reka-ui'],
+    },
     optimizeDeps: {
       // Prebundle client dependencies that are only reached through async pages or SSO. Discovering them on the
       // first request re-optimizes mid-load; the stale page chunk then 504s and hydration falls back to a placeholder.

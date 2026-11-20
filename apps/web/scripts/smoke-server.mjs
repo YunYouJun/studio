@@ -1,8 +1,12 @@
 import { spawn } from 'node:child_process'
+import { randomBytes } from 'node:crypto'
+import { createRequire } from 'node:module'
 import { createServer } from 'node:net'
+import { sep } from 'node:path'
 import process from 'node:process'
 import { clearTimeout, setTimeout as scheduleTimeout } from 'node:timers'
 import { setTimeout as delay } from 'node:timers/promises'
+import { fileURLToPath } from 'node:url'
 
 const productionOrigin = 'https://studio.yunyoujun.cn'
 
@@ -44,6 +48,14 @@ async function stopServer(server) {
   })
 }
 
+const serverDirectory = new URL('../.output/server/', import.meta.url)
+const serverRequire = createRequire(new URL('index.mjs', serverDirectory))
+const bundledModules = `${fileURLToPath(new URL('node_modules', serverDirectory))}${sep}`
+if (!serverRequire.resolve('@cloudbase/js-sdk').startsWith(bundledModules)
+  || typeof serverRequire('@cloudbase/js-sdk').init !== 'function') {
+  throw new Error('Production bundle could not load the packaged CloudBase SDK')
+}
+
 const port = await reservePort()
 const origin = `http://127.0.0.1:${port}`
 const output = []
@@ -52,7 +64,7 @@ const server = spawn(process.execPath, ['.output/server/index.mjs'], {
     ...process.env,
     HOST: '127.0.0.1',
     NODE_ENV: 'production',
-    NUXT_SESSION_PASSWORD: 'studio-ci-session-password-32-characters',
+    NUXT_APP_SECRET: randomBytes(32).toString('base64'),
     PORT: String(port),
   },
   stdio: ['ignore', 'pipe', 'pipe'],

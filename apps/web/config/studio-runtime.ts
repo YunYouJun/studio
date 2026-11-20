@@ -2,14 +2,12 @@ interface StudioRuntimeOptions {
   appOrigin?: string
   devAuth?: string
   nodeEnvironment?: string
-  sessionPassword?: string
 }
 
 interface StudioRuntimeDefaults {
   appOrigin: string
   devAuthEnabled: boolean
   production: boolean
-  sessionPassword: string
 }
 
 interface StudioRequestOriginOptions {
@@ -19,7 +17,6 @@ interface StudioRequestOriginOptions {
 }
 
 const LOCAL_APP_ORIGIN = 'http://localhost:3000'
-const LOCAL_SESSION_PASSWORD = 'studio-local-development-session-password-only'
 const PRODUCTION_APP_ORIGIN = 'https://studio.yunyoujun.cn'
 
 export function isStudioLoopbackOrigin(origin: string): boolean {
@@ -39,7 +36,6 @@ export function resolveStudioRuntimeDefaults(options: StudioRuntimeOptions): Stu
     appOrigin: options.appOrigin?.trim() || (production ? PRODUCTION_APP_ORIGIN : LOCAL_APP_ORIGIN),
     devAuthEnabled: !production && options.devAuth === 'true',
     production,
-    sessionPassword: options.sessionPassword?.trim() || (production ? '' : LOCAL_SESSION_PASSWORD),
   }
 }
 

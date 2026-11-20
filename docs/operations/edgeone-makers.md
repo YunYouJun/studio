@@ -10,11 +10,13 @@ Create a Git-integrated Makers project from `YunYouJun/studio` with these settin
 | production branch | `main` |
 | root directory | `apps/web` |
 | framework | Nuxt |
-| Node.js | `24.11.0` |
-| install command | `pnpm install --frozen-lockfile --force` |
-| build command | `NODE_OPTIONS=--experimental-require-module pnpm run build` |
+| Node.js | `24.18.0` |
+| install command | `installCommand` from `apps/web/edgeone.json` |
+| build command | `buildCommand` from `apps/web/edgeone.json` |
 
-Node.js `24.11.0` is pre-installed by EdgeOne Makers and satisfies Nuxt 4.5's declared runtime range. Keep `.nvmrc`, `package.json`, CI and `edgeone.json` on the same exact release line so local, review and deployment builds do not drift.
+Local development and the `check` CI job use the LTS release pinned in `.nvmrc`. EdgeOne Makers pre-installs Node.js `24.18.0`, which satisfies Nuxt's runtime requirement. Keep `edgeone.json` and the `edgeone-runtime` CI job on the same EdgeOne-supported version, and list both versions in `package.json`.
+
+The EdgeOne commands use `npm exec` to load the pnpm version pinned in the root `package.json`, since Makers' documented package-manager versions stop at pnpm 11. CI gets the same pin through `pnpm/action-setup`.
 
 This must be a Git project. Do not create a direct-upload project and do not run `edgeone makers deploy` for routine releases. A successful push to `main` is the production deployment trigger.
 
@@ -31,7 +33,7 @@ NUXT_PUBLIC_SSO_CLIENT_ID=studio-web
 NUXT_PUBLIC_SSO_EXCHANGE_URL=https://api.yunle.fun/sso-ticket
 NUXT_PUBLIC_SSO_ORIGIN=https://www.yunle.fun
 NUXT_PUBLIC_SSO_REDIRECT_URI=https://studio.yunyoujun.cn/
-NUXT_SESSION_PASSWORD=<random value with at least 32 characters>
+NUXT_APP_SECRET=<output of openssl rand -base64 32>
 NUXT_STUDIO_ALLOWED_USER_IDS=<owner CloudBase UID>
 NUXT_STUDIO_AUTOMATION_TOKEN=<separate random value with at least 32 characters>
 NUXT_STUDIO_AUTOMATION_USER_ID=<same allowlisted owner CloudBase UID>
@@ -76,8 +78,8 @@ If DNS must be rolled back, restore the previous record before removing the Make
 ## Release checklist
 
 1. Run `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build`.
-2. Confirm every control collection/index exists, the GitHub App can read/write the selected content repo, and `main` rejects force-push/deletion. For cutover, complete preview/apply/smoke before running the separate draft cleanup.
-3. Confirm the `edgeone-runtime` CI job builds and starts the production server on Node `24.11.0`, then passes the authentication/BFF smoke test.
+2. Confirm every control collection/index exists, the GitHub App can read/write the selected content repo, and `main` rejects force-push/deletion. The nuxt-auth-utils 0.6 session migration uses `NUXT_APP_SECRET` and requires users to sign in again after the first deployment. For cutover, complete preview/apply/smoke before running the separate draft cleanup.
+3. Confirm the `edgeone-runtime` CI job builds and starts the production server on the Node.js version pinned in `edgeone.json`, then passes the authentication/BFF smoke test.
 4. Commit with Conventional Commits and push `main`.
 5. Confirm the Git deployment uses the expected commit SHA.
 6. Verify `/login`, `/icon.svg`, authenticated `/`, repository status, Campaign create/checkpoint/read, candidate queue transitions, archive preview, `/assets` and `/publications`.

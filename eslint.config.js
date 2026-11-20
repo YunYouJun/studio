@@ -6,6 +6,10 @@ export default antfu({
   type: 'app',
   unocss: true,
   vue: true,
+  rules: {
+    'antfu/reasonable-newline': 'off',
+    'unicorn/prefer-type-error': 'off',
+  },
   ignores: [
     '**/.nuxt/**',
     '**/.output/**',

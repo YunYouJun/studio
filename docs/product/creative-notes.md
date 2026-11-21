@@ -43,6 +43,7 @@
 - [假如全世界只有我能无限量使用 Codex｜创作笔记](https://yunlefun.feishu.cn/wiki/X5azwNVVhij1kkkNYXNclkLundg)：2026-10-05 原样导入作者提供的「一人软件发布会」主候选，回读文档 revision 3 核对正文及「视频项目」父节点。本篇声明为编辑主稿，关联 Campaign `codex-cd30527d`；无限额度、并行研发与沙箱资源是虚构世界规则。同日按作者意见补充七十一只猫与同名修改、床上导航收尾，保留原口号与全部原段落；加入 Brief 草案和 12 镜文字分镜，回读 revision 6 验证。随后作者选择改为狗狗托管小院点名册：第七十一只狗也叫旺财、喊名时两只狗同时抬头；主稿、分镜、声音与素材清单已同步，回读 revision 25 验证。估时与镜头方案仍待实际口播和试样核对，未采用为正式制作版本。
 - [#01 ak-ui｜创作笔记](https://yunlefun.feishu.cn/wiki/Fl4ywaYIli1waAkO0FRcn6sRnQd)：2026-09-15 已按 B 站发布母版回填 Brief、45 条口播字幕与完整成片分镜（02:43.500）；母版和字幕指纹均与上传回执一致。
 - [愿望曲解器与补完器｜创作笔记](https://yunlefun.feishu.cn/wiki/Ojuswq3hWiq7Ijkk13ackX8nnZ5#doxcnKN6G5126pxyYl9FRUqLG1e)：2026-10-01 已迁入口播 v4.5，回读文档 revision 13 核对一致；之后本篇是唯一口播编辑主稿，本地 `SCRIPT.md` 只保留交接快照。灵感、审片与原分镜资料保留，分镜 v3 标为尚未对齐新口播的历史参考；后续分镜也在本篇修改。此次交接未绑定 Campaign 或冻结录制版本。
+- [一年后，那个疫情隔离食用手册怎么样了？](https://yunlefun.feishu.cn/wiki/Pv7Sw56hbitwfzkuBlwcWRMKn8d)：2026-11-20 在原有 `2023.11月初` 笔记与 Workers & Pages 截图（`LfHdbfxxjoL1jIxMauPc3ZTynqc`）之后，以用户身份续写原生 iOS「云食册」App Store 上架故事主线、优化后商店宣传文案与 7 镜视频分镜草案，并写后回读文档 revision 49 核对一致。本篇为编辑主稿，关联 Campaign `ios-9ea262e0`（已排入队列 #1），尚未启动正式制作或采用为 Git 制作快照。
 
 上述历史导入均已在导入时通过 CLI 回读核对正文和父节点；这不代表在线正文已经包含后续本地修改。导入没有自动更新 Studio 运行时控制状态、Git commit 指针或任何发布批准。
 

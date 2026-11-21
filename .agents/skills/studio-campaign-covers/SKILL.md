@@ -39,6 +39,7 @@ When working from online notes, read [creative notes handoff](../../../docs/prod
    - Check optical vertical alignment & stroke weight inside Liquid Glass capsules and collage badges.
    - Check contrast on both full-size renders and small feed cards (`~360px`), and ensure left/bottom safe zones clear Bilibili's stats/duration chrome.
    - Stop for human judgment if text shortening alters meaning or essential content is cropped.
+   - For Bilibili video drafts, prepare and check the two native upload covers independently. The generator's landscape preview cannot validate the uploader's 4:3 home and 16:9 profile crops. Follow the [native cover procedure](references/contract.md#bilibili-native-upload-covers) before marking the draft ready.
 7. Calculate SHA-256 checksums for every uploaded/local deliverable (`SHA256SUMS`, `publication-preparation.json`).
 8. If an authorized Drive/Studio receipt endpoint is active for this Campaign, upload the package and submit the versioned receipt only when every referenced upload succeeded and `expectedRevision` still matches. Otherwise store verified local artifacts awaiting human review & Codex draft preparation (`nativePublicationAuthorized: false`).
 9. Report clickable `file://` paths, dimensions, SHA-256 verification status, audit warnings (`warnings: []`), and any remaining human decision.

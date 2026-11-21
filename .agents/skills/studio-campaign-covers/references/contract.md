@@ -53,6 +53,12 @@ Omit `--font` on `daylight` runs so `everything-generator` uses bundled `Noto Se
 3. Verify optical vertical alignment of mixed CJK/Latin strings (`App`, `iOS`, `02:17`) inside Liquid Glass capsules (`prominent` & `regular`) and collage badges.
 4. Verify no text clipping near Bilibili bottom stats/duration overlay (`y >= 0.82`) or mobile-space top-right `最新` badge.
 
+### Bilibili native upload covers
+
+- Read the uploader's two cover slots and current size guidance. Prepare separate 4:3 home-recommendation and 16:9 profile files from the same verified artwork. The Bilibili preset's 1146 × 717 render is an artwork source, and centering it in the 4:3 crop can remove the left edge of a title.
+- Reflow editable artwork for each canvas when available. For a verified single flattened image, keep its proportions, place the full artwork inside each target canvas, and extend the surrounding background. Check that the headline, brand mark, and main subject clear both the viewport edges and the platform's labels. For an edge-safe pale background, extending the edge is one way to add margin without repainting the art.
+- Keep the uploader's ratio-sync control off when the two inputs differ. Activate each ratio's panel before uploading its file, inspect the actual native preview at feed size, and verify both thumbnails again after applying the cover. Record the slot, dimensions, SHA-256 and draft readback for each uploaded file.
+
 ## Drive direct-upload adapter
 
 When deploying to Studio cloud storage, upload through Drive's control plane and COS data plane:

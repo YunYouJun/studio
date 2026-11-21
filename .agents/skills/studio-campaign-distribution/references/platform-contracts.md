@@ -38,6 +38,14 @@ Record the selected master asset, edit variant, opening hook, cover or first fra
 | Douyin | Visual series or fast vertical proof | Native image post: ordered originals, first-image cover, title, caption, native topics and content declaration. Video: first-second hook, 9:16 shot plan, short caption, first-frame copy and safe-zone check | For image posts, follow [image-post handoff](image-post-handoff.md) and verify current native limits. For video, reuse master beats and voice facts; reframe rather than shrinking 16:9. Show Skill and paths within 8–10 seconds when relevant to the approved narrative. |
 | Bilibili | Visual launch update or complete video explanation | Choose `dynamic` or `video`; dynamic requires ordered integrity-pinned images and a self-contained post, while video requires an explanatory title, full description, chapters/demo cues, cover and pinned comment | Reuse approved 16:9 keyframes for a dynamic; reuse the 16:9 master and full narrative for video. Keep source links and the install command in the post, description or pinned comment. |
 
+## 小云梦工坊 series
+
+Apply this default when the Campaign or owner identifies the release as part of 小云梦工坊. Honor any per-platform placement specified by the owner.
+
+1. **Prepare the placement.** On each destination, use the creator account's existing collection named exactly `小云梦工坊` when it accepts the post type. Preserve the product topic already in the approved pack. If there is no eligible same-name collection, add both `#小云梦工坊` and the product topic from the Campaign, such as `#云食册`. Record the collection or topics in the platform pack before approval. Creating a collection requires an explicit request.
+2. **Set native metadata.** Select the collection in the original post editor when available. For topic-based placement, use the platform's topic picker or supported hashtag syntax, and check that the editor recognized both topics. Replace any existing plain-text copy of either hashtag with its native form so each appears once. If native topics are unavailable, record the platform limitation.
+3. **Verify after publishing.** Open the exact published item. Confirm its membership in the saved collection or verify both topics through the platform's native topic links or controls. Record the verified public URL and observed placement in the publication receipt. Mark moderation as pending and recheck the same item. Make any authorized correction on the original, and use the latest verified URL if editing creates a new version.
+
 ## Secondary share handoffs
 
 QQ-group promotion is a downstream share handoff, not a public publication target:

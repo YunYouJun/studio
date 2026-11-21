@@ -18,7 +18,7 @@ When working from online notes, read [creative notes handoff](../../../docs/prod
 1. Read the Campaign, its content source, publications, assets, and existing queue. Stop if Brief, script, storyboard, or platform packs disagree on facts.
 2. Read [references/platform-contracts.md](references/platform-contracts.md) before drafting or reviewing any platform pack.
 3. Classify platforms as required queue targets or optional candidate drafts. Preserve optional drafts in the Campaign, but never let them block a required wave.
-4. Generate each platform pack from the same Campaign `sourceRevision`. Reuse facts, author-approved wording and verified media. Apply only the adaptations needed by the platform contract; follow the source-copy rules below.
+4. Generate each platform pack from the same Campaign `sourceRevision`. Reuse facts, author-approved wording and verified media. Follow the source-copy rules below and apply the [小云梦工坊 series rules](references/platform-contracts.md#小云梦工坊-series) to confirmed series releases.
 5. Keep GitHub Release as the canonical landing source when selected. Do not claim a tag, version, compatibility result, asset, metric, or publication URL that has not been verified.
 6. When QQ-group sharing is requested, generate a short downstream handoff from one canonical destination. Keep it outside `targetPlatforms` and `publicationQueue`; if the destination URL is not yet verified, leave an explicit placeholder and mark the handoff blocked.
 7. Validate the full queue in order. A later required wave remains blocked until every platform in each earlier required wave has a recorded canonical publication URL.

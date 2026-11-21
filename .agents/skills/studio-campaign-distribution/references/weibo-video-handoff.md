@@ -9,11 +9,12 @@ Keep the approved caption in a UTF-8 file alongside a local publication manifest
 1. Verify the displayed account before transmitting media. Multiple logged-in accounts and user-driven login changes can invalidate earlier observations; re-read the current page after a login-state notice. Ask for the destination only when it is unresolved.
 2. Open the video uploader from the visible composer. If a click opens another tab, inspect the current tab inventory and select that tab instead of repeatedly clicking the old page.
 3. Use the browser tool's documented file-chooser API with an absolute path. Wait for an explicit upload-complete indication and verify its size; a selected filename is not upload completion.
-4. Fill the approved title and full caption, content type and truthful content declaration. Choose the actual category hierarchy shown by the UI. Select or create the requested series collection, then verify its name and selected state; enabling the collection switch alone does not bind a named collection.
+4. Fill the approved title and full caption, content type and truthful content declaration. Choose the actual category hierarchy shown by the UI. Select the exact requested collection where the editor offers a picker, and verify its name and selected state. For 小云梦工坊, follow the [series placement rules](platform-contracts.md#小云梦工坊-series).
 5. Upload the cover, inspect the native crop for title/face/safe-margin clipping, complete the crop, and verify the resulting thumbnail. Remove obsolete baked-in duration badges from cover artwork before upload.
 6. Recheck the caption and metadata after cover editing. Preserve unrelated account settings. Keep the editor tab as a handoff for preparation-only requests. Do not claim a durable draft unless the platform confirms saving it.
 7. On the owner's explicit publication instruction, submit the reviewed content once. Existing exact authorization is sufficient; do not ask twice. A disabled button or request timeout is an uncertain result, not permission to retry.
 8. Follow the visible video-management link after submission. Distinguish `uploaded`, `submitted`, `processing`, `published` and `failed`. “将在转码后发布” and “视频发布中” mean processing, not public availability. Verify the exact matching item and canonical public URL before recording publication. If processing persists, keep the management page and report that state; never submit a duplicate.
+9. If the pack specifies a collection and the editor has no picker, open 视频管理 → 合集 after the original video is published. Open the selected existing collection, use 添加视频 to add the exact video, and save. Reopen the collection and verify the video's membership.
 
 ## Local evidence
 

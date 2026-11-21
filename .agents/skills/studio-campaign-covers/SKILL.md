@@ -9,35 +9,43 @@ Turn prepared publication packs into integrity-pinned cover assets without movin
 
 ## Creative notes
 
-For a new cover direction, consult [the creator's video style](../../../DESIGN.md) and the Campaign Brief's adopted scope. Candidate style samples are references, not cover approvals. Preserve the product's own brand and the prepared pack's exact wording; select and validate the actual platform cover through the existing generator workflow.
+For a new cover direction, consult [the creator's video style](../../../DESIGN.md), [video production playbook](../../../docs/product/video-production-playbook.md), and the Campaign Brief's adopted scope. Candidate style samples are references, not cover approvals. Preserve the product's own brand and the prepared pack's exact wording; select and validate the actual platform cover through the existing generator workflow.
 
-Feishu moodboards and notes can supply creative context, but the prepared platform pack owns the final cover wording. Adopt requested title changes into the pack before generating covers; resolve production media through Drive/COS instead of treating a note attachment as an integrity-pinned asset.
+Feishu moodboards and notes can supply creative context, but the prepared platform pack owns the final cover wording. Adopt requested title changes into the pack before generating covers; resolve production media through Drive/COS or verified local campaign assets instead of treating an unverified note attachment as an integrity-pinned asset.
 
 When working from online notes, read [creative notes handoff](../../../docs/product/creative-notes.md) for link placement and adoption boundaries. If access fails, report it and use supplied text or the existing confirmed source only within the requested scope; do not claim the latest note was read.
 
+## Visual & generator craft standards
+
+- **Prefer entity assets over flat AI raster backdrops** for software/product campaigns (`--style daylight`):
+  - Official product/app icon rasterized faithfully from source artwork (`--brand-icon`) + concise frosted pill label (`--brand-label`).
+  - Real app/UI screenshot inside hardware bezel (`--showcase` + `--showcase-frame phone`).
+  - Character mascot or signature 3D/clay artwork cleanly keyed without rough fringe (`--mascot`, `--featured`).
+  - Up to 4 scrubbed/anonymized social proof or scene collage cards (`--collage "PATH|平台 · 中性词|#RRGGBB;..."`) with platform-colored tinted header pills. Keep platform-neutral labels (`动态`, `安利`, `推荐`, `分享`) rather than volatile counts unless confirmed evergreen.
+- **Typography & Liquid Glass parity**:
+  - For `daylight`, omit static `--font` overrides so `everything-generator` uses bundled variable fonts (`Noto Serif SC Variable` `900` editorial serif headline + `Noto Sans SC Variable` `600` Semibold labels, zero faux-bolding).
+  - Subtitle CTAs and floating brand pills use iOS 26 Liquid Glass (`glass-capsule` `prominent` / `regular`) and `optical-middle` glyph-box centering so mixed CJK + Latin (`App` descenders) align cleanly.
+  - Accent choice: default to the product's signature hex (`--accent #RRGGBB`) for brand coherence, or pass `--accent platform` when per-platform theme colors are requested (WCAG contrast protection handles dark vs white ink automatically).
+- If reusable visual capability is missing in `everything-generator`, upgrade `everything-generator`'s shared canvas engine and `cover-generator` Skill directly (maintaining Node CLI + browser Canvas 2D parity + `vitest`/`eslint`/`nuxt typecheck`) rather than gluing ad-hoc one-off bitmap hacks.
+
 ## Workflow
 
-1. Read the Campaign and its target publications. Continue only for prepared packs; use `coverText` as the exact title when present, otherwise use the platform pack title.
+1. Read the Campaign and its target publications. Continue only for prepared packs; use `coverText` as the exact headline when present, otherwise use the platform pack title.
 2. Read [references/contract.md](references/contract.md) before constructing a receipt or calling the Studio import endpoint.
-3. Locate the sibling `everything-generator` repository. Use its `cover-generator` Skill and CLI contract instead of reproducing templates, typography, previews, or audits.
-4. Resolve the selected background asset to a local PNG, JPEG, or WebP through an authorized Drive/COS adapter. Never discover credentials, invent asset IDs, or persist tokens.
-5. Create or update one `cover.json`, then run `pnpm cover -- render-all --project PATH`. Inspect every requested platform cover, preview sheet, audit report, and `output/manifest.json`. For Bilibili, include the mobile-space 16:9 preview with latest badge and bottom stats/duration overlays. Carry overflow, cropping, and occlusion warnings into the receipt; text baked into a background image still requires visual inspection.
-6. Preserve user-approved Chinese wording. Correct recoverable overflow at most twice; stop for human judgment if shortening changes meaning or cropping hides essential content.
-7. Upload `cover.json`, `manifest.json`, requested platform covers, and audit reports through the authorized asset adapter. Calculate each cover SHA-256 from the uploaded bytes.
-8. Construct the versioned Campaign cover receipt. Submit it to Studio only when every referenced upload succeeded and the Campaign revision still matches.
-9. Report the Studio receipt, project reference, per-platform asset references, warnings, and any remaining manual decision.
+3. Locate the sibling `everything-generator` repository and its `cover-generator` Skill / CLI contract.
+4. Resolve verified local PNG/JPEG/WebP inputs (background or `daylight` showcase assets) through an authorized Drive/COS adapter or verified Campaign pack workspace. Never discover credentials, invent asset IDs, or persist tokens.
+5. Create or update one `cover.json` and run `render-all` across all enabled presets (`bilibili`, `douyin`, `xiaohongshu`, `wechat-channels`).
+6. Visually inspect EVERY generated `cover.png`, Bilibili `preview-sheet.png` (5-scene overlays + mobile `最新` badge), `audit-report.md`, and `output/manifest.json`:
+   - Check optical vertical alignment & stroke weight inside Liquid Glass capsules and collage badges.
+   - Check contrast on both full-size renders and small feed cards (`~360px`), and ensure left/bottom safe zones clear Bilibili's stats/duration chrome.
+   - Stop for human judgment if text shortening alters meaning or essential content is cropped.
+7. Calculate SHA-256 checksums for every uploaded/local deliverable (`SHA256SUMS`, `publication-preparation.json`).
+8. If an authorized Drive/Studio receipt endpoint is active for this Campaign, upload the package and submit the versioned receipt only when every referenced upload succeeded and `expectedRevision` still matches. Otherwise store verified local artifacts awaiting human review & Codex draft preparation (`nativePublicationAuthorized: false`).
+9. Report clickable `file://` paths, dimensions, SHA-256 verification status, audit warnings (`warnings: []`), and any remaining human decision.
 
 ## Failure behavior
 
-- If no upload adapter is available, return `requires_action` with absolute local paths. Do not fabricate a successful Studio receipt.
-- If a target is not Bilibili or Douyin, return `requires_action` until Everything Generator has an explicit preset. Never substitute another platform ratio; the publication pack can bind a separately prepared integrity-pinned cover or first-image asset.
-- If the Campaign revision changed, do not retry against the new revision automatically; regenerate from the new publication packs.
-- If one platform fails, do not import a partial result. Preserve local outputs and identify the failing platform.
-- Never publish content or approve a publication. This Skill ends with assets waiting for human approval.
-
-## Boundaries
-
-- Studio owns Campaigns, publication packs, approvals, hashes, and durable receipts.
-- Everything Generator owns `CoverDocument`, templates, rendering, previews, and audits.
-- Drive/COS owns binary assets.
-- This Skill owns one bounded orchestration run and no durable state.
+- If no upload adapter is available, return `requires_action` / prepared local status with absolute paths. Do not fabricate a successful Studio receipt.
+- For platforms outside the 4 fixed generator presets (`weibo`, `x`, `bilibili` horizontal cross-posts), bind the matching `16:9` landscape cover (`bilibili` preset) or separately prepared asset in the publication pack when appropriate — never stretch a portrait cover to landscape.
+- If the Campaign revision changed, do not retry automatically; regenerate from the updated publication packs.
+- Never publish or approve content autonomously.

@@ -16,7 +16,7 @@ export default antfu({
     '**/dist/**',
   ],
 }).append(nuxt(), {
-  files: ['packages/xiaoyun-motion/preview/**/*.vue'],
+  files: ['packages/xiaoyun-motion/preview/**/*.vue', 'packages/still-motion/preview/**/*.vue'],
   rules: {
     // The standalone viewer uses YunLeFun tokens and component styles, without UnoCSS.
     'unocss/order': 'off',

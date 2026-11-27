@@ -38,6 +38,15 @@ export const skillRecipes: SkillRecipe[] = [
     availability: 'ready',
   },
   {
+    id: 'still-motion-character-video',
+    title: '制作 2.5D/3D 静止系角色视频',
+    description: '把画师分层 PSD 或 AI 双向剥离拆层素材编译为带真 3D 景深拉焦、刚柔骨骼、多机位切镜与 Rig QA 门禁的 60fps 静止系动态视频，并提供本地调参工作台。',
+    trigger: '角色立绘需要保留原画笔触与人设细节制作静止系 MAD、卡点 PV 或人物动态预览时',
+    inputs: ['分层 PSD 或 rig.json 资产清单', '可选立体声节拍音轨', '导演预设（百舌谷多机位 / 卡点推拉 / 柔焦呼吸）'],
+    outputs: ['Rig QA 体检报告与极限姿态图', '实时 WebGL2 调参工作台（pnpm still:motion preview）', 'HyperFrames 编译工程与 60fps 校验成片'],
+    availability: 'ready',
+  },
+  {
     id: 'finalize-campaign-video',
     title: '收口 Campaign 视频',
     description: '检查 HyperFrames 工程，或校验 ChatCut / Remotion 导出的成片；比对 Drive 哈希并生成统一母版回执。',

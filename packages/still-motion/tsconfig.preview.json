@@ -1,0 +1,7 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "types": ["vite/client"]
+  },
+  "include": ["preview/**/*.ts", "preview/**/*.vue", "src/engine.ts", "src/types.ts", "src/constants.ts"]
+}

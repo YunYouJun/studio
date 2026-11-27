@@ -1,0 +1,33 @@
+{
+  "name": "@yunyoujun/studio-still-motion",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "build": "vite build",
+    "cli": "tsx src/cli.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json && vue-tsc --noEmit -p tsconfig.preview.json"
+  },
+  "dependencies": {
+    "@lucide/vue": "catalog:frontend",
+    "@yunlefun/ui": "catalog:frontend",
+    "@yunlefun/vue": "catalog:frontend",
+    "gsap": "catalog:frontend",
+    "reka-ui": "catalog:frontend",
+    "vue": "catalog:frontend",
+    "zod": "catalog:platform"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:dev",
+    "@vitejs/plugin-vue": "catalog:build",
+    "sass": "catalog:build",
+    "tsx": "catalog:dev",
+    "typescript": "catalog:dev",
+    "vite": "catalog:build",
+    "vitest": "catalog:testing",
+    "vue-tsc": "catalog:build"
+  }
+}

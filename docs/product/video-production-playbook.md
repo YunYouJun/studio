@@ -4,7 +4,7 @@
 
 ## 参考依据与取舍
 
-2026-09-26 阅读一只桌子的 [Table-VideoSOP，commit b0f61e2](https://github.com/duoduoler-ops/Table-VideoSOP/tree/b0f61e234e911691b8685512bd0c443dd1900a77)。重点参考其 [制作 SOP](https://github.com/duoduoler-ops/Table-VideoSOP/blob/b0f61e234e911691b8685512bd0c443dd1900a77/docs/02_制作SOP.md)、[镜头剧本](https://github.com/duoduoler-ops/Table-VideoSOP/blob/b0f61e234e911691b8685512bd0c443dd1900a77/templates/镜头剧本.template.md)、[验收与返修](https://github.com/duoduoler-ops/Table-VideoSOP/blob/b0f61e234e911691b8685512bd0c443dd1900a77/docs/04_验收与返修.md)、[DESIGN 建立与校验](https://github.com/duoduoler-ops/Table-VideoSOP/blob/b0f61e234e911691b8685512bd0c443dd1900a77/docs/09_DESIGN建立与校验.md)和[复盘模板](https://github.com/duoduoler-ops/Table-VideoSOP/blob/b0f61e234e911691b8685512bd0c443dd1900a77/templates/复盘.template.md)。
+2026-09-26 首次阅读一只桌子的 [Table-VideoSOP，commit b0f61e2](https://github.com/duoduoler-ops/Table-VideoSOP/tree/b0f61e234e911691b8685512bd0c443dd1900a77)；2026-11-26 同步吸收至 [commit 4968fe4（2026-11-22）](https://github.com/duoduoler-ops/Table-VideoSOP/tree/4968fe4e33b3bb52f31a3d5cbff0bab570a4eb80)。重点参考其 [制作 SOP](https://github.com/duoduoler-ops/Table-VideoSOP/blob/4968fe4e33b3bb52f31a3d5cbff0bab570a4eb80/docs/02_制作SOP.md)、[镜头剧本](https://github.com/duoduoler-ops/Table-VideoSOP/blob/4968fe4e33b3bb52f31a3d5cbff0bab570a4eb80/templates/镜头剧本.template.md)、[验收与返修](https://github.com/duoduoler-ops/Table-VideoSOP/blob/4968fe4e33b3bb52f31a3d5cbff0bab570a4eb80/docs/04_验收与返修.md)、[DESIGN 建立与校验](https://github.com/duoduoler-ops/Table-VideoSOP/blob/4968fe4e33b3bb52f31a3d5cbff0bab570a4eb80/docs/09_DESIGN建立与校验.md)、[复盘模板](https://github.com/duoduoler-ops/Table-VideoSOP/blob/4968fe4e33b3bb52f31a3d5cbff0bab570a4eb80/templates/复盘.template.md)，以及 MIT 许可的 `scripts/stillness.mjs` 运动体检和 `motion-kit` 物理默认件（已分别落地为 `pnpm video:stillness` 与 `scripts/video/motion-kit.mjs`）。
 
 动画表演与运动设计参考 [DESIGN.md 的动画原则资料](../../DESIGN.md#已确认的动画方法)，其中收录 CLIP STUDIO 的中文解释与示例、维基百科术语索引和既有 Adobe 英文参考。按镜头目的选择适用原则；本期动作参数与已采用样片仍在 Brief 中固定具体版本。
 
@@ -36,11 +36,33 @@
 | 已采用视觉约定、脚本、分镜及稳定素材引用 | 私有内容仓库的 `brief.md`、`script.md`、`storyboard.md` 与现有资产清单 |
 | 当前阶段、下一步、所选 Takes、审片意见、批准、发布和指标 | Studio 控制数据；不再建 Markdown 进度／审批台账 |
 | 工程、预览、抽帧、测量日志 | 被忽略的本地制作工作区；需持久化的二进制交给 Drive/COS |
+| 视频分类归档与多端取用副本 | Google Drive `YunYouJun-Videos/<project>/<YYYY-MM-campaign-slug>/`；与 Studio 自有 Drive/COS 审片回执互补，不替代 `assets.yunyoujun.cn` |
 | 正面范例 | 笔记或 Brief 引用媒体资产 ID、哈希、时间段和适用条件；媒体仍在 Drive/COS |
 | 定性制作复盘 | 该期飞书笔记；引用 Studio 原始审片意见，避免维护第二份问题状态 |
 | 可公开的通用方法 | 脱敏、审阅后整理到 `YunYouJun/docs`；本页保留 Studio 接入约定 |
 
 采用过程继续使用[现有制作稿入口](./production-workflow.md#制作稿采用)。模板中的栏目是 Markdown 内容，不是新增请求字段；不向 API 发送 `design`、`segments`、`qaStatus` 等虚构字段。
+
+### Google Drive 视频分类归档约定
+
+```text
+YunYouJun-Videos/
+├── _shared/                     # 通用资产（小云 Q 版素材、片头片尾、字体、常用 BGM/SFX）
+└── <project>/                   # 对应项目仓库短名，如 life、cook、ak-ui
+    └── <YYYY-MM-campaign-slug>/ # 对应一次企划，如 2026-11-ios-1.0-launch
+        ├── 01-brief-and-script/ # 定稿 Brief、口播稿、分镜快照（Markdown / PDF）
+        ├── 02-recordings/       # 原始录屏、实拍截图、品牌资产快照
+        ├── 03-audio/            # 选定口播 Take、BGM、SRT 字幕
+        ├── 04-renders/          # 最终成片（16x9 / 9x16 / 预告版）与校验报告 / SHA-256
+        ├── 05-covers/           # 各平台封面图
+        └── 06-archive/          # 去依赖后的可复现工程归档（不含 node_modules、.hyperframes、缓存）
+```
+
+1. 本地制作和高频渲染仍在被忽略的 `.studio/videos/` 完成，阶段成品核验后再归档到 Google Drive。
+2. Google Drive 用于分类归档与跨端预览/分享；Studio 控制面审片回执与公开静态资源（`assets.yunyoujun.cn`）仍走自有 Drive / COS。
+3. 严禁上传 `node_modules/`、`.hyperframes/`、未筛选中间缓存或 `.env*` 等私密凭证；`06-archive/` 归档前须解引用外部软链接，确保自包含。
+4. 默认保持私有权限，未经作者明确要求不开启公网任意访问（`anyone`）。
+5. **只上传定稿与必要复现资产（不传废稿）**：云盘仅归档已确认的定稿成片（及 `MANIFEST.json` / SHA-256 清单）；探索阶段的废稿或已被新版替代的过渡版本不上云盘，并在本地 `.studio/videos/` 中按需清理。
 
 ## 当前默认制作顺序
 
@@ -51,9 +73,9 @@
 使用[按需填写模板](../templates/video-production.md)，由 Agent 从已有材料整理，作者只判断有分歧的创作选择。
 
 1. 复用已有栏目设定、产品品牌和已采用成片。在 Brief 写清适用的配色、字体、构图、字幕安全区、运动方式与允许变化；静态和动态分别引用证据。未知项写待验证，不能从一张截图推断动画参数。复杂系列确需独立 `DESIGN.md` 时只引用其精确版本，不另抄一套参数。
-2. 按叙事目的、视觉关系、制作路线或风险变化分段。每段回答声音已提供的信息、画面新增的证据／关系／情绪、必需文字和素材来源；不按一句话一镜头机械切割。
-3. 先写主体的起点 → 动作 → 结果，再划镜头；说明视线、阅读停顿与每个接点延续的主体、动作、因果或注意力，以及切换动机，最后选择 Shotcraft 卡片或设计图。保留必要的阅读与情绪停顿，不为持续运动添加无关装饰。
-4. 选定配音或口播 Take 后，核对内容、顺序、停顿与实际时间。规划估时明确标为估计，字幕区间不能冒充逐词起音。静音作品写明其独立时基。
+2. 按叙事目的、视觉关系、制作路线或风险变化分段，先写各段看点与「镜头怎么走」。每段回答声音已提供的信息、画面新增的证据／关系／情绪、必需文字和素材来源；尽量每句有分量的配音安排一次有份量的画面变化或取景切换，不按一句话一镜头机械切割；若涉及分层、视差、透视或真实 3D，在分镜开头列出《全片空间镜头表》统一评估观看收益与阅读代价。
+3. 先写主体的起点 → 动作 → 结果，再划镜头；说明视线、阅读停顿与每个接点延续的主体、动作、因果或注意力，以及切换动机，最后选择 Shotcraft 卡片或设计图。保留必要的阅读与情绪停顿，不为持续运动添加无关装饰；同章内容优先连续演进，不用一帧硬切清场。
+4. 选定配音或口播 Take 后，核对内容、顺序、停顿与实际时间。规划估时明确标为估计，字幕区间不能冒充逐词起音。静音作品写明其独立时基。编写含录屏的剧本时，当场核对源片真实区间，找不到或看不清立刻改画法；连续录屏少硬剪、多局部加速。
 5. 优先揭示会造成返工的缺口，并给出替代路线。例如真实录屏缺失时可以先做其他段落，但不能生成一个结果界面冒充产品证据。生成素材可表达隐喻和情绪；参考图分别注明角色、画风、构图等职责。
 
 这些工作合并进已有制作稿预览和审片，不新增逐表审批。既有明确授权继续有效；只有尚未决定且确实影响结果的选择才询问。
@@ -63,6 +85,8 @@
 **同类型**需要视觉系统、对象变化方式、镜头方式及观看条件仍适用。记录一个准确的已采用范例，完成后比较主体可读尺度、信息推进和阅读节奏。换成竖屏或明显更密集的文字时，重新检查变化的条件。
 
 **新类型或高返工风险**先做一段覆盖难点的实际预览，例如复杂遮挡、对象交接或新的空间运镜；写明验证问题和通过条件。沿用已有样片／预览确认，确认后登记为下次范例。无风险时跳过，不能以简单标题动画证明复杂交互已通过。
+
+- **物理动效与声音节制**：程序化动效可调用 [scripts/video/motion-kit.mjs](../../scripts/video/motion-kit.mjs)，按职责区分缓动曲线（`ease.camera` / `push` / `reveal` / `travel` / `process` / `leave` / `fall`），并用 `LAG`、重力下落挤压回弹 `drop` 与余摆 `sway` 做出分量感；注意快到看不出过程也算突现，字与图只等比缩放，新零件先出样张。同类元素连续出现（如多条列表卡片或标签相继弹出）时，只给首个或重点配一次音效，避免机械连响。
 
 | 常见问题 | 优先检查 |
 | --- | --- |
@@ -78,9 +102,12 @@
 
 ## 审片与返修：先确定影响范围
 
-沿用现有母版回执和 Studio 审片。技术检查、画面审看、声音审听分别写实际结果：通过、未通过、未验证、不适用及原因。每项注明对象哈希、范围与证据；这些是交接文字，不是新的 API 枚举。首次完整交付需要正常速度审看、审听最终文件；无法执行就写未验证，交由作者在现有审片入口完成。
+沿用现有母版回执和 Studio 审片。技术检查、画面审看、声音审听分别写实际结果：通过、未通过、未验证、不适用及原因。每项注明对象哈希、范围与证据；这些是交接文字，不是新的 API 枚举。
 
-已有 Studio 审片意见保留作者原话。新反馈在授权写回时使用现有审片接口，绑定当前预览与时间点；Agent 的诊断与修复建议单独表述。修改前整理「改什么、保持什么、复查什么」，不要把用户意见改写后冒充原话。
+- **草稿交接与同帧候选**：未采用的草稿阶段仅交付预览路径、检查结果与三行关键说明；当视觉方向或风格有两种理解且全片重渲成本高时，先做**同帧候选**（同一帧并排 2–3 套方案）由作者选定再渲染。
+- **渲染器无关运动体检**：成片渲染后可运行 `pnpm video:stillness --video <mp4> --out <dir> [--cut ...] [--reading ...]` 排查逐帧静止、32×18 粗粒度构图久停以及同章内的一帧硬切；首次完整交付仍需要 1 倍速正常审看、审听最终文件，任何自动体检与抽帧不能替代人工审看。
+
+已有 Studio 审片意见保留作者原话。新反馈在授权写回时使用现有审片接口，绑定当前预览与时间点；Agent 的诊断与修复建议单独表述。修改前整理「改什么、保持什么、复查什么」，不要把用户意见改写后冒充原话；返修先局部试渲并跑完检查、附改前改后同帧对照后再递增版本号。
 
 | 本次变化 | 复查范围 |
 | --- | --- |
@@ -105,4 +132,4 @@
 
 ## 来源与改编
 
-本页与配套模板、相关 Skill 补充基于一只桌子的 Table-VideoSOP 文本改编，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 署名；有改动：收敛到 Studio 既有存储与审批入口、按需取用模板、保持制作引擎和已获授权、移除默认并行与固定参数。未引入上游代码、封面、截图或角色素材。详见[第三方声明](../../THIRD_PARTY_NOTICES.md#table-videosop)。
+本页与配套模板、相关 Skill 补充基于一只桌子的 Table-VideoSOP 文本改编，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 署名；[scripts/video/stillness.mjs](../../scripts/video/stillness.mjs) 与 [scripts/video/motion-kit.mjs](../../scripts/video/motion-kit.mjs) 基于上游 MIT 许可代码改编（同步至 commit `4968fe4e33b3bb52f31a3d5cbff0bab570a4eb80`）。有改动：收敛到 Studio 既有存储与审批入口、按需取用模板、保持制作引擎和已获授权、移除默认并行与强制人工外部生图绑定，并按 ESM / `@antfu/eslint-config` 与 macOS 符号链接适配工具脚本。未引入上游封面、截图或角色素材。详见[第三方声明](../../THIRD_PARTY_NOTICES.md#table-videosop)。

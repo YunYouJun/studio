@@ -61,3 +61,26 @@ pnpm video:receipt master --campaign .studio/video/campaign.json --verification 
 在视频页「导入母版回执」选择 `master.json`。接口沿用 `POST /api/campaigns/:id/master/import`；旧回执仍兼容，新生成的预览包含 `production` 证据。源稿冲突时重新读取和制作，不能手改版本号绕过。
 
 `projectRef` 仅是工程引用；要可恢复，需另行保存并实际重开验证工程及依赖素材。二进制工程包留在本地忽略目录或 Drive/COS，Git 只记录稳定引用。
+
+## 运动静止与换场体检（stillness）
+
+渲染出预览或成片 MP4 后，可运行渲染器无关的像素级运动体检（改编自 `Table-VideoSOP` `scripts/stillness.mjs`，MIT 许可）：
+
+```bash
+pnpm video:stillness --video .studio/videos/<project>/renders/preview.mp4 --out .studio/videos/<project>/snapshots/stillness [--cut 45.35,73.26,...] [--reading 186.5:193]
+```
+
+工具会一次检测三件事，并生成 `stillness.json`、`stillness.svg` 与 `stillness.png`：
+
+1. **逐帧静止**：`30fps` 缩放至 `480×270` 灰度，统计读字窗口之外变化面积 `< 0.5%` 的帧占比与最长连续静止时长（提示假静态停顿）。
+2. **构图多久没变**：`10fps` 缩放至 `32×18` 极低分辨率灰度网格，过滤粒子闪烁和细微装饰抖动，识别“PPT 卡片配微动”的伪动态。
+3. **一帧换场**：定位单帧剧烈突变并对比 `240×136` 轮廓留存度（`< 30%` 判定为整场切换），用于排查同一章内无过渡的硬切；章间转场用 `--cut` 显式登记。
+
+> 诊断结果仅作排查与复盘信号，不替代 1 倍速人工审看、审听与 `studio-video.mjs` / Studio 审片回执。
+
+## 通用物理动效默认件（motion-kit）
+
+[motion-kit.mjs](./motion-kit.mjs) 提供零依赖的纯 ESM 物理动效原语（改编自 `Table-VideoSOP` `assets/motion/production-core/{timing,motion-kit}.cjs`，MIT 许可），可直接导入 Node / 剧本排时脚本，或使用 `esbuild --bundle --format=iife --global-name=MotionKit` 打包给 HyperFrames 合成页面调用：
+
+- **职责分明的速度曲线**：`ease.camera`、`ease.push`、`ease.reveal`、`ease.travel`、`ease.process`、`ease.leave`、`ease.fall`、`createTiming`。
+- **因果滞后与物理响应**：`LAG`（`near` 3 帧 / `mid` 5 帧 / `far` 7 帧，按 60fps 换算秒）、`drop`（重力下落 + 落地挤压回弹 + 附属件延迟下压）、`actionEnvelope`（预备压缩 → 拉伸放出 → 回正）、`dampedStep`、`sway`、`press`、`shake`、`respond`、`chain`、`findGaps`。

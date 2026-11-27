@@ -27,6 +27,7 @@ pnpm build
 - The private Git content repository owns editable Campaign Markdown, pack/handoff drafts and stable asset-reference manifests.
 - Each script/storyboard has one declared authoring source. For Feishu-authored content, Git production text is derived through adoption; edit the Feishu master before adopting a new revision. Change authoring ownership only after a verified handover, never because access failed. See `docs/product/creative-notes.md`.
 - Drive/COS owns binary media. Persist asset identifiers, never duplicate video files here.
+- Google Drive (`YunYouJun-Videos/`) serves as the categorized archive and multi-device sharing library for finalized renders, raw recordings, covers, and portable project archives (excluding `node_modules/` and caches); it complements, and does not replace, Studio Drive/COS receipts or public CDN publishing. See `docs/product/video-production-playbook.md`.
 - Skills execute bounded actions and return receipts. They do not own durable campaign state.
 - Public operating knowledge belongs in `YunYouJun/docs`; private credentials and runtime data never do.
 - Keep new capabilities in this monorepo until they have an independent audience, release lifecycle or security boundary.

@@ -15,11 +15,10 @@ interface LockLeaseMetadata {
   heartbeatAt?: number
   lockId?: string
   startedAt?: number
-  state?: 'aborted' | 'active' | 'released'
+  state?: 'aborted' | 'active' | 'claiming' | 'released'
 }
 
 interface EpochInspectionResult {
-  fenced: boolean
   lockId?: string
   nextHbSeq: number
   status: 'aborted' | 'fresh' | 'missing' | 'released' | 'stale'
@@ -27,7 +26,6 @@ interface EpochInspectionResult {
 
 interface PriorStaleEpoch {
   epochName: string
-  fenced: boolean
   lockId?: string
   nextHbSeq: number
 }
@@ -81,9 +79,11 @@ function parseLockMetadata(raw: string): LockLeaseMetadata | undefined {
     ? 'released'
     : record.state === 'aborted'
       ? 'aborted'
-      : record.state === 'active'
-        ? 'active'
-        : undefined
+      : record.state === 'claiming'
+        ? 'claiming'
+        : record.state === 'active'
+          ? 'active'
+          : undefined
 
   return { fenced, heartbeatAt, lockId, startedAt, state }
 }
@@ -166,16 +166,16 @@ async function isLegacyLockFresh(
 async function inspectOwnerHeartbeats(
   epochDir: string,
   lockId: string | undefined,
-): Promise<{ fenced: boolean, freshUnknown: boolean, lastBeatMs: number, nextHbSeq: number }> {
+): Promise<{ freshUnknown: boolean, lastBeatMs: number, nextHbSeq: number }> {
   if (!lockId)
-    return { fenced: false, freshUnknown: false, lastBeatMs: 0, nextHbSeq: 1 }
+    return { freshUnknown: false, lastBeatMs: 0, nextHbSeq: 1 }
 
   let entries: string[]
   try {
     entries = await readdir(epochDir)
   }
   catch {
-    return { fenced: false, freshUnknown: true, lastBeatMs: 0, nextHbSeq: 1 }
+    return { freshUnknown: true, lastBeatMs: 0, nextHbSeq: 1 }
   }
 
   const ownedSeqs: Array<{ name: string, seq: number }> = []
@@ -187,7 +187,6 @@ async function inspectOwnerHeartbeats(
   ownedSeqs.sort((left, right) => right.seq - left.seq)
 
   const highestSeq = ownedSeqs[0]?.seq ?? 0
-  let fenced = false
   let lastBeatMs = 0
 
   for (const item of ownedSeqs) {
@@ -198,22 +197,19 @@ async function inspectOwnerHeartbeats(
         stat(hbPath),
       ])
       const parsed = parseLockMetadata(raw)
-      if (parsed?.fenced) {
-        fenced = true
+      if (parsed?.fenced)
         continue
-      }
       lastBeatMs = parsed?.heartbeatAt ?? hbStat.mtimeMs
       break
     }
     catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT')
         continue
-      return { fenced, freshUnknown: true, lastBeatMs: 0, nextHbSeq: highestSeq + 1 }
+      return { freshUnknown: true, lastBeatMs: 0, nextHbSeq: highestSeq + 1 }
     }
   }
 
   return {
-    fenced,
     freshUnknown: false,
     lastBeatMs,
     nextHbSeq: highestSeq + 1,
@@ -237,7 +233,6 @@ async function inspectEpochLock(
   }
   catch (error) {
     return {
-      fenced: false,
       nextHbSeq: 1,
       status: (error as NodeJS.ErrnoException).code === 'ENOENT' ? 'missing' : 'fresh',
     }
@@ -245,16 +240,15 @@ async function inspectEpochLock(
 
   const parsed = parseLockMetadata(raw)
   if (parsed?.state === 'released') {
-    return { fenced: false, lockId: parsed.lockId, nextHbSeq: 1, status: 'released' }
+    return { lockId: parsed.lockId, nextHbSeq: 1, status: 'released' }
   }
   if (parsed?.state === 'aborted') {
-    return { fenced: false, lockId: parsed.lockId, nextHbSeq: 1, status: 'aborted' }
+    return { lockId: parsed.lockId, nextHbSeq: 1, status: 'aborted' }
   }
 
   const hb = await inspectOwnerHeartbeats(epochDir, parsed?.lockId)
   if (hb.freshUnknown) {
     return {
-      fenced: hb.fenced,
       lockId: parsed?.lockId,
       nextHbSeq: hb.nextHbSeq,
       status: 'fresh',
@@ -266,7 +260,6 @@ async function inspectEpochLock(
     hb.lastBeatMs,
   )
   return {
-    fenced: hb.fenced,
     lockId: parsed?.lockId,
     nextHbSeq: hb.nextHbSeq,
     status: referenceNowMs - lastBeatMs <= staleAfterMs ? 'fresh' : 'stale',
@@ -288,75 +281,101 @@ async function listEpochLocks(epochDir: string): Promise<Array<{ epoch: number, 
 
 async function writeEpochState(
   epochPath: string,
-  state: 'aborted' | 'released',
+  state: 'aborted' | 'active' | 'released',
   lockId: string,
   startedAt: number,
-): Promise<void> {
+  heartbeatAt = Date.now(),
+): Promise<boolean> {
   try {
     await writeFile(epochPath, JSON.stringify({
-      heartbeatAt: Date.now(),
+      heartbeatAt,
       lockId,
       startedAt,
       state,
     }), 'utf8')
+    return true
   }
-  catch {}
+  catch {
+    return false
+  }
 }
 
-async function fencePriorHeartbeat(
+async function arePredecessorsSafe(
   epochDir: string,
-  priorStale: PriorStaleEpoch,
+  priorStales: PriorStaleEpoch[],
+  staleAfterMs: number,
+): Promise<boolean> {
+  for (const prior of priorStales) {
+    const inspection = await inspectEpochLock(epochDir, prior.epochName, Date.now(), staleAfterMs)
+    if (inspection.status === 'fresh')
+      return false
+  }
+  return true
+}
+
+async function fencePredecessors(
+  epochDir: string,
+  priorStales: PriorStaleEpoch[],
   claimedByEpoch: number,
   staleAfterMs: number,
 ): Promise<boolean> {
-  if (priorStale.lockId && !priorStale.fenced) {
-    const fencePath = join(epochDir, `hb-${priorStale.lockId}-${priorStale.nextHbSeq}.json`)
+  const nextSeqByLockId = new Map<string, number>()
+  for (const prior of priorStales) {
+    if (!prior.lockId)
+      continue
+    const existing = nextSeqByLockId.get(prior.lockId) ?? 0
+    if (prior.nextHbSeq > existing)
+      nextSeqByLockId.set(prior.lockId, prior.nextHbSeq)
+  }
+
+  for (const [targetLockId, targetSeq] of nextSeqByLockId) {
+    const fencePath = join(epochDir, `hb-${targetLockId}-${targetSeq}.json`)
     try {
       const fenceHandle = await open(fencePath, 'wx')
       try {
         await fenceHandle.writeFile(JSON.stringify({
           fenced: true,
           fencedByEpoch: claimedByEpoch,
-          lockId: priorStale.lockId,
+          lockId: targetLockId,
         }))
       }
       finally {
         await fenceHandle.close().catch(() => {})
       }
     }
-    catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'EEXIST') {
-        // The owner just created nextHbSeq (or another contender raced); treat owner as active.
-        return false
-      }
+    catch {
       return false
     }
   }
 
-  const recheck = await inspectEpochLock(epochDir, priorStale.epochName, Date.now(), staleAfterMs)
-  return recheck.status !== 'fresh'
+  return arePredecessorsSafe(epochDir, priorStales, staleAfterMs)
 }
 
-async function collectProtectedLockIds(epochDir: string): Promise<Set<string>> {
-  const protectedIds = new Set<string>()
-  let epochs: Array<{ epoch: number, name: string }>
-  try {
-    epochs = await listEpochLocks(epochDir)
-  }
-  catch {
-    return protectedIds
-  }
+/** Explicit fail-closed allowlist: returns only lockIds proven released or aborted with zero read errors. */
+async function collectDisposableLockIds(epochDir: string, ownedLockId: string): Promise<Set<string>> {
+  const disposable = new Set<string>()
+  const nonDisposable = new Set<string>([ownedLockId])
 
-  for (const entry of epochs) {
-    try {
+  try {
+    const epochs = await listEpochLocks(epochDir)
+    for (const entry of epochs) {
       const raw = await readFile(join(epochDir, entry.name), 'utf8')
       const parsed = parseLockMetadata(raw)
-      if (parsed?.lockId && parsed.state !== 'released' && parsed.state !== 'aborted')
-        protectedIds.add(parsed.lockId)
+      if (!parsed?.lockId)
+        continue
+      if (parsed.state === 'released' || parsed.state === 'aborted')
+        disposable.add(parsed.lockId)
+      else
+        nonDisposable.add(parsed.lockId)
     }
-    catch {}
   }
-  return protectedIds
+  catch {
+    return new Set()
+  }
+
+  for (const id of nonDisposable)
+    disposable.delete(id)
+  return disposable
 }
 
 async function cleanupSupersededArtifacts(
@@ -369,8 +388,7 @@ async function cleanupSupersededArtifacts(
 ): Promise<void> {
   if (ownedEpoch > 0) {
     const retentionMs = Math.max(staleAfterMs * 4, 10_000)
-    const protectedLockIds = await collectProtectedLockIds(epochDir)
-    protectedLockIds.add(ownedLockId)
+    const disposableLockIds = await collectDisposableLockIds(epochDir, ownedLockId)
 
     try {
       const entries = await readdir(epochDir)
@@ -388,7 +406,7 @@ async function cleanupSupersededArtifacts(
         }
 
         const hbMatch = HB_SEQ_PATTERN.exec(name) ?? HB_LEGACY_PATTERN.exec(name)
-        if (hbMatch && !protectedLockIds.has(hbMatch[1]!)) {
+        if (hbMatch && disposableLockIds.has(hbMatch[1]!)) {
           const hbPath = join(epochDir, name)
           try {
             const hbStat = await stat(hbPath)
@@ -430,6 +448,7 @@ export async function withLocalControlLock<T>(
   const retryDelayMs = options.retryDelayMs ?? DEFAULT_LOCK_RETRY_MS
   const staleAfterMs = options.staleAfterMs ?? DEFAULT_STALE_LOCK_MS
   const maxClaimWindowMs = Math.max(1, Math.floor(staleAfterMs / 2))
+  const maxHbWriteWindowMs = Math.max(1, Math.floor(staleAfterMs / 3))
   const legacyLockPath = join(controlDirectory, LEGACY_LOCK_NAME)
   const legacyMetaPath = join(controlDirectory, LEGACY_LOCK_META_NAME)
   const epochDir = join(controlDirectory, EPOCH_DIRECTORY_NAME)
@@ -440,15 +459,20 @@ export async function withLocalControlLock<T>(
   let myEpoch = -1
   let lockId = ''
   let startedAt = 0
+  let attempt = 0
 
   while (true) {
     // Sample before reading legacy/epoch state so slow reads count against the claim window.
     const claimAttemptAt = Date.now()
+    if (attempt > 0 && claimAttemptAt >= deadline)
+      throw new Error(`Timed out waiting for local Studio control lock: ${epochDir}`)
 
     if (await isLegacyLockFresh(legacyLockPath, claimAttemptAt, staleAfterMs)) {
-      if (Date.now() >= deadline)
+      attempt += 1
+      const remainingMs = deadline - Date.now()
+      if (remainingMs <= 0)
         throw new Error(`Timed out waiting for local Studio control lock: ${epochDir}`)
-      await sleep(retryDelayMs)
+      await sleep(Math.min(retryDelayMs, remainingMs))
       continue
     }
 
@@ -457,36 +481,26 @@ export async function withLocalControlLock<T>(
     const epochs = await listEpochLocks(epochDir)
     const nextEpoch = (epochs[0]?.epoch ?? -1) + 1
     let shouldWait = false
-    let needRetryScan = false
-    let priorStale: PriorStaleEpoch | undefined
+    const priorStales: PriorStaleEpoch[] = []
 
     for (const entry of epochs) {
       const inspection = await inspectEpochLock(epochDir, entry.name, claimAttemptAt, staleAfterMs)
-      if (inspection.status === 'aborted')
+      if (inspection.status === 'aborted' || inspection.status === 'missing')
         continue
-      if (inspection.status === 'missing') {
-        needRetryScan = true
-        break
-      }
       if (inspection.status === 'released')
         break
       if (inspection.status === 'fresh') {
         shouldWait = true
         break
       }
-      priorStale = {
+      priorStales.push({
         epochName: entry.name,
-        fenced: inspection.fenced,
         lockId: inspection.lockId,
         nextHbSeq: inspection.nextHbSeq,
-      }
-      break
+      })
     }
 
-    if (needRetryScan)
-      continue
-
-    if (!shouldWait && Date.now() - claimAttemptAt < maxClaimWindowMs) {
+    if (!shouldWait && (attempt === 0 || Date.now() < deadline) && Date.now() - claimAttemptAt < maxClaimWindowMs) {
       const claimPath = join(epochDir, `epoch-${nextEpoch}.lock`)
       let claimHandle: Awaited<ReturnType<typeof open>> | undefined
       let claimed = false
@@ -508,7 +522,7 @@ export async function withLocalControlLock<T>(
             heartbeatAt: timedOutInOpen ? Date.now() : claimAttemptAt,
             lockId: candidateId,
             startedAt: claimAttemptAt,
-            state: timedOutInOpen ? 'aborted' : 'active',
+            state: timedOutInOpen ? 'aborted' : 'claiming',
           }))
         }
         catch (error) {
@@ -532,39 +546,59 @@ export async function withLocalControlLock<T>(
           }
         }
         else if (!timedOutInOpen) {
-          const priorFencedCleanly = priorStale
-            ? await fencePriorHeartbeat(epochDir, priorStale, nextEpoch, staleAfterMs)
+          const allFenced = priorStales.length
+            ? await fencePredecessors(epochDir, priorStales, nextEpoch, staleAfterMs)
             : true
 
-          if (!priorFencedCleanly) {
+          if (!allFenced) {
             await writeEpochState(claimPath, 'aborted', candidateId, claimAttemptAt)
           }
           else {
             await cleanupSupersededArtifacts(epochDir, legacyLockPath, legacyMetaPath, nextEpoch, candidateId, staleAfterMs)
-            const currentEpochs = await listEpochLocks(epochDir)
-            const priorStillSafe = priorStale
-              ? (await inspectEpochLock(epochDir, priorStale.epochName, Date.now(), staleAfterMs)).status !== 'fresh'
-              : true
+            const prePromoteEpochs = await listEpochLocks(epochDir)
+            const prePromoteSafe = await arePredecessorsSafe(epochDir, priorStales, staleAfterMs)
             if (
-              priorStillSafe
-              && !currentEpochs.some(item => item.epoch > nextEpoch)
-              && Date.now() - claimAttemptAt < maxClaimWindowMs
+              !prePromoteSafe
+              || prePromoteEpochs.some(item => item.epoch > nextEpoch)
+              || Date.now() - claimAttemptAt >= maxClaimWindowMs
+              || (attempt > 0 && Date.now() >= deadline)
             ) {
-              myEpoch = nextEpoch
-              lockId = candidateId
-              startedAt = claimAttemptAt
-              break
+              await writeEpochState(claimPath, 'aborted', candidateId, claimAttemptAt)
             }
-            await writeEpochState(claimPath, 'aborted', candidateId, claimAttemptAt)
+            else {
+              const promoted = await writeEpochState(claimPath, 'active', candidateId, claimAttemptAt, claimAttemptAt)
+              if (!promoted) {
+                await writeEpochState(claimPath, 'aborted', candidateId, claimAttemptAt)
+              }
+              else {
+                const postPromoteEpochs = await listEpochLocks(epochDir)
+                const postPromoteSafe = await arePredecessorsSafe(epochDir, priorStales, staleAfterMs)
+                const nowMs = Date.now()
+                if (
+                  postPromoteSafe
+                  && !postPromoteEpochs.some(item => item.epoch > nextEpoch)
+                  && nowMs - claimAttemptAt < maxClaimWindowMs
+                  && (attempt === 0 || nowMs < deadline)
+                ) {
+                  myEpoch = nextEpoch
+                  lockId = candidateId
+                  startedAt = claimAttemptAt
+                  break
+                }
+                await writeEpochState(claimPath, 'aborted', candidateId, claimAttemptAt)
+              }
+            }
           }
         }
       }
     }
 
-    if (Date.now() >= deadline)
+    attempt += 1
+    const remainingMs = deadline - Date.now()
+    if (remainingMs <= 0)
       throw new Error(`Timed out waiting for local Studio control lock: ${epochDir}`)
 
-    await sleep(retryDelayMs)
+    await sleep(Math.min(retryDelayMs, remainingMs))
   }
 
   let released = false
@@ -578,14 +612,21 @@ export async function withLocalControlLock<T>(
     ? setInterval(() => {
         if (released || heartbeatFenced || heartbeatInFlight)
           return
+        const hbTickStartedAt = Date.now()
         const seq = hbSeq + 1
         const hbPath = join(epochDir, `hb-${lockId}-${seq}.json`)
         heartbeatInFlight = (async () => {
           try {
             const hbHandle = await open(hbPath, 'wx')
+            hbSeq = seq
             try {
-              await hbHandle.writeFile(JSON.stringify({ heartbeatAt: Date.now(), lockId, seq }))
-              hbSeq = seq
+              if (Date.now() - hbTickStartedAt < maxHbWriteWindowMs) {
+                await hbHandle.writeFile(JSON.stringify({ heartbeatAt: hbTickStartedAt, lockId, seq }))
+              }
+              else {
+                heartbeatFenced = true
+                await hbHandle.writeFile(JSON.stringify({ fenced: true, lockId, seq }))
+              }
             }
             finally {
               await hbHandle.close().catch(() => {})

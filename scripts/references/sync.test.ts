@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { access, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import process from 'node:process'
 import { afterEach, describe, expect, it } from 'vitest'
 import { FOLDER_MIME_TYPE, MANIFEST_FILENAME } from './constants.mjs'
 import {
@@ -792,5 +793,50 @@ describe('scripts/references/sync', () => {
     })
     await expect(nonRetryRunner(['readonly', 'ls'])).rejects.toThrow(/404/u)
     expect(failAttempts).toBe(1)
+  })
+
+  it('terminates hanging child processes on timeout and only retries readonly timeouts', async () => {
+    const hangingRunner = createGdriveRunner(process.execPath, {
+      killGraceMs: 100,
+      maxRetries: 0,
+      timeoutMs: 150,
+    })
+
+    const startedAt = Date.now()
+    await expect(hangingRunner(['-e', 'setTimeout(() => {}, 30000)'])).rejects.toMatchObject({
+      code: 'ETIMEDOUT',
+      message: expect.stringMatching(/timed out after 150ms/u),
+    })
+    expect(Date.now() - startedAt).toBeLessThan(2000)
+
+    let readonlyAttempts = 0
+    const readonlyRetryRunner = createGdriveRunner('gdrive', {
+      baseDelayMs: 1,
+      maxDelayMs: 1,
+      maxRetries: 2,
+      sleep: async () => {},
+      exec: async () => {
+        readonlyAttempts += 1
+        if (readonlyAttempts === 1)
+          throw Object.assign(new Error('gdrive readonly ls timed out after 150ms'), { code: 'ETIMEDOUT' })
+        return '[]'
+      },
+    })
+    await expect(readonlyRetryRunner(['readonly', 'ls', 'root'])).resolves.toBe('[]')
+    expect(readonlyAttempts).toBe(2)
+
+    let mutateAttempts = 0
+    const mutateNoRetryRunner = createGdriveRunner('gdrive', {
+      baseDelayMs: 1,
+      maxDelayMs: 1,
+      maxRetries: 2,
+      sleep: async () => { throw new Error('Should not retry mutate timeouts') },
+      exec: async () => {
+        mutateAttempts += 1
+        throw Object.assign(new Error('gdrive mutate upload timed out after 150ms'), { code: 'ETIMEDOUT' })
+      },
+    })
+    await expect(mutateNoRetryRunner(['mutate', 'upload', 'file'])).rejects.toMatchObject({ code: 'ETIMEDOUT' })
+    expect(mutateAttempts).toBe(1)
   })
 })

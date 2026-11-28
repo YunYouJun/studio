@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import { execFile } from 'node:child_process'
+import { Buffer } from 'node:buffer'
+import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { copyFile, constants as fsConstants, link, lstat, mkdir, readdir, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -303,26 +304,158 @@ export async function scanLocalReferences(rootDir) {
 }
 
 const RATE_LIMIT_PATTERN = /RATE_LIMIT_EXCEEDED|rateLimitExceeded|userRateLimitExceeded|Quota exceeded for quota metric/iu
+export const DEFAULT_GDRIVE_TIMEOUT_MS = 60_000
+const DEFAULT_GDRIVE_MAX_BUFFER_BYTES = 20 * 1024 * 1024
+const DEFAULT_KILL_GRACE_MS = 1000
 
 export function isDriveRateLimitError(message) {
   return typeof message === 'string' && RATE_LIMIT_PATTERN.test(message)
 }
 
-function defaultExecGdrive(gdriveBin, args) {
+function resolveGdriveTimeoutMs(explicitTimeoutMs) {
+  if (explicitTimeoutMs !== undefined) {
+    assert(Number.isInteger(explicitTimeoutMs) && explicitTimeoutMs > 0, `Invalid timeoutMs: ${explicitTimeoutMs}`)
+    return explicitTimeoutMs
+  }
+  const envRaw = process.env.GDRIVE_TIMEOUT_MS
+  if (envRaw !== undefined && String(envRaw).trim() !== '') {
+    const parsed = Number(envRaw)
+    assert(Number.isInteger(parsed) && parsed > 0, `Invalid GDRIVE_TIMEOUT_MS: ${envRaw}`)
+    return parsed
+  }
+  return DEFAULT_GDRIVE_TIMEOUT_MS
+}
+
+function killChildProcessGroup(child, signal) {
+  if (!child.pid)
+    return
+  if (process.platform !== 'win32') {
+    try {
+      process.kill(-child.pid, signal)
+      return
+    }
+    catch (error) {
+      if (error?.code === 'ESRCH')
+        return
+    }
+  }
+  try {
+    child.kill(signal)
+  }
+  catch {
+    // Ignore errors when the process has already exited.
+  }
+}
+
+function defaultExecGdrive(gdriveBin, args, execOptions = {}) {
+  const timeoutMs = resolveGdriveTimeoutMs(execOptions.timeoutMs)
+  const killGraceMs = Number.isInteger(execOptions.killGraceMs) && execOptions.killGraceMs >= 0
+    ? execOptions.killGraceMs
+    : DEFAULT_KILL_GRACE_MS
+  const maxBufferBytes = Number.isInteger(execOptions.maxBufferBytes) && execOptions.maxBufferBytes > 0
+    ? execOptions.maxBufferBytes
+    : DEFAULT_GDRIVE_MAX_BUFFER_BYTES
+
   return new Promise((resolvePromise, rejectPromise) => {
-    execFile(gdriveBin, args, { encoding: 'utf8', maxBuffer: 20 * 1024 * 1024 }, (error, stdout, stderr) => {
-      if (error) {
-        if (error.code === 'ENOENT') {
-          rejectPromise(Object.assign(new Error(
-            `Unable to find "${gdriveBin}" CLI. The gdrive binary is registered on the Antigravity agent PATH by the gdrive plugin (not the default user shell PATH). Run via Antigravity or pass --gdrive-bin / GDRIVE_BIN.`,
-          ), { code: 'ENOENT' }))
-          return
-        }
-        const detail = [stderr?.trim(), stdout?.trim()].filter(Boolean).join('\n')
-        rejectPromise(new Error(`gdrive ${args.join(' ')} failed: ${detail || error.message}`))
+    const child = spawn(gdriveBin, args, {
+      detached: process.platform !== 'win32',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
+
+    const stdoutChunks = []
+    const stderrChunks = []
+    let totalBytes = 0
+    let settled = false
+    let timedOut = false
+    let overflowed = false
+    let forceKillTimer
+    let timeoutTimer
+
+    const cleanupTimers = () => {
+      if (timeoutTimer)
+        clearTimeout(timeoutTimer)
+      if (forceKillTimer)
+        clearTimeout(forceKillTimer)
+    }
+
+    const settle = (fn) => {
+      if (settled)
+        return
+      settled = true
+      cleanupTimers()
+      fn()
+    }
+
+    const terminate = () => {
+      killChildProcessGroup(child, 'SIGTERM')
+      if (!forceKillTimer) {
+        forceKillTimer = setTimeout(() => {
+          killChildProcessGroup(child, 'SIGKILL')
+          child.stdout?.destroy()
+          child.stderr?.destroy()
+        }, killGraceMs)
+        forceKillTimer.unref?.()
+      }
+    }
+
+    timeoutTimer = setTimeout(() => {
+      if (settled || timedOut || overflowed)
+        return
+      timedOut = true
+      terminate()
+    }, timeoutMs)
+
+    const handleChunk = (target, chunk) => {
+      if (settled || overflowed || timedOut)
+        return
+      totalBytes += chunk.length
+      if (totalBytes > maxBufferBytes) {
+        overflowed = true
+        terminate()
         return
       }
-      resolvePromise(stdout)
+      target.push(chunk)
+    }
+
+    child.stdout?.on('data', chunk => handleChunk(stdoutChunks, chunk))
+    child.stderr?.on('data', chunk => handleChunk(stderrChunks, chunk))
+
+    child.once('error', (error) => {
+      if (error.code === 'ENOENT') {
+        settle(() => rejectPromise(Object.assign(new Error(
+          `Unable to find "${gdriveBin}" CLI. The gdrive binary is registered on the Antigravity agent PATH by the gdrive plugin (not the default user shell PATH). Run via Antigravity or pass --gdrive-bin / GDRIVE_BIN.`,
+        ), { code: 'ENOENT' })))
+        return
+      }
+      settle(() => rejectPromise(new Error(`gdrive ${args.join(' ')} failed: ${error.message}`)))
+    })
+
+    child.once('close', (code, signal) => {
+      if (timedOut) {
+        settle(() => rejectPromise(Object.assign(new Error(
+          `gdrive ${args.join(' ')} timed out after ${timeoutMs}ms (check network or reconnect the gdrive plugin)`,
+        ), { code: 'ETIMEDOUT' })))
+        return
+      }
+
+      if (overflowed) {
+        settle(() => rejectPromise(new Error(
+          `gdrive ${args.join(' ')} exceeded output buffer limit (${maxBufferBytes} bytes)`,
+        )))
+        return
+      }
+
+      const stdout = Buffer.concat(stdoutChunks).toString('utf8')
+      const stderr = Buffer.concat(stderrChunks).toString('utf8')
+      if (code === 0) {
+        settle(() => resolvePromise(stdout))
+        return
+      }
+
+      const detail = [stderr.trim(), stdout.trim()].filter(Boolean).join('\n')
+      settle(() => rejectPromise(new Error(
+        `gdrive ${args.join(' ')} failed: ${detail || `exited with ${signal || code}`}`,
+      )))
     })
   })
 }
@@ -333,16 +466,24 @@ export function createGdriveRunner(gdriveBin = process.env.GDRIVE_BIN || 'gdrive
   const maxDelayMs = Number.isFinite(options.maxDelayMs) && options.maxDelayMs >= 0 ? options.maxDelayMs : 30000
   const sleep = options.sleep ?? (ms => new Promise(resolvePromise => setTimeout(resolvePromise, ms)))
   const exec = options.exec ?? defaultExecGdrive
+  const execOptions = {
+    ...(options.timeoutMs !== undefined ? { timeoutMs: options.timeoutMs } : {}),
+    ...(options.killGraceMs !== undefined ? { killGraceMs: options.killGraceMs } : {}),
+    ...(options.maxBufferBytes !== undefined ? { maxBufferBytes: options.maxBufferBytes } : {}),
+  }
 
   return async (args) => {
+    const isReadonlyCommand = args[0] === 'readonly'
     for (let attempt = 0; ; attempt += 1) {
       try {
-        return await exec(gdriveBin, args)
+        return await exec(gdriveBin, args, execOptions)
       }
       catch (error) {
         const message = error instanceof Error ? error.message : String(error)
-        const isEnoent = error && typeof error === 'object' && error.code === 'ENOENT'
-        if (isEnoent || attempt >= maxRetries || !isDriveRateLimitError(message))
+        const errorCode = error && typeof error === 'object' ? error.code : undefined
+        const retryableRateLimit = isDriveRateLimitError(message)
+        const retryableReadonlyTimeout = errorCode === 'ETIMEDOUT' && isReadonlyCommand
+        if (errorCode === 'ENOENT' || attempt >= maxRetries || (!retryableRateLimit && !retryableReadonlyTimeout))
           throw error
         const delayMs = Math.min(maxDelayMs, baseDelayMs * (2 ** attempt))
         await sleep(delayMs)
@@ -577,7 +718,7 @@ function manifestsDiffer(left, right, config = {}) {
   return JSON.stringify(validateManifest(left, config).entries) !== JSON.stringify(validateManifest(right, config).entries)
 }
 
-export async function initReferences(options = {}, runner = createGdriveRunner(options.gdriveBin)) {
+export async function initReferences(options = {}, runner = createGdriveRunner(options.gdriveBin, { timeoutMs: options.timeoutMs })) {
   const config = resolveLibraryConfig(options)
   const { dir, videosFolderName, driveSubpath, categories } = config
   const folderCache = new Map()
@@ -718,7 +859,7 @@ export function planPush(localFiles, manifest) {
   return { operations, missingLocal }
 }
 
-export async function pushReferences(options = {}, runner = createGdriveRunner(options.gdriveBin)) {
+export async function pushReferences(options = {}, runner = createGdriveRunner(options.gdriveBin, { timeoutMs: options.timeoutMs })) {
   const config = resolveLibraryConfig(options)
   const { dir } = config
   const dryRun = Boolean(options.dryRun)
@@ -954,7 +1095,7 @@ async function installFileExclusive(srcPath, destPath, fsOps = { copyFile, link 
   }
 }
 
-export async function pullReferences(options = {}, runner = createGdriveRunner(options.gdriveBin)) {
+export async function pullReferences(options = {}, runner = createGdriveRunner(options.gdriveBin, { timeoutMs: options.timeoutMs })) {
   const config = resolveLibraryConfig(options)
   const { dir } = config
   const dryRun = Boolean(options.dryRun)
@@ -1131,6 +1272,7 @@ function parseCliArgs(argv, defaults = {}) {
     videosFolderName: defaults.videosFolderName ?? DEFAULT_VIDEOS_FOLDER_NAME,
     driveRootId: undefined,
     gdriveBin: undefined,
+    timeoutMs: undefined,
     dryRun: false,
     force: false,
     json: false,
@@ -1150,17 +1292,26 @@ function parseCliArgs(argv, defaults = {}) {
     else if (token === '--help' || token === '-h') {
       flags.help = true
     }
-    else if (token === '--dir' || token === '--drive-root-id' || token === '--videos-folder-name' || token === '--gdrive-bin') {
+    else if (token === '--dir' || token === '--drive-root-id' || token === '--videos-folder-name' || token === '--gdrive-bin' || token === '--timeout-ms') {
       const value = args[i + 1]
       assert(value && !value.startsWith('--'), `Missing value for ${token}`)
-      if (token === '--dir')
+      if (token === '--dir') {
         flags.dir = value
-      else if (token === '--drive-root-id')
+      }
+      else if (token === '--drive-root-id') {
         flags.driveRootId = value
-      else if (token === '--videos-folder-name')
+      }
+      else if (token === '--videos-folder-name') {
         flags.videosFolderName = value
-      else
+      }
+      else if (token === '--timeout-ms') {
+        const parsedTimeout = Number(value)
+        assert(Number.isInteger(parsedTimeout) && parsedTimeout > 0, `Invalid value for --timeout-ms: ${value}`)
+        flags.timeoutMs = parsedTimeout
+      }
+      else {
         flags.gdriveBin = value
+      }
       i += 1
     }
     else {
@@ -1232,6 +1383,7 @@ export async function runCli(argv = process.argv.slice(2), libraryDefaults = {})
       + `  --drive-root-id <id>         Explicit Google Drive folder ID\n`
       + `  --videos-folder-name <name>  Root videos folder name (default: ${DEFAULT_VIDEOS_FOLDER_NAME})\n`
       + `  --gdrive-bin <path>          Override gdrive CLI binary path\n`
+      + `  --timeout-ms <ms>            Per-command gdrive CLI timeout in ms (default: ${DEFAULT_GDRIVE_TIMEOUT_MS})\n`
       + `  --dry-run                    Plan push/pull without mutating files or Drive\n`
       + `  --force                      Overwrite conflicting local files during pull\n`
       + `  --json                       Print JSON output\n`,

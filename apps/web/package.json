@@ -15,9 +15,7 @@
     "typecheck": "nuxt typecheck"
   },
   "dependencies": {
-    "@cloudbase/js-sdk": "catalog:platform",
     "@lucide/vue": "catalog:frontend",
-    "@yunlefun/sso": "catalog:platform",
     "@yunlefun/ui": "catalog:frontend",
     "@yunlefun/vue": "catalog:frontend",
     "@yunyoujun/studio-core": "workspace:*",
@@ -25,18 +23,15 @@
     "clsx": "catalog:frontend",
     "cos-js-sdk-v5": "catalog:platform",
     "h3": "catalog:platform",
-    "nuxt-auth-utils": "catalog:platform",
     "ofetch": "catalog:platform",
     "reka-ui": "catalog:frontend",
     "tailwind-merge": "catalog:frontend",
     "vue": "catalog:frontend",
-    "ws": "catalog:platform",
     "zod": "catalog:platform"
   },
   "devDependencies": {
     "@iconify-json/simple-icons": "catalog:build",
     "@nuxt/eslint": "catalog:build",
-    "@types/ws": "catalog:dev",
     "@unocss/nuxt": "catalog:build",
     "@vitejs/plugin-vue": "catalog:build",
     "nuxt": "catalog:build",

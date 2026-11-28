@@ -9,8 +9,8 @@ const sessionMock = vi.hoisted(() => ({
   user: { uid: 'owner-1' },
 }))
 
-vi.mock('#imports', () => ({
-  useUserSession: () => ({ user: ref(sessionMock.user) }),
+vi.mock('./useStudioUser', () => ({
+  useStudioUser: () => ({ user: ref(sessionMock.user) }),
 }))
 
 vi.mock('../utils/drive-upload-session', () => ({

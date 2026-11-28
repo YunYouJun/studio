@@ -6,8 +6,10 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { FOLDER_MIME_TYPE, MANIFEST_FILENAME } from './constants.mjs'
 import {
+  createGdriveRunner,
   getReferencesStatus,
   initReferences,
+  isDriveRateLimitError,
   normalizeRelativePath,
   pullReferences,
   pushReferences,
@@ -754,5 +756,41 @@ describe('scripts/references/sync', () => {
     const preservedPath = caughtError.message.match(/original file preserved at ([^)]+)\)/u)?.[1]
     expect(preservedPath).toBeTruthy()
     expect(await readFile(preservedPath, 'utf8')).toBe('edit-A')
+  })
+
+  it('retries transient Google Drive rate limit errors with exponential backoff and fails fast on non-rate-limit errors', async () => {
+    expect(isDriveRateLimitError('Error 403: RATE_LIMIT_EXCEEDED')).toBe(true)
+    expect(isDriveRateLimitError('Error 404: File not found')).toBe(false)
+
+    const delays = []
+    let rateAttempts = 0
+    const retryRunner = createGdriveRunner('gdrive', {
+      baseDelayMs: 100,
+      maxDelayMs: 250,
+      maxRetries: 3,
+      sleep: async (ms) => { delays.push(ms) },
+      exec: async () => {
+        rateAttempts += 1
+        if (rateAttempts <= 3)
+          throw new Error('gdrive mutate upload failed: Error 403: Quota exceeded (RATE_LIMIT_EXCEEDED)')
+        return '{"id":"ok"}'
+      },
+    })
+
+    await expect(retryRunner(['mutate', 'upload'])).resolves.toBe('{"id":"ok"}')
+    expect(rateAttempts).toBe(4)
+    expect(delays).toEqual([100, 200, 250])
+
+    let failAttempts = 0
+    const nonRetryRunner = createGdriveRunner('gdrive', {
+      maxRetries: 3,
+      sleep: async () => { throw new Error('Should not sleep on non-rate-limit errors') },
+      exec: async () => {
+        failAttempts += 1
+        throw new Error('gdrive readonly ls failed: Error 404: Not found')
+      },
+    })
+    await expect(nonRetryRunner(['readonly', 'ls'])).rejects.toThrow(/404/u)
+    expect(failAttempts).toBe(1)
   })
 })

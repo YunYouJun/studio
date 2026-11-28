@@ -302,14 +302,20 @@ export async function scanLocalReferences(rootDir) {
   return files
 }
 
-export function createGdriveRunner(gdriveBin = process.env.GDRIVE_BIN || 'gdrive') {
-  return args => new Promise((resolvePromise, rejectPromise) => {
+const RATE_LIMIT_PATTERN = /RATE_LIMIT_EXCEEDED|rateLimitExceeded|userRateLimitExceeded|Quota exceeded for quota metric/iu
+
+export function isDriveRateLimitError(message) {
+  return typeof message === 'string' && RATE_LIMIT_PATTERN.test(message)
+}
+
+function defaultExecGdrive(gdriveBin, args) {
+  return new Promise((resolvePromise, rejectPromise) => {
     execFile(gdriveBin, args, { encoding: 'utf8', maxBuffer: 20 * 1024 * 1024 }, (error, stdout, stderr) => {
       if (error) {
         if (error.code === 'ENOENT') {
-          rejectPromise(new Error(
+          rejectPromise(Object.assign(new Error(
             `Unable to find "${gdriveBin}" CLI. The gdrive binary is registered on the Antigravity agent PATH by the gdrive plugin (not the default user shell PATH). Run via Antigravity or pass --gdrive-bin / GDRIVE_BIN.`,
-          ))
+          ), { code: 'ENOENT' }))
           return
         }
         const detail = [stderr?.trim(), stdout?.trim()].filter(Boolean).join('\n')
@@ -319,6 +325,30 @@ export function createGdriveRunner(gdriveBin = process.env.GDRIVE_BIN || 'gdrive
       resolvePromise(stdout)
     })
   })
+}
+
+export function createGdriveRunner(gdriveBin = process.env.GDRIVE_BIN || 'gdrive', options = {}) {
+  const maxRetries = Number.isInteger(options.maxRetries) && options.maxRetries >= 0 ? options.maxRetries : 5
+  const baseDelayMs = Number.isFinite(options.baseDelayMs) && options.baseDelayMs >= 0 ? options.baseDelayMs : 2000
+  const maxDelayMs = Number.isFinite(options.maxDelayMs) && options.maxDelayMs >= 0 ? options.maxDelayMs : 30000
+  const sleep = options.sleep ?? (ms => new Promise(resolvePromise => setTimeout(resolvePromise, ms)))
+  const exec = options.exec ?? defaultExecGdrive
+
+  return async (args) => {
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        return await exec(gdriveBin, args)
+      }
+      catch (error) {
+        const message = error instanceof Error ? error.message : String(error)
+        const isEnoent = error && typeof error === 'object' && error.code === 'ENOENT'
+        if (isEnoent || attempt >= maxRetries || !isDriveRateLimitError(message))
+          throw error
+        const delayMs = Math.min(maxDelayMs, baseDelayMs * (2 ** attempt))
+        await sleep(delayMs)
+      }
+    }
+  }
 }
 
 function isValidDriveListItem(item) {

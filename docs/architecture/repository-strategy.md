@@ -22,7 +22,7 @@ Keep a repository separate when it has an independent audience, deploy target, p
 - Keep `starter-monorepo`, `starter-mcp-server` and `tauri-vite-vue` independent templates. Give them a shared GitHub topic and one index page in `docs` instead of merging unrelated runtimes.
 - Keep public projects independent, but let Studio and the personal site provide a single project directory and consistent status labels.
 - Publish reusable creator workflows from Studio to one section of `docs`; do not create one repository per campaign or platform.
-- Keep one dedicated private `studio-content` repository for all Campaign text working copies. It has an independent data/security boundary from the Studio application source, while Campaign directories remain small and reviewable.
+- Retired `studio-content` Git snapshots have been archived after exporting to local `.studio/control/` and Google Drive backups; active Campaign state is maintained locally in `.studio/control/` (and synced via `pnpm control:sync`) with Feishu as creative master.
 
 ## Review for archive or successor banners
 

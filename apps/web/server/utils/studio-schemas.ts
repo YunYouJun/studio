@@ -218,7 +218,7 @@ export const campaignArchiveRecordSchema = z.object({
     branch: z.string().trim().min(1).max(160),
     commitSha: z.string().regex(/^[a-f\d]{40}$/i),
     path: z.string().regex(/^campaigns\/[a-z\d][a-z\d._-]{0,95}$/u),
-    provider: z.enum(['cloudbase', 'git', 'memory']),
+    provider: z.enum(['git', 'local', 'memory']),
     repository: z.string().trim().min(1).max(240),
     treeSha: z.string().regex(/^[a-f\d]{40}$/i),
   }),
@@ -579,7 +579,7 @@ export const campaignContentRefSchema = z.object({
   branch: z.string().trim().min(1).max(160),
   commitSha: z.string().regex(/^[a-f\d]{40}$/i),
   path: z.string().regex(/^campaigns\/[a-z\d][a-z\d._-]{0,95}$/u),
-  provider: z.enum(['cloudbase', 'git', 'memory']),
+  provider: z.enum(['git', 'local', 'memory']),
   repository: z.string().trim().min(1).max(240),
   treeSha: z.string().regex(/^[a-f\d]{40}$/i),
 })

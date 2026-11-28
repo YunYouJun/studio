@@ -1,4 +1,5 @@
 import type { H3Event } from 'h3'
+import type { StudioDriveConsumerClient } from './drive-consumer-client'
 import { createError, getHeader } from 'h3'
 import { useRuntimeConfig } from '#imports'
 import { createStudioDriveConsumerClient } from './drive-consumer-client'

@@ -6,8 +6,8 @@ import YlfButton from '@yunlefun/vue/components/YlfButton.vue'
 import YlfCheckbox from '@yunlefun/vue/components/YlfCheckbox.vue'
 import { $fetch } from 'ofetch'
 import { computed, onBeforeUnmount, onMounted, shallowRef, useId, watch } from 'vue'
-import { useUserSession } from '#imports'
 import { useDriveUpload } from '../../composables/useDriveUpload'
+import { useStudioUser } from '../../composables/useStudioUser'
 import { getApiErrorMessage } from '../../utils/api-errors'
 import { createCapturedRecordingReceipt, isRecordingArchived, recordingArchiveBlocker, recordingTakeId } from '../../utils/recording-archive'
 import { recordingArchiveCheckpoint } from '../../utils/recording-archive-checkpoint'
@@ -15,7 +15,7 @@ import { recordingArchiveCheckpoint } from '../../utils/recording-archive-checkp
 const props = defineProps<{ recording: RecordingPreview, campaign: Campaign }>()
 const emit = defineEmits<{ changed: [], pendingChange: [value: boolean] }>()
 const id = useId()
-const { user } = useUserSession()
+const { user } = useStudioUser()
 const pending = shallowRef(false)
 const archivedHash = shallowRef('')
 const audioHash = shallowRef('')

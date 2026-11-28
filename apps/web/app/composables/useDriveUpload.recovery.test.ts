@@ -22,8 +22,8 @@ const mocks = vi.hoisted(() => ({
   user: null as unknown,
 }))
 
-vi.mock('#imports', () => ({
-  useUserSession: () => ({ user: mocks.user }),
+vi.mock('./useStudioUser', () => ({
+  useStudioUser: () => ({ user: mocks.user }),
 }))
 
 vi.mock('ofetch', () => ({

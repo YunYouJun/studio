@@ -1,14 +1,9 @@
 import { spawn } from 'node:child_process'
-import { randomBytes } from 'node:crypto'
-import { createRequire } from 'node:module'
+import { request as httpRequest } from 'node:http'
 import { createServer } from 'node:net'
-import { sep } from 'node:path'
 import process from 'node:process'
 import { clearTimeout, setTimeout as scheduleTimeout } from 'node:timers'
 import { setTimeout as delay } from 'node:timers/promises'
-import { fileURLToPath } from 'node:url'
-
-const productionOrigin = 'https://studio.yunyoujun.cn'
 
 async function reservePort() {
   const server = createServer()
@@ -48,14 +43,6 @@ async function stopServer(server) {
   })
 }
 
-const serverDirectory = new URL('../.output/server/', import.meta.url)
-const serverRequire = createRequire(new URL('index.mjs', serverDirectory))
-const bundledModules = `${fileURLToPath(new URL('node_modules', serverDirectory))}${sep}`
-if (!serverRequire.resolve('@cloudbase/js-sdk').startsWith(bundledModules)
-  || typeof serverRequire('@cloudbase/js-sdk').init !== 'function') {
-  throw new Error('Production bundle could not load the packaged CloudBase SDK')
-}
-
 const port = await reservePort()
 const origin = `http://127.0.0.1:${port}`
 const output = []
@@ -64,7 +51,8 @@ const server = spawn(process.execPath, ['.output/server/index.mjs'], {
     ...process.env,
     HOST: '127.0.0.1',
     NODE_ENV: 'production',
-    NUXT_APP_SECRET: randomBytes(32).toString('base64'),
+    NUXT_STUDIO_CONTENT_DRIVER: 'memory',
+    NUXT_STUDIO_STORAGE_DRIVER: 'memory',
     PORT: String(port),
   },
   stdio: ['ignore', 'pipe', 'pipe'],
@@ -74,40 +62,54 @@ for (const stream of [server.stdout, server.stderr])
   stream.on('data', chunk => output.push(String(chunk)))
 
 try {
-  let loginResponse
-  for (let attempt = 0; attempt < 50; attempt += 1) {
+  let homeResponse
+  for (let attempt = 0; attempt < 60; attempt += 1) {
     if (server.exitCode !== null)
-      throw new Error(`Production server exited early with ${server.exitCode}`)
+      throw new Error(`Studio server exited early with ${server.exitCode}`)
     try {
-      loginResponse = await fetch(`${origin}/login`, { signal: AbortSignal.timeout(1_000) })
+      homeResponse = await fetch(`${origin}/`, { signal: AbortSignal.timeout(5_000) })
       break
     }
     catch {
-      await delay(100)
+      await delay(250)
     }
   }
 
-  if (!loginResponse || loginResponse.status !== 200)
-    throw new Error('Production login page did not become ready')
-  if (!(await loginResponse.text()).includes('YunYouJun Studio'))
-    throw new Error('Production login page did not render the Studio shell')
+  if (!homeResponse || homeResponse.status !== 200)
+    throw new Error('Studio home page did not become ready')
+  if (!(await homeResponse.text()).includes('YunYouJun Studio'))
+    throw new Error('Studio home page did not render the Studio shell')
 
-  await expectStatus(origin, '/api/session/dev-login', 404)
-  await expectStatus(origin, '/api/workbench', 401)
-  await expectStatus(origin, '/api/campaigns/private-test', 401)
-  await expectStatus(origin, '/api/campaigns/private-test/master/import', 401, { method: 'POST', headers: { origin: productionOrigin } })
-  await expectStatus(origin, '/api/session/login', 403, {
+  const workbenchResponse = await expectStatus(origin, '/api/workbench', 200)
+  const workbench = await workbenchResponse.json()
+  if (!workbench?.sync?.ready || workbench.sync.driver !== 'memory')
+    throw new Error(`Unexpected workbench sync payload: ${JSON.stringify(workbench?.sync)}`)
+
+  await expectStatus(origin, '/api/campaigns', 403, {
     body: '{}',
     headers: { 'content-type': 'application/json', 'origin': 'https://example.com' },
     method: 'POST',
   })
-  await expectStatus(origin, '/api/session/login', 400, {
-    body: '{}',
-    headers: { 'content-type': 'application/json', 'origin': productionOrigin },
-    method: 'POST',
-  })
 
-  console.log(`Production server smoke test passed on Node ${process.version}`)
+  const nonLoopbackHostStatus = await new Promise((resolve, reject) => {
+    const req = httpRequest({
+      headers: { host: 'evil.example.com' },
+      hostname: '127.0.0.1',
+      method: 'GET',
+      path: '/api/workbench',
+      port,
+    }, (res) => {
+      res.resume()
+      res.on('end', () => resolve(res.statusCode))
+    })
+    req.on('error', reject)
+    req.setTimeout(5_000, () => req.destroy(new Error('Timed out checking Host header guard')))
+    req.end()
+  })
+  if (nonLoopbackHostStatus !== 403)
+    throw new Error(`/api/workbench with non-loopback Host returned ${nonLoopbackHostStatus}; expected 403`)
+
+  console.log(`Studio server smoke test passed on Node ${process.version}`)
 }
 catch (error) {
   process.stderr.write(output.join(''))

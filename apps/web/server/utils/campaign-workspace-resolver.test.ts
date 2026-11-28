@@ -4,9 +4,8 @@ import { getCampaignWorkspaceStore } from './campaign-workspace-resolver'
 
 const state = vi.hoisted(() => ({
   config: {
-    studioCloudbaseEnvId: 'test-env',
-    studioContentDriver: 'memory',
-    studioStorageDriver: 'cloudbase',
+    studioContentDriver: 'local',
+    studioStorageDriver: 'local',
   },
   useStorage: vi.fn((_name: string) => ({
     getItem: async () => null,
@@ -26,18 +25,21 @@ describe('campaign-workspace-resolver', () => {
     vi.clearAllMocks()
   })
 
-  it('rejects incompatible cloudbase control storage with memory workspace snapshots', () => {
-    state.config.studioStorageDriver = 'cloudbase'
-    state.config.studioContentDriver = 'memory'
-    expect(() => getCampaignWorkspaceStore({} as H3Event)).toThrow(/CloudBase control storage cannot use memory workspace snapshots/u)
+  it('rejects unsupported content drivers', () => {
+    state.config.studioStorageDriver = 'local'
+    state.config.studioContentDriver = 'unknown'
+    expect(() => getCampaignWorkspaceStore({} as H3Event)).toThrow(/Studio content driver "unknown" is invalid/u)
   })
 
-  it('uses Nitro studio storage directly when both storage and content use memory driver', async () => {
-    state.config.studioStorageDriver = 'memory'
-    state.config.studioContentDriver = 'memory'
+  it('uses Nitro studio storage when local or memory driver is configured', () => {
+    state.config.studioStorageDriver = 'local'
+    state.config.studioContentDriver = 'local'
 
     const resolved = getCampaignWorkspaceStore({} as H3Event)
-    expect(resolved.driver).toBe('memory')
+    expect(resolved.driver).toBe('local')
     expect(state.useStorage).toHaveBeenCalledWith('studio')
+
+    state.config.studioContentDriver = 'memory'
+    expect(getCampaignWorkspaceStore({} as H3Event).driver).toBe('memory')
   })
 })

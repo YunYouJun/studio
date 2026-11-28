@@ -9,9 +9,9 @@ import type {
 
 export const CAMPAIGN_WORKSPACE_SCHEMA_VERSION = 1 as const
 
-export type CampaignContentProvider = 'cloudbase' | 'git' | 'memory'
+export type CampaignContentProvider = 'git' | 'local' | 'memory'
 
-export type CampaignContentDriver = 'cloudbase' | 'memory'
+export type CampaignContentDriver = 'local' | 'memory'
 
 export interface CampaignContentRef {
   branch: string

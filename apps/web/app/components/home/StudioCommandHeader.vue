@@ -20,8 +20,8 @@ const mounted = shallowRef(false)
 const pending = computed(() => mounted.value && props.pending)
 const syncLabel = computed(() => {
   if (!props.sync)
-    return '同步中'
-  return props.sync.driver === 'cloudbase' ? '云端已同步' : '本地工作台'
+    return '加载中'
+  return props.sync.driver === 'local' ? '本地工作台' : '内存预览'
 })
 
 onMounted(() => {

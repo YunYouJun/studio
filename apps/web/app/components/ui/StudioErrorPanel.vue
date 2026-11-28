@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { RefreshCw } from '@lucide/vue'
 import { NuxtLink } from '#components'
-import { computed, useRoute } from '#imports'
+import { computed } from '#imports'
 import { getApiErrorMessage } from '../../utils/api-errors'
 import { Button } from './button'
 
@@ -14,7 +14,6 @@ interface Props {
 
 const props = defineProps<Props>()
 const emit = defineEmits<{ retry: [] }>()
-const route = useRoute()
 
 const statusCode = computed(() => {
   if (!props.error || typeof props.error !== 'object')
@@ -24,13 +23,11 @@ const statusCode = computed(() => {
   return typeof code === 'number' ? code : undefined
 })
 
-const isUnauthorized = computed(() => statusCode.value === 401)
 const message = computed(() => {
   if (statusCode.value === 404)
     return '未找到对应内容或记录，请检查链接或返回控制台。'
   return getApiErrorMessage(props.error)
 })
-const loginHref = computed(() => `/login?redirect=${encodeURIComponent(route.fullPath)}`)
 </script>
 
 <template>
@@ -38,9 +35,6 @@ const loginHref = computed(() => `/login?redirect=${encodeURIComponent(route.ful
     <strong>{{ props.title }}</strong>
     <p>{{ message }}</p>
     <div class="studio-error-actions">
-      <a v-if="isUnauthorized" class="ui-button ui-button--primary ui-button--default focus-ring" :href="loginHref">
-        重新登录
-      </a>
       <Button variant="outline" @click="emit('retry')">
         <RefreshCw :size="15" />重试
       </Button>

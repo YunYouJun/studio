@@ -1,4 +1,5 @@
 import { defineEventHandler } from 'h3'
+import { useRuntimeConfig } from '#imports'
 import { readBlogMarkdownSource } from '../../utils/blog-markdown-source'
 import { assertStudioSameOrigin, requireStudioUser } from '../../utils/studio-auth'
 import { importBlogMarkdownSchema } from '../../utils/studio-schemas'

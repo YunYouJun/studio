@@ -4,7 +4,6 @@ import { fileURLToPath } from 'node:url'
 
 const serverDirCandidates = [
   fileURLToPath(new URL('../.output/server/', import.meta.url)),
-  fileURLToPath(new URL('../.edgeone/cloud-functions/ssr-node/', import.meta.url)),
 ]
 const absoluteNodeModuleImports = [
   /\bfrom ['"]\/[^'"]*node_modules\//,

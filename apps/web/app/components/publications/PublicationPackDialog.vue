@@ -4,7 +4,8 @@ import type { BlogMarkdownImport } from '../../../shared/blog-markdown-source'
 import { FileText, RotateCcw, Save } from '@lucide/vue'
 import { getCampaignSourceRevision, isSocialDynamicPlatform } from '@yunyoujun/studio-core'
 import { $fetch } from 'ofetch'
-import { computed, shallowRef, useUserSession, watch } from '#imports'
+import { computed, shallowRef, watch } from 'vue'
+import { useStudioUser } from '../../composables/useStudioUser'
 import { useWorkbenchMutation } from '../../composables/useWorkbenchMutation'
 import { PLATFORM_PACK_HINTS } from '../../constants/platforms'
 import PlatformLabel from '../PlatformLabel.vue'
@@ -52,7 +53,7 @@ interface PackDraftPayload {
 const props = defineProps<Props>()
 const emit = defineEmits<Emits>()
 const open = defineModel<boolean>('open', { required: true })
-const { user } = useUserSession()
+const { user } = useStudioUser()
 
 const title = shallowRef('')
 const body = shallowRef('')

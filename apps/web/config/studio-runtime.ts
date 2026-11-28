@@ -1,23 +1,19 @@
 interface StudioRuntimeOptions {
   appOrigin?: string
-  devAuth?: string
   nodeEnvironment?: string
 }
 
 interface StudioRuntimeDefaults {
   appOrigin: string
-  devAuthEnabled: boolean
   production: boolean
 }
 
 interface StudioRequestOriginOptions {
   configuredOrigin: string
-  devAuthEnabled: boolean
   requestOrigin: string
 }
 
 const LOCAL_APP_ORIGIN = 'http://localhost:3000'
-const PRODUCTION_APP_ORIGIN = 'https://studio.yunyoujun.cn'
 
 export function isStudioLoopbackOrigin(origin: string): boolean {
   try {
@@ -30,17 +26,16 @@ export function isStudioLoopbackOrigin(origin: string): boolean {
 }
 
 export function resolveStudioRuntimeDefaults(options: StudioRuntimeOptions): StudioRuntimeDefaults {
-  const production = options.nodeEnvironment === 'production'
+  const configured = options.appOrigin?.trim() || ''
 
   return {
-    appOrigin: options.appOrigin?.trim() || (production ? PRODUCTION_APP_ORIGIN : LOCAL_APP_ORIGIN),
-    devAuthEnabled: !production && options.devAuth === 'true',
-    production,
+    appOrigin: isStudioLoopbackOrigin(configured) ? configured : LOCAL_APP_ORIGIN,
+    production: options.nodeEnvironment === 'production',
   }
 }
 
 export function resolveStudioRequestOrigin(options: StudioRequestOriginOptions): string {
-  return options.devAuthEnabled && isStudioLoopbackOrigin(options.requestOrigin)
-    ? options.requestOrigin
-    : options.configuredOrigin
+  if (isStudioLoopbackOrigin(options.requestOrigin))
+    return options.requestOrigin
+  return isStudioLoopbackOrigin(options.configuredOrigin) ? options.configuredOrigin : ''
 }

@@ -37,7 +37,7 @@ function fixture() {
     commit: { message: footer(), verification: { verified: true } },
   }
   const files = [{ filename: 'pnpm-lock.yaml', status: 'modified' }]
-  const jobs = ['check', 'edgeone-runtime'].map(name => ({ name, status: 'completed', conclusion: 'success' }))
+  const jobs = ['check'].map(name => ({ name, status: 'completed', conclusion: 'success' }))
   const checks = [...jobs, { name: 'GitGuardian Security Checks', status: 'completed', conclusion: 'success' }]
   return { repository, pr, run, commit, files, jobs, checks, statuses: [], reviews: [] }
 }
@@ -134,8 +134,8 @@ describe('all checks must succeed', () => {
     data => data.jobs.pop(),
     data => data.jobs[0].conclusion = 'skipped',
     data => data.run.conclusion = 'failure',
-    data => data.checks[2].conclusion = 'failure',
-    data => data.checks[2].conclusion = 'neutral',
+    data => data.checks[1].conclusion = 'failure',
+    data => data.checks[1].conclusion = 'neutral',
     data => data.statuses.push({ context: 'external', state: 'failure' }),
     data => data.reviews.push({ user: { login: 'reviewer' }, state: 'CHANGES_REQUESTED' }),
   ])('rejects missing, skipped, failed checks and blocking reviews', (change) => {
@@ -146,7 +146,7 @@ describe('all checks must succeed', () => {
 
   it('waits for other checks even after CI is green', () => {
     const data = fixture()
-    data.checks[2].status = 'in_progress'
+    data.checks[1].status = 'in_progress'
     expect(checksDecision(data).wait).toBe(true)
   })
 

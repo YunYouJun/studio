@@ -8,14 +8,14 @@ import type {
 } from '../../shared/drive-upload'
 import { $fetch } from 'ofetch'
 import { computed, onMounted, onScopeDispose, shallowRef, watch } from 'vue'
-import { useUserSession } from '#imports'
 import { getApiErrorMessage } from '../utils/api-errors'
 import { driveUploadCheckpoint } from '../utils/drive-upload-checkpoint'
 import { createDriveUploadSession } from '../utils/drive-upload-session'
+import { useStudioUser } from './useStudioUser'
 
 /** Reserves, transfers and verifies with retry state scoped to this form. */
 export function useDriveUpload(scope: () => string) {
-  const { user } = useUserSession()
+  const { user } = useStudioUser()
   const errorMessage = shallowRef('')
   const uploading = shallowRef(false)
   const activeRestoreOpId = shallowRef(0)

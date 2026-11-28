@@ -446,7 +446,7 @@ export interface RecordingTakeReceipt {
   warnings: string[]
 }
 
-export type StudioStorageDriver = 'cloudbase' | 'memory'
+export type StudioStorageDriver = 'local' | 'memory'
 
 export interface StudioSyncState {
   collection: string

@@ -10,15 +10,15 @@ import {
   ExternalLink,
   FolderOpen,
   LibraryBig,
-  LogOut,
   Mic,
   Moon,
   Palette,
   Sun,
 } from '@lucide/vue'
 import { NuxtLink } from '#components'
-import { computed, navigateTo, useRoute, useRuntimeConfig, useUserSession } from '#imports'
+import { computed, navigateTo, useRoute, useRuntimeConfig } from '#imports'
 import { useStudioTheme } from '../composables/useStudioTheme'
+import { useStudioUser } from '../composables/useStudioUser'
 import {
   Menubar,
   MenubarContent,
@@ -32,10 +32,10 @@ import {
 
 const route = useRoute()
 const config = useRuntimeConfig()
-const { clear, user } = useUserSession()
+const { user } = useStudioUser()
 const { theme, toggleTheme } = useStudioTheme()
 
-const displayName = computed(() => user.value?.name || user.value?.handle || 'YunYouJun')
+const displayName = computed(() => user.value.name || user.value.handle || 'YunYouJun')
 const driveOrigin = computed(() => String(config.public.driveOrigin))
 const creationCurrent = computed(() => (
   isCurrent('/', '/series', '/creative', '/style')
@@ -50,11 +50,6 @@ function isCurrent(...paths: string[]): boolean {
 
 async function goTo(path: string): Promise<void> {
   await navigateTo(path)
-}
-
-async function signOut(): Promise<void> {
-  await clear()
-  await navigateTo('/login')
 }
 </script>
 
@@ -181,14 +176,9 @@ async function signOut(): Promise<void> {
             <span class="state-light" />
             <div>
               <strong>{{ displayName }}</strong>
-              <span>已登录工作台</span>
+              <span>本地工作台</span>
             </div>
           </div>
-          <MenubarSeparator />
-          <MenubarItem variant="danger" @select="signOut">
-            <LogOut :size="15" />
-            <span>退出 Studio</span>
-          </MenubarItem>
         </MenubarContent>
       </MenubarMenu>
     </Menubar>

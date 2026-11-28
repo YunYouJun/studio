@@ -12,7 +12,6 @@ import type {
   StudioStorageDriver,
 } from '@yunyoujun/studio-core'
 import type { H3Event } from 'h3'
-import process from 'node:process'
 import {
   composeCampaign,
   createCampaignControlRecord,
@@ -24,8 +23,6 @@ import { createError } from 'h3'
 import { useStorage } from 'nitropack/runtime'
 import { useRuntimeConfig } from '#imports'
 import { getCampaignWorkspaceStore } from './campaign-workspace-resolver'
-import { createCloudbaseDatabase } from './cloudbase-database'
-import { WORKSPACE_COLLECTION } from './cloudbase-workspace-types'
 import { withLocalControlLock } from './local-control-lock'
 import { createOwnerSerializer } from './memory-workspace'
 import {
@@ -39,39 +36,14 @@ import {
   studioProjectSchema,
 } from './studio-schemas'
 
-const ARCHIVE_COLLECTION = 'studio_campaign_archives'
-const ARCHIVE_TOMBSTONE_COLLECTION = 'studio_campaign_archive_tombstones'
-const CAMPAIGN_COLLECTION = 'studio_campaigns'
-const LEASE_COLLECTION = 'studio_archive_execution_leases'
-const PROJECT_COLLECTION = 'studio_projects'
-const RECEIPT_COLLECTION = 'studio_receipts'
-const SERIES_COLLECTION = 'studio_series'
-
-interface StoredCampaignControl extends CampaignControlRecord {
-  ownerUid: string
-}
-
-interface StoredCampaignArchive extends CampaignArchiveRecord {
-  ownerUid: string
-}
-
-interface StoredCampaignArchiveTombstone extends CampaignArchiveTombstone {
-  ownerUid: string
-}
-
-interface StoredArchiveExecutionLease extends ArchiveExecutionLease {
-  ownerUid: string
-}
-
-type StoredReceipt = StudioReceipt & { ownerUid: string }
-
-interface StoredSeries extends ContentSeries {
-  ownerUid: string
-}
-
-interface StoredProject extends StudioProject {
-  ownerUid: string
-}
+const ARCHIVE_COLLECTION = 'campaign-archives'
+const ARCHIVE_TOMBSTONE_COLLECTION = 'campaign-archive-tombstones'
+const CAMPAIGN_COLLECTION = 'campaign-controls'
+const LEASE_COLLECTION = 'archive-execution-leases'
+const PROJECT_COLLECTION = 'projects'
+const RECEIPT_COLLECTION = 'receipts'
+const SERIES_COLLECTION = 'series'
+const WORKSPACE_COLLECTION = 'campaign-workspace-head'
 
 type CampaignUpdateField
   = | 'archivedFrom'
@@ -132,11 +104,6 @@ export interface StudioRepository extends SharedRepository {
   updateCampaignHandoffs: (ownerUid: string, campaignId: string, expectedRevision: number, handoffs: CampaignShareHandoffDraft[]) => Promise<Campaign>
 }
 
-function stripOwner<T extends { ownerUid: string }>(document: T): Omit<T, 'ownerUid'> {
-  const { ownerUid: _ownerUid, ...value } = document
-  return value
-}
-
 function normalizeStudioReceipt(receipt: StudioReceipt): StudioReceipt {
   return {
     ...receipt,
@@ -148,11 +115,9 @@ function normalizeStudioReceipt(receipt: StudioReceipt): StudioReceipt {
 
 function getStorageDriver(event: H3Event): StudioStorageDriver {
   const config = useRuntimeConfig(event)
-  const driver = String(config.studioStorageDriver || '')
-  if (driver !== 'cloudbase' && driver !== 'memory')
+  const driver = String(config.studioStorageDriver || 'local')
+  if (driver !== 'local' && driver !== 'memory')
     throw createError({ statusCode: 503, statusMessage: 'Studio storage driver is invalid' })
-  if (driver === 'memory' && process.env.NODE_ENV === 'production')
-    throw createError({ statusCode: 503, statusMessage: 'Studio memory storage is disabled in production' })
   return driver
 }
 
@@ -454,175 +419,6 @@ function createMemoryControlRepository(localControlDir = ''): CampaignControlRep
   }
 }
 
-function createCloudbaseControlRepository(event: H3Event): CampaignControlRepository {
-  const environment = String(useRuntimeConfig(event).studioCloudbaseEnvId || '')
-  if (!environment)
-    throw createError({ statusCode: 503, statusMessage: 'Studio CloudBase environment is not configured' })
-  const databasePromise = createCloudbaseDatabase(environment)
-
-  return {
-    async createArchiveExecutionLease(ownerUid, leaseInput) {
-      const lease = archiveExecutionLeaseSchema.parse(leaseInput)
-      const result = await (await databasePromise).collection(LEASE_COLLECTION).add({ ...lease, ownerUid })
-      if (result.code)
-        throw createError({ statusCode: 502, statusMessage: result.message || 'Archive execution lease could not be saved' })
-      return lease
-    },
-    async createCampaignArchive(ownerUid, archiveInput) {
-      const archive = campaignArchiveRecordSchema.parse(archiveInput)
-      const database = await databasePromise
-      const reusableResult = await database.collection(ARCHIVE_COLLECTION).where({ campaignId: archive.campaignId, inputHash: archive.inputHash, ownerUid, status: 'pending_approval' }).limit(1).get()
-      const reusable = reusableResult.data[0] as StoredCampaignArchive | undefined
-      if (reusable)
-        return { archive: campaignArchiveRecordSchema.parse(stripOwner(reusable)), reused: true }
-      const versionResult = await database.collection(ARCHIVE_COLLECTION).where({ archiveVersion: archive.archiveVersion, campaignId: archive.campaignId, ownerUid }).limit(1).get()
-      const conflict = versionResult.data[0] as StoredCampaignArchive | undefined
-      if (conflict?.inputHash === archive.inputHash && conflict.status === 'pending_approval')
-        return { archive: campaignArchiveRecordSchema.parse(stripOwner(conflict)), reused: true }
-      if (conflict)
-        throw createError({ statusCode: 409, statusMessage: 'Campaign archive version already exists' })
-      const result = await database.collection(ARCHIVE_COLLECTION).add({ ...archive, ownerUid })
-      if (result.code)
-        throw createError({ statusCode: 502, statusMessage: result.message || 'Campaign archive could not be saved' })
-      return { archive, reused: false }
-    },
-    async createCampaignControl(ownerUid, campaignInput) {
-      const campaign = campaignControlRecordSchema.parse(campaignInput)
-      const result = await (await databasePromise).collection(CAMPAIGN_COLLECTION).add({ ...campaign, ownerUid })
-      if (result.code)
-        throw createError({ statusCode: 502, statusMessage: result.message || 'Campaign control could not be saved' })
-      return campaign
-    },
-    async createProject(ownerUid, projectInput) {
-      const project = studioProjectSchema.parse(projectInput)
-      const result = await (await databasePromise).collection(PROJECT_COLLECTION).add({ ...project, ownerUid })
-      if (result.code)
-        throw createError({ statusCode: 502, statusMessage: result.message || 'Project could not be saved' })
-      return project
-    },
-    async createReceipt(ownerUid, receipt) {
-      const result = await (await databasePromise).collection(RECEIPT_COLLECTION).add({ ...receipt, ownerUid })
-      if (result.code)
-        throw createError({ statusCode: 502, statusMessage: result.message || 'Receipt could not be saved' })
-      return receipt
-    },
-    async createSeries(ownerUid, seriesInput) {
-      const series = contentSeriesSchema.parse(seriesInput)
-      const result = await (await databasePromise).collection(SERIES_COLLECTION).add({ ...series, ownerUid })
-      if (result.code)
-        throw createError({ statusCode: 502, statusMessage: result.message || 'Content series could not be saved' })
-      return series
-    },
-    async finalizeCampaignArchiveCleanup(ownerUid, archiveId, expectedStatus, tombstoneInput) {
-      const tombstone = campaignArchiveTombstoneSchema.parse(tombstoneInput)
-      if (tombstone.archiveId !== archiveId || tombstone.terminalStatus !== expectedStatus)
-        throw createError({ statusCode: 400, statusMessage: 'Campaign archive cleanup identity is invalid' })
-      const database = await databasePromise
-      const archive = await this.getCampaignArchive(ownerUid, archiveId)
-      const existingResult = await database.collection(ARCHIVE_TOMBSTONE_COLLECTION).where({ archiveId, ownerUid }).limit(1).get()
-      const existingDocument = existingResult.data[0] as StoredCampaignArchiveTombstone | undefined
-      const existing = existingDocument ? campaignArchiveTombstoneSchema.parse(stripOwner(existingDocument)) : undefined
-      if (!archive)
-        return existing ?? tombstone
-      if (archive.status !== expectedStatus)
-        throw createError({ statusCode: 409, statusMessage: 'Campaign archive is no longer cleanup eligible' })
-      if (!existing) {
-        const saved = await database.collection(ARCHIVE_TOMBSTONE_COLLECTION).add({ ...tombstone, ownerUid })
-        if (saved.code)
-          throw createError({ statusCode: 502, statusMessage: saved.message || 'Campaign archive tombstone could not be saved' })
-      }
-      const removed = await database.collection(ARCHIVE_COLLECTION).where({ archiveId, ownerUid, status: expectedStatus }).remove()
-      if (removed.code)
-        throw createError({ statusCode: 502, statusMessage: removed.message || 'Campaign archive could not be removed' })
-      if (removed.deleted !== undefined && Number(removed.deleted) !== 1)
-        throw createError({ statusCode: 409, statusMessage: 'Campaign archive changed during cleanup' })
-      return existing ?? tombstone
-    },
-    async getCampaignArchive(ownerUid, archiveId) {
-      const result = await (await databasePromise).collection(ARCHIVE_COLLECTION).where({ archiveId, ownerUid }).limit(1).get()
-      const document = result.data[0] as StoredCampaignArchive | undefined
-      return document ? campaignArchiveRecordSchema.parse(stripOwner(document)) : undefined
-    },
-    async getCampaignControl(ownerUid, campaignId) {
-      const result = await (await databasePromise).collection(CAMPAIGN_COLLECTION).where({ id: campaignId, ownerUid }).limit(1).get()
-      const document = result.data[0] as StoredCampaignControl | undefined
-      return document ? campaignControlRecordSchema.parse(stripOwner(document)) : undefined
-    },
-    async getProject(ownerUid, projectId) {
-      const result = await (await databasePromise).collection(PROJECT_COLLECTION).where({ id: projectId, ownerUid }).limit(1).get()
-      const document = result.data[0] as StoredProject | undefined
-      return document ? studioProjectSchema.parse(stripOwner(document)) : undefined
-    },
-    async getReceiptByInvocationId(ownerUid, invocationId) {
-      const result = await (await databasePromise).collection(RECEIPT_COLLECTION).where({ invocationId, ownerUid }).limit(1).get()
-      const document = result.data[0] as StoredReceipt | undefined
-      return document ? normalizeStudioReceipt(stripOwner(document)) : undefined
-    },
-    async getSeries(ownerUid, seriesId) {
-      const result = await (await databasePromise).collection(SERIES_COLLECTION).where({ id: seriesId, ownerUid }).limit(1).get()
-      const document = result.data[0] as StoredSeries | undefined
-      return document ? contentSeriesSchema.parse(stripOwner(document)) : undefined
-    },
-    async listArchiveExecutionLeases(ownerUid, campaignId) {
-      const result = await (await databasePromise).collection(LEASE_COLLECTION).where({ campaignId, ownerUid }).orderBy('createdAt', 'desc').limit(100).get()
-      return result.data.map((document: unknown) => archiveExecutionLeaseSchema.parse(stripOwner(document as StoredArchiveExecutionLease)))
-    },
-    async listCampaignArchives(ownerUid, campaignId) {
-      const result = await (await databasePromise).collection(ARCHIVE_COLLECTION).where({ campaignId, ownerUid }).orderBy('createdAt', 'desc').limit(100).get()
-      return result.data.map((document: unknown) => campaignArchiveRecordSchema.parse(stripOwner(document as StoredCampaignArchive)))
-    },
-    async listCampaignArchiveTombstones(ownerUid, campaignId) {
-      const result = await (await databasePromise).collection(ARCHIVE_TOMBSTONE_COLLECTION).where({ campaignId, ownerUid }).orderBy('deletedAt', 'desc').limit(100).get()
-      return result.data.map((document: unknown) => campaignArchiveTombstoneSchema.parse(stripOwner(document as StoredCampaignArchiveTombstone)))
-    },
-    async listCampaignControls(ownerUid) {
-      const result = await (await databasePromise).collection(CAMPAIGN_COLLECTION).where({ ownerUid }).orderBy('updatedAt', 'desc').limit(100).get()
-      return result.data.map((document: unknown) => campaignControlRecordSchema.parse(stripOwner(document as StoredCampaignControl)))
-    },
-    async listProjects(ownerUid) {
-      const result = await (await databasePromise).collection(PROJECT_COLLECTION).where({ ownerUid }).orderBy('updatedAt', 'desc').limit(100).get()
-      return result.data.map((document: unknown) => studioProjectSchema.parse(stripOwner(document as StoredProject)))
-    },
-    async listReceipts(ownerUid, limit = 30) {
-      const result = await (await databasePromise).collection(RECEIPT_COLLECTION).where({ ownerUid }).orderBy('createdAt', 'desc').limit(limit).get()
-      return result.data.map((document: unknown) => stripOwner(document as StoredReceipt)).map(normalizeStudioReceipt)
-    },
-    async listSeries(ownerUid) {
-      const result = await (await databasePromise).collection(SERIES_COLLECTION).where({ ownerUid }).orderBy('updatedAt', 'desc').limit(100).get()
-      return result.data.map((document: unknown) => contentSeriesSchema.parse(stripOwner(document as StoredSeries)))
-    },
-    async updateArchiveExecutionLease(ownerUid, leaseId, expectedStatus, leaseInput) {
-      const lease = archiveExecutionLeaseSchema.parse(leaseInput)
-      const result = await (await databasePromise).collection(LEASE_COLLECTION).where({ leaseId, ownerUid, status: expectedStatus }).update(lease)
-      if (result.code)
-        throw createError({ statusCode: 502, statusMessage: result.message || 'Archive execution lease could not be updated' })
-      if (result.updated !== 1)
-        throw createError({ statusCode: 409, statusMessage: 'Archive execution lease changed in another session' })
-      return lease
-    },
-    async updateCampaignArchive(ownerUid, archiveId, expectedStatus, archiveInput) {
-      const archive = campaignArchiveRecordSchema.parse(archiveInput)
-      const result = await (await databasePromise).collection(ARCHIVE_COLLECTION).where({ archiveId, ownerUid, status: expectedStatus }).update(archive)
-      if (result.code)
-        throw createError({ statusCode: 502, statusMessage: result.message || 'Campaign archive could not be updated' })
-      if (result.updated !== 1)
-        throw createError({ statusCode: 409, statusMessage: 'Campaign archive changed in another session' })
-      return archive
-    },
-    async updateCampaignControl(ownerUid, campaignId, expectedRevision, campaignInput) {
-      const campaign = campaignControlRecordSchema.parse(campaignInput)
-      if (campaign.id !== campaignId || campaign.revision !== expectedRevision + 1)
-        throw createError({ statusCode: 400, statusMessage: 'Campaign control revision is invalid' })
-      const result = await (await databasePromise).collection(CAMPAIGN_COLLECTION).where({ id: campaignId, ownerUid, revision: expectedRevision }).update(campaign)
-      if (result.code)
-        throw createError({ statusCode: 502, statusMessage: result.message || 'Campaign control could not be updated' })
-      if (result.updated !== 1)
-        throw createError({ statusCode: 409, statusMessage: 'Campaign changed in another session' })
-      return campaign
-    },
-  }
-}
-
 export function getStudioCollections(): { archiveTombstones: string, archives: string, campaigns: string, leases: string, projects: string, receipts: string, series: string, workspaces: string } {
   return {
     archiveTombstones: ARCHIVE_TOMBSTONE_COLLECTION,
@@ -639,8 +435,6 @@ export function getStudioCollections(): { archiveTombstones: string, archives: s
 export function getStudioRepository(event: H3Event): { driver: StudioStorageDriver, repository: StudioRepository } {
   const driver = getStorageDriver(event)
   const localControlDir = String(useRuntimeConfig(event).studioLocalControlDir || '')
-  const controls = driver === 'cloudbase'
-    ? createCloudbaseControlRepository(event)
-    : createMemoryControlRepository(localControlDir)
+  const controls = createMemoryControlRepository(driver === 'local' ? localControlDir : '')
   return { driver, repository: createStudioRepository(event, controls) }
 }

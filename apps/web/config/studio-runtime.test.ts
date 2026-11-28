@@ -6,67 +6,48 @@ import {
 } from './studio-runtime'
 
 describe('studio runtime defaults', () => {
-  it('keeps development authentication opt-in', () => {
+  it('defaults to the local Studio origin', () => {
     const defaults = resolveStudioRuntimeDefaults({ nodeEnvironment: 'development' })
 
-    expect(defaults).toMatchObject({
+    expect(defaults).toEqual({
       appOrigin: 'http://localhost:3000',
-      devAuthEnabled: false,
       production: false,
     })
   })
 
-  it('allows developers to enable the local session flow explicitly', () => {
-    expect(resolveStudioRuntimeDefaults({
-      devAuth: 'true',
-      nodeEnvironment: 'development',
-    }).devAuthEnabled).toBe(true)
-  })
-
-  it('honors explicit local origins', () => {
+  it('honors explicit loopback origins and ignores remote origins', () => {
     expect(resolveStudioRuntimeDefaults({
       appOrigin: 'http://127.0.0.1:3000',
       nodeEnvironment: 'development',
-    })).toMatchObject({
-      appOrigin: 'http://127.0.0.1:3000',
-    })
-  })
+    }).appOrigin).toBe('http://127.0.0.1:3000')
 
-  it('never enables development authentication in production', () => {
     expect(resolveStudioRuntimeDefaults({
-      devAuth: 'true',
+      appOrigin: 'https://studio.example.com',
       nodeEnvironment: 'production',
     })).toEqual({
-      appOrigin: 'https://studio.yunyoujun.cn',
-      devAuthEnabled: false,
+      appOrigin: 'http://localhost:3000',
       production: true,
     })
   })
 })
 
 describe('studio request origin', () => {
-  it('follows the active dev server port for local sessions', () => {
+  it('follows active loopback dev ports and rejects non-loopback origins', () => {
     expect(resolveStudioRequestOrigin({
       configuredOrigin: 'http://localhost:3000',
-      devAuthEnabled: true,
       requestOrigin: 'http://localhost:3002',
     })).toBe('http://localhost:3002')
-  })
 
-  it('keeps the configured exact origin outside local sessions', () => {
-    expect(resolveStudioRequestOrigin({
-      configuredOrigin: 'https://studio.yunyoujun.cn',
-      devAuthEnabled: false,
-      requestOrigin: 'https://untrusted.example.com',
-    })).toBe('https://studio.yunyoujun.cn')
-  })
-
-  it('rejects dynamic origins that are not loopback addresses', () => {
     expect(resolveStudioRequestOrigin({
       configuredOrigin: 'http://localhost:3000',
-      devAuthEnabled: true,
       requestOrigin: 'http://192.168.1.20:3000',
     })).toBe('http://localhost:3000')
+
+    expect(resolveStudioRequestOrigin({
+      configuredOrigin: 'https://studio.example.com',
+      requestOrigin: 'https://example.com',
+    })).toBe('')
+
     expect(isStudioLoopbackOrigin('http://127.0.0.1:3000')).toBe(true)
     expect(isStudioLoopbackOrigin('http://[::1]:3000')).toBe(true)
     expect(isStudioLoopbackOrigin('https://example.com')).toBe(false)

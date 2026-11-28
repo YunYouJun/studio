@@ -21,6 +21,7 @@
     "recording:process": "node scripts/recordings/process.mjs",
     "recording:receipt": "node scripts/recordings/build-receipt.mjs",
     "references:sync": "node scripts/references/sync.mjs",
+    "studio:sync": "node scripts/sync/all.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "pnpm -r --if-present run typecheck",

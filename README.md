@@ -6,14 +6,14 @@
 
 ## Scope
 
-- `apps/web`：Nuxt 4 工作台，计划部署到 `studio.yunyoujun.cn`
+- `apps/web`：Nuxt 4 本地工作台（运行于回环地址 `http://localhost:3000`）
 - `packages/core`：与界面和存储无关的 Project、Campaign、发布平台与 skill receipt 领域模型
 - `.agents/skills/studio-campaign-planning`：通过受限 API 管理候选池与全局近期队列
 - `skills/publish-content`：从项目事实生成多平台发布包并输出可回写回执
 - `docs/architecture`：系统边界、决策与后续集成设计
 - `docs/product`：MVP 范围、路线图与[设计系统规范](./docs/product/design-system/semantic-colors.md)
 
-Campaign 的可编辑文本与资产引用保存在不可变工作区快照（本地存储在 Nitro `studio` 目录，生产环境存储在 CloudBase `studio_campaign_workspaces`）；飞书为主稿创作端，Studio 通过采纳工作流导入对应快照版本。视频、封面与参考素材等二进制仍由 Drive/COS 持有。
+Studio 采用本地优先（local-first）架构：Campaign 的控制记录、不可变工作区快照和审计回执存储在本地 `.studio/control/`，通过 `pnpm studio:sync`（或 `pnpm control:sync` / `assets:sync` / `references:sync`）与 Google Drive `YunYouJun-Videos/_shared/` 增量备份同步；飞书为主稿创作端，Studio 通过采纳工作流导入对应快照版本。视频、封面与参考素材等二进制仍由 Drive/COS 或 Google Drive 归档库持有。CloudBase、EdgeOne Makers、云乐坊 SSO 与旧 `studio-content` Git 仓库已全部退役。
 
 ## Development
 
@@ -23,7 +23,7 @@ Campaign 的可编辑文本与资产引用保存在不可变工作区快照（�
 pnpm studio
 ```
 
-该命令固定使用 `.studio/control` 本地控制状态与不可变工作区快照，启用回环地址开发登录，自动打开浏览器，并连接本机已登录的 Codex CLI。进入制作中的 Campaign 后，可在 `Codex` 页签直接发送“唯一下一步”或自由任务；对话与最近 20 次执行保存在被 Git 忽略的 `.studio/codex-tasks/`。Codex 只获得当前仓库的 `workspace-write` 权限，不会继承 Studio 的云端密钥，也不会自动 commit、push、批准或对外发布。
+该命令固定使用 `.studio/control` 本地控制状态与不可变工作区快照，在回环地址启动（免登录）并自动打开浏览器，同时连接本机已登录的 Codex CLI。进入制作中的 Campaign 后，可在 `Codex` 页签直接发送“唯一下一步”或自由任务；对话与最近 20 次执行保存在被 Git 忽略的 `.studio/codex-tasks/`。Codex 只获得当前仓库的 `workspace-write` 权限，不会继承任何外部发布凭证，也不会自动 commit、push、批准或对外发布。
 
 默认端口为 `3000`。需要指定端口或禁止自动打开浏览器时使用：
 
@@ -66,15 +66,17 @@ pnpm install
 pnpm dev
 ```
 
-本地执行 `pnpm studio` 默认使用 Nitro `fs` 存储控制记录与 `.studio/control` 中的不可变工作区快照；单独运行 `pnpm dev` 时使用内存 Nitro 存储（均可在本地测试，生产环境固定使用 CloudBase `studio_campaign_workspaces`）。需要跳过生产 SSO 做界面联调时，在 `apps/web/.env` 中显式启用仅限回环地址的开发会话：
+本地执行 `pnpm studio` 默认使用 Nitro `fs` 存储控制记录与 `.studio/control` 中的不可变工作区快照；如需无状态纯内存联调，可设置 `NUXT_STUDIO_STORAGE_DRIVER=memory pnpm dev`。全部路由默认只允许回环地址（`localhost` / `127.0.0.1` / `[::1]`）访问，写操作要求精确同源 `Origin`，规划 API 支持本地 bearer `NUXT_STUDIO_AUTOMATION_TOKEN`。
 
-```dotenv
-NUXT_STUDIO_DEV_AUTH=true
+跨设备备份与恢复 `.studio/control/`、`.studio/assets/_shared/` 和 `.studio/references/`：
+
+```bash
+pnpm studio:sync status
+pnpm studio:sync push
+pnpm studio:sync pull
 ```
 
-启动后进入登录页会自动建立开发会话。该入口在生产构建和非 localhost 请求中固定返回 404，生产环境也会拒绝使用内存存储。开发模式会跟随 Nuxt 实际使用的 localhost 端口完成同源校验。需要在本地测试真实 SSO 时，保持 `NUXT_STUDIO_DEV_AUTH=false`，并让 `NUXT_PUBLIC_APP_ORIGIN` 与浏览器中的 Origin 完全一致。
-
-本地会话状态与 `yunlefun` 账号的云端控制状态刻意隔离。如需迁移历史上指向旧 `studio-content` 指针的控制记录，运行云端迁移 `pnpm migrate:workspaces -- --repository-path <path> --apply`（以及 `--verify`），或运行本机状态回填 `pnpm migrate:workspaces -- --local --repository-path <path> --apply`。
+也可以按需单独运行 `pnpm control:sync`、`pnpm assets:sync` 或 `pnpm references:sync`。
 
 完整检查：
 
@@ -87,7 +89,7 @@ pnpm build
 
 ### Dependabot 自动合并
 
-每周将 npm 和 GitHub Actions 的 minor / patch 更新分别分组。`Dependabot auto-merge` 在 PR 的 `CI` 成功后检查当前提交：`check`、`edgeone-runtime` 和所有其他检查、commit status 都必须成功，且没有要求修改的 review。确认每项升级均为 minor / patch 后 squash merge，删除该 PR 的 Dependabot 分支，并显式触发主分支 CI。
+每周将 npm 和 GitHub Actions 的 minor / patch 更新分别分组。`Dependabot auto-merge` 在 PR 的 `CI` 成功后检查当前提交：`check` 和所有其他检查、commit status 都必须成功，且没有要求修改的 review。确认每项升级均为 minor / patch 后 squash merge，删除该 PR 的 Dependabot 分支，并显式触发主分支 CI。
 
 大版本、无法识别的升级元数据、草稿、带 `do-not-automerge` 标签、人工追加提交，以及依赖清单 / 既有 workflow 之外的改动都保留人工处理。只接受一个签名验证通过的 Dependabot 提交；若 `main` 已前进，需要先让 Dependabot rebase，再通过 CI。其他检查超过 10 分钟仍未完成时不合并，重新运行 CI 即可重试。
 
@@ -101,14 +103,14 @@ pnpm build
               -> 生成平台发布包 -> 人工确认发布 -> 记录链接 -> 24h / 7d 复盘
 ```
 
-灵感、旁白与分镜草稿先记录在飞书，采用的制作稿通过「采用制作稿」写入 CloudBase `studio_campaign_workspaces` 不可变快照并绑定 Studio 来源版本。知识库层级、每期笔记模板及 skill 交接见[飞书创作笔记工作流](./docs/product/creative-notes.md)，存储职责见[内容架构](./docs/architecture/content-system.md)。制作稿采用、ChatCut 交接、母版导入、审片和复盘的实际能力与验收状态见[制作工作流](./docs/product/production-workflow.md)。
+灵感、旁白与分镜草稿先记录在飞书，采用的制作稿通过「采用制作稿」写入 `.studio/control/` 不可变工作区快照并绑定 Studio 来源版本。知识库层级、每期笔记模板及 skill 交接见[飞书创作笔记工作流](./docs/product/creative-notes.md)，存储职责见[内容架构](./docs/architecture/content-system.md)。制作稿采用、ChatCut 交接、母版导入、审片和复盘的实际能力与验收状态见[制作工作流](./docs/product/production-workflow.md)。
 
 镜头设计、范例复用与返工复盘见[视频制作方法](./docs/product/video-production-playbook.md)及[按需填写模板](./docs/templates/video-production.md)，相关要求已接入现有视频制作与分发 skills。
 
 进入「创作 → 视频风格」查看小云梦工坊的视觉基线、扁平 Q 版 V2／V1 对照、三张静态样张、平常／惊讶／无奈表情与静音动态样片，下载或复制制作交接。页面与 Agent 共用根目录 [DESIGN.md](./DESIGN.md)；DESIGN 1.0 已采用整体方向、经典动画原则、V2 角色、三种表情、静态排版与动态节奏；待文字稿准备后，以实际口播校准声音，DESIGN 按版本继续补充，具体 Campaign 的采用范围仍进入该期 Brief。初始化范围见[视频风格初始化](./docs/product/video-style-initialization.md)。
 
-## Production runtime
+## Local runtime & Google Drive sync
 
-生产环境由 Studio BFF 使用 `CLOUDBASE_APIKEY` 访问控制集合与 `studio_campaign_workspaces` 不可变工作区快照；二进制素材、封面与视频交付由腾讯云 COS / Drive 与 Google Drive 参考库承担。浏览器不会拿到任何服务端密钥。完整边界见 [`docs/architecture/content-system.md`](./docs/architecture/content-system.md) 与 [`docs/architecture/cloud-sync.md`](./docs/architecture/cloud-sync.md)。
+日常运行通过本机 `pnpm studio` 提供网页操作台、本地 Codex 调度、录音/降噪及视频工作流服务，完整边界与多端同步协议见 [`docs/architecture/content-system.md`](./docs/architecture/content-system.md)、[`docs/architecture/cloud-sync.md`](./docs/architecture/cloud-sync.md) 与 [`docs/architecture/auth-and-assets.md`](./docs/architecture/auth-and-assets.md)。
 
-需要在发布包准备完成时发送飞书审批卡片，可额外配置服务端变量 `NUXT_STUDIO_FEISHU_BOT_WEBHOOK_URL`。卡片只跳转到 Studio，人工批准仍由 Studio 会话完成；配置与安全边界见 [`docs/operations/feishu-bot.md`](./docs/operations/feishu-bot.md)。
+需要在发布包准备完成时发送飞书审批卡片，可额外配置服务端变量 `NUXT_STUDIO_FEISHU_BOT_WEBHOOK_URL`。卡片只跳转到 Studio，人工批准仍由本地 Studio 操作台完成；配置与安全边界见 [`docs/operations/feishu-bot.md`](./docs/operations/feishu-bot.md)。

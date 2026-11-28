@@ -24,7 +24,7 @@
 ```text
 飞书创作笔记：故事与视觉方案
   → Brief：本期视觉约定；脚本：作者确认措辞；分镜：段落与观看过程
-  → 采用制作稿：固定 Git commit / sourceRevision
+  → 采用制作稿：固定本地不可变工作区快照 / sourceRevision
   → Shotcraft 选参考 + 当前制作工具：复用范例或验证新做法
   → 现有母版校验与导入 → Studio 审片 → 平台包与发布
   → 制作复盘 + 24h / 7d 效果记录 → 更新范例与必要规则
@@ -33,8 +33,8 @@
 | 信息 | 唯一落点 |
 | --- | --- |
 | 未采用的视觉、分段、旁白想法 | 该期飞书创作笔记 |
-| 已采用视觉约定、脚本、分镜及稳定素材引用 | 私有内容仓库的 `brief.md`、`script.md`、`storyboard.md` 与现有资产清单 |
-| 当前阶段、下一步、所选 Takes、审片意见、批准、发布和指标 | Studio 控制数据；不再建 Markdown 进度／审批台账 |
+| 已采用视觉约定、脚本、分镜及稳定素材引用 | Studio 本地工作区快照（`.studio/control/`）的 `brief.md`、`script.md`、`storyboard.md` 与现有资产清单 |
+| 当前阶段、下一步、所选 Takes、审片意见、批准、发布和指标 | Studio 本地控制数据；不再建 Markdown 进度／审批台账 |
 | 工程、预览、抽帧、测量日志 | 被忽略的本地制作工作区；需持久化的二进制交给 Drive/COS |
 | 视频分类归档与多端取用副本 | Google Drive `YunYouJun-Videos/<project>/<YYYY-MM-campaign-slug>/`；与 Studio 自有 Drive/COS 审片回执互补，不替代 `assets.yunyoujun.cn` |
 | 正面范例 | 笔记或 Brief 引用媒体资产 ID、哈希、时间段和适用条件；媒体仍在 Drive/COS |
@@ -47,16 +47,21 @@
 
 ```text
 YunYouJun-Videos/
-├── _shared/                     # 通用资产与跨期参考
-│   ├── assets/                  # 跨期复用源资产（与本地 .studio/assets/_shared/ 镜像同步，如 psd/）
+├── _archive/                    # 退役系统的冷归档（非日常热数据）
+│   └── 2026-11-legacy-migration/
+│       ├── cloudbase-full-export-2026-11-29.json
+│       └── studio-content-final-101b55b-2026-11-28.tar.gz
+├── _shared/                     # 跨期共享控制面、资产与参考库（pnpm studio:sync）
+│   ├── control/                 # Studio 本地控制状态与工作区快照（与 .studio/control/ 同步）
+│   ├── assets/                  # 跨期复用源资产（与 .studio/assets/_shared/ 同步，如 psd/）
 │   │   ├── MANIFEST.json        # path + driveFileId + sha256 增量同步清单
 │   │   └── psd/                 # 只读源 PSD（不上传拆层中间 PNG 与渲染缓存）
-│   └── references/              # 跨期参考素材库（与本地 .studio/references/ 镜像同步）
+│   └── references/              # 跨期参考素材库（与 .studio/references/ 同步）
 │       ├── MANIFEST.json        # path + driveFileId + sha256 增量同步清单
 │       ├── motion/              # 动效、运镜、转场与节奏参考
 │       ├── composition/         # 静态构图、排版、封面与配色参考
 │       └── audio/               # 配乐情绪、SFX 与节奏参考
-└── <project>/                   # 对应项目仓库短名，如 life、cook、ak-ui
+└── <project>/                   # 对应项目仓库短名，如 fairy-tale-xiaowu、yun
     └── <YYYY-MM-campaign-slug>/ # 对应一次企划，如 2026-11-ios-1.0-launch
         ├── 01-brief-and-script/ # 定稿 Brief、口播稿、分镜快照（Markdown / PDF）
         ├── 02-recordings/       # 原始录屏、实拍截图、品牌资产快照
@@ -66,7 +71,7 @@ YunYouJun-Videos/
         └── 06-archive/          # 去依赖后的可复现工程归档（不含 node_modules、.hyperframes、缓存）
 ```
 
-1. 本地制作和高频渲染仍在被忽略的 `.studio/videos/` 完成，阶段成品核验后再归档到 Google Drive；跨期参考素材统一放在 `.studio/references/`，通过 `pnpm references:sync` 与 `YunYouJun-Videos/_shared/references/` 按 `MANIFEST.json` 做增量同步；跨期复用源资产（如只读源 PSD）放在 `.studio/assets/_shared/`，通过 `pnpm assets:sync` 与 `YunYouJun-Videos/_shared/assets/` 做增量同步（`.studio/style-assets/` 保持独立，不混入上述目录）。
+1. 本地制作和高频渲染仍在被忽略的 `.studio/videos/` 完成，阶段成品核验后再归档到 Google Drive；跨设备共享的三个热库统一通过 `pnpm studio:sync <status|push|pull>`（或拆分为 `pnpm control:sync`、`pnpm assets:sync`、`pnpm references:sync`）按 `MANIFEST.json` 做增量同步（`.studio/style-assets/` 保持独立，不混入上述目录）。
 2. Google Drive 用于分类归档与跨端预览/分享；Studio 控制面审片回执与公开静态资源（`assets.yunyoujun.cn`）仍走自有 Drive / COS。
 3. 严禁上传 `node_modules/`、`.hyperframes/`、未筛选中间缓存或 `.env*` 等私密凭证；`06-archive/` 归档前须解引用外部软链接，确保自包含。
 4. 默认保持私有权限，未经作者明确要求不开启公网任意访问（`anyone`）。

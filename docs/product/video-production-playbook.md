@@ -81,6 +81,17 @@ YunYouJun-Videos/
 
 沿用 [DESIGN 1.0 视觉基线](../../DESIGN.md)：作者提供文字稿后，整理口播稿，按句意做分镜草案并规划音乐／音效意图；选定实际口播 Take 后按真实时长细化镜头和字幕，再制作画面、放置音效、铺音乐与混音，最后合成审看和审听。正式时码来自实际口播，九秒风格测试只提供视觉和节奏范例。音乐可以在分镜阶段选情绪与段落，不必等画面全部完成才考虑声音。
 
+## 制作引擎选型：HyperFrames 与 Remotion 双轨
+
+Studio 底层数据模型（`VideoProductionEvidence.engine`）与成片收口工具（`pnpm video:stillness`、`pnpm video:receipt`）均为渲染器无关设计，允许按片型选择 HyperFrames 或 Remotion：
+
+| 维度 | HyperFrames（`0.9.x`） | Remotion（`4.0.x`） |
+| --- | --- | --- |
+| **优先场景** | 30–90 秒快节奏产品发布/功能演示、需 Registry 现成动效组件、需桌面/网页 Studio 拖拽微调，以及 `packages/still-motion` 编译出的 WebGL2 2.5D 静止系角色视频 | 1–3 分钟以上多镜头长片、强系列化栏目复用（将 `DESIGN.md` token、小云表情包、字幕与录屏框沉淀为长期 TypeScript 组件库）、数据驱动批量渲染 |
+| **工程路径与隔离** | 独立放在被忽略的 `.studio/videos/<slug>`；新建或进行中工程锁定 `0.9.x`（如 `0.9.104`），已归档旧工程保持原锁版本以保可复现 | 通过 `pnpm video:remotion:init --out .studio/videos/<slug>` 生成独立工程（自带锁文件）；**严禁**把 React / Remotion 依赖写入主仓库根 `package.json` 或 `pnpm-workspace.yaml` |
+| **通用原语与授权** | `scripts/video/motion-kit.mjs` 可用 esbuild 打包接入；Apache 2.0 商用无限制 | `init-remotion` 自动同步 `DESIGN.md` token 与 `scripts/video/motion-kit.mjs`；Remotion 对个人及 3 人以下团队免费（扩大团队或商业分发前核对官方授权） |
+| **校验与收口** | 先走 `npx hyperframes check --json` + `snapshot`，再走 `studio-video.mjs verify` 或通用 `pnpm video:receipt` | 在独立工程内跑 `pnpm typecheck`、Studio 预览与渲染，完成后统一走 `pnpm video:stillness` 与 `pnpm video:receipt verify/master` 导入 Studio |
+
 ## 开工前：设计观众的观看过程
 
 使用[按需填写模板](../templates/video-production.md)，由 Agent 从已有材料整理，作者只判断有分歧的创作选择。

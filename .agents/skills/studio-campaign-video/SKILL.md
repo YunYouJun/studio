@@ -17,7 +17,16 @@ When working from online notes, read [creative notes handoff](../../../docs/prod
 
 For ChatCut, first discover the actual tools in the current session and identify hosted versus Desktop project access. Use the installed matching ChatCut skills for editing. An installed skill is not connection or export evidence. Read the frozen Campaign snapshot, preserve originals and selected Takes, then return verified output through the existing master import. Do not install or update another editing tool implicitly.
 
-For additional product-shot ideas, use `$studio-video-shotcraft` to select motion references before composition changes. The project inspection steps below apply to HyperFrames only. For ChatCut, Remotion, or another editor, follow [the shared export receipt guide](../../../scripts/video/README.md) instead: verify every requested output, upload and compare hashes, generate the master receipt, then end with human review in Studio. The chosen editor owns timeline review. Do not pass its project to the HyperFrames inspector.
+For additional product-shot ideas, use `$studio-video-shotcraft` to select motion references before composition changes. Choose the engine by video scope (see [docs/product/video-production-playbook.md](../../../docs/product/video-production-playbook.md)): HyperFrames (`0.9.x`) for 30–90s launches/demos, Studio GUI tweaks, or `still-motion` outputs; Remotion (`4.0.x`) for longer multi-shot series, reusable TypeScript component libraries, or data-driven renders. Do not mix React/Remotion dependencies into Studio's root Nuxt workspace.
+
+The `HyperFrames project path` below applies to HyperFrames only. For Remotion, ChatCut, or another editor, follow the corresponding path or [the shared export receipt guide](../../../scripts/video/README.md): verify every requested output, upload and compare hashes, generate the master receipt, then end with human review in Studio. The chosen editor owns timeline review. Do not pass a Remotion or ChatCut project to the HyperFrames inspector.
+
+### Remotion project path
+
+1. Read the current Campaign, content `sourceRevision`, storyboard, selected recording Takes, target publication packs, and existing receipts.
+2. Scaffold an isolated Remotion workspace under `.studio/videos/<slug>` with `pnpm video:remotion:init --out .studio/videos/<slug>` (automatically syncs `DESIGN.md` tokens and `scripts/video/motion-kit.mjs` without polluting the root pnpm workspace), or open the existing standalone Remotion project there.
+3. Use `$remotion-best-practices` (and `$remotion-markup` / `$remotion-captions` / `$remotion-render` as needed) to build compositions driven by `useCurrentFrame()`. Run `pnpm typecheck` inside that standalone directory and inspect preview frames in Remotion Studio before full renders.
+4. Render the explicitly requested 16:9 and 9:16 targets (`pnpm render:16x9`, `pnpm render:9x16`), optionally run `pnpm video:stillness`, then run `pnpm video:receipt verify` and `pnpm video:receipt master` with `"engine": "remotion"` before uploading to Drive/COS and importing into Studio.
 
 ### HyperFrames project path
 
@@ -64,7 +73,7 @@ For editorial checks and repairs, read [the Studio production playbook](../../..
 ## Final render efficiency
 
 - Reuse a verified master when only publication metadata changes. Preserve approved audio by stream copy when the picture alone is re-rendered, and compare audio packet hashes afterward.
-- Verify the installed renderer's actual streaming behavior before large outputs. In HyperFrames 0.8.34, `--low-memory-mode` with multiple workers can still select a disk-heavy path; a single worker selects streaming. Read the installed code/CLI because this is version-specific.
+- Verify the installed renderer's actual streaming behavior before large outputs. Historically in HyperFrames `0.8.x` (e.g. `0.8.34`), `--low-memory-mode` with multiple workers could still select a disk-heavy path while a single worker selected streaming; verify the installed `0.9.x` CLI code/flags directly because streaming behavior is version-specific.
 - Freeze composition dependencies, render parameters and output hashes in an ignored manifest. Keep full decode validation and representative frame checks distinct from render completion.
 - An enlarged canvas improves rendered text/vector detail but does not make earlier raster recordings natively higher resolution. Describe output resolution and footage provenance accurately.
 

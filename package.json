@@ -26,6 +26,7 @@
     "test:watch": "vitest",
     "typecheck": "pnpm -r --if-present run typecheck",
     "video:receipt": "node scripts/video/export-receipt.mjs",
+    "video:remotion:init": "node scripts/video/init-remotion.mjs",
     "video:stillness": "node scripts/video/stillness.mjs",
     "voiceover:generate": "node scripts/voiceover/generate.mjs",
     "xiaoyun:motion": "pnpm --filter @yunyoujun/studio-xiaoyun-motion cli",

@@ -9,6 +9,7 @@
   },
   "scripts": {
     "build": "pnpm -r --if-present run build",
+    "craft-hub:register": "tsx packages/craft-hub-plugin-studio/src/register-host-extension.ts",
     "dev": "pnpm --filter @yunyoujun/studio-web run dev",
     "studio": "node scripts/start-studio.mjs",
     "generate": "pnpm --filter @yunyoujun/studio-web run generate",

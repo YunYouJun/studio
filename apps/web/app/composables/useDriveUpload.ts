@@ -7,7 +7,7 @@ import type {
   StudioDriveVerifiedUpload,
 } from '../../shared/drive-upload'
 import { $fetch } from 'ofetch'
-import { onMounted, onScopeDispose, shallowRef, watch } from 'vue'
+import { computed, onMounted, onScopeDispose, shallowRef, watch } from 'vue'
 import { useUserSession } from '#imports'
 import { getApiErrorMessage } from '../utils/api-errors'
 import { driveUploadCheckpoint } from '../utils/drive-upload-checkpoint'
@@ -17,13 +17,17 @@ import { createDriveUploadSession } from '../utils/drive-upload-session'
 export function useDriveUpload(scope: () => string) {
   const { user } = useUserSession()
   const errorMessage = shallowRef('')
-  const pending = shallowRef(false)
+  const uploading = shallowRef(false)
+  const activeRestoreOpId = shallowRef(0)
   const restored = shallowRef<StudioDriveVerifiedUpload>()
+  const restoredScope = shallowRef('')
   const recoveryName = shallowRef('')
   const cancellation = new AbortController()
   onScopeDispose(() => cancellation.abort())
   const progress = shallowRef<StudioDriveUploadProgress>()
   const stage = shallowRef<StudioDriveUploadStage>('idle')
+  const activeScopeKey = computed(() => `studio-upload:${user.value?.uid ?? ''}:${scope()}`)
+  const pending = computed(() => uploading.value || activeRestoreOpId.value !== 0)
   async function renew(uploadId: string) {
     return $fetch<StudioDriveUploadIntent>(`/api/drive/uploads/${encodeURIComponent(uploadId)}/renew`, { method: 'POST' })
   }
@@ -97,21 +101,54 @@ export function useDriveUpload(scope: () => string) {
   }
   let session: ReturnType<typeof createDriveUploadSession> | undefined
   let sessionScope = ''
+  let nextSessionId = 0
+  let activeSessionId = 0
+  let activeRestoreSessionId = 0
+  let recoveryEpoch = 0
 
   function currentSession() {
-    const key = `studio-upload:${user.value?.uid ?? ''}:${scope()}`
+    const key = activeScopeKey.value
     if (!session || sessionScope !== key) {
       let checkpoint: ReturnType<typeof driveUploadCheckpoint> | undefined
       try {
-        if (import.meta.client && user.value?.uid)
+        if ((import.meta.client || typeof window !== 'undefined') && typeof localStorage !== 'undefined' && user.value?.uid)
           checkpoint = driveUploadCheckpoint(localStorage, key)
         recoveryName.value = checkpoint?.read()?.name ?? ''
       }
       catch {}
+      const createdSessionId = ++nextSessionId
+      activeSessionId = createdSessionId
+      activeRestoreOpId.value = 0
+      activeRestoreSessionId = 0
       stage.value = 'idle'
       progress.value = undefined
       restored.value = undefined
-      session = createDriveUploadSession(transport, value => stage.value = value, value => progress.value = value, checkpoint)
+      restoredScope.value = ''
+      const guardedCheckpoint = checkpoint
+        ? {
+            read: () => checkpoint.read(),
+            write: (value: Parameters<typeof checkpoint.write>[0]) => {
+              if (activeSessionId === createdSessionId)
+                checkpoint.write(value)
+            },
+            clear: () => {
+              if (activeSessionId === createdSessionId)
+                checkpoint.clear()
+            },
+          }
+        : undefined
+      session = createDriveUploadSession(
+        transport,
+        (value) => {
+          if (activeSessionId === createdSessionId)
+            stage.value = value
+        },
+        (value) => {
+          if (activeSessionId === createdSessionId)
+            progress.value = value
+        },
+        guardedCheckpoint,
+      )
       sessionScope = key
     }
     return session
@@ -120,8 +157,9 @@ export function useDriveUpload(scope: () => string) {
   async function upload(file: File, expectedSha256?: string): Promise<StudioDriveVerifiedUpload | undefined> {
     if (pending.value)
       return undefined
-    pending.value = true
+    uploading.value = true
     errorMessage.value = ''
+    recoveryEpoch += 1
     const activeSession = currentSession()
     recoveryName.value = file.name
     try {
@@ -134,34 +172,53 @@ export function useDriveUpload(scope: () => string) {
       return undefined
     }
     finally {
-      pending.value = false
+      uploading.value = false
     }
   }
   async function resumeVerification(retry = true) {
-    if (pending.value)
+    const targetSession = currentSession()
+    const targetSessionId = activeSessionId
+    if (uploading.value || (retry && activeRestoreOpId.value !== 0 && activeRestoreSessionId === targetSessionId))
       return
-    pending.value = true
+    const myOpId = ++recoveryEpoch
+    const activeScope = scope()
+    activeRestoreOpId.value = myOpId
+    activeRestoreSessionId = targetSessionId
     errorMessage.value = ''
     try {
-      restored.value = await currentSession().restore(retry)
+      const result = await targetSession.restore(retry)
+      if (myOpId !== recoveryEpoch || activeSessionId !== targetSessionId)
+        return
+      restored.value = result
+      restoredScope.value = result ? activeScope : ''
     }
     catch (error) {
-      if (!cancellation.signal.aborted)
+      if (!cancellation.signal.aborted && myOpId === recoveryEpoch && activeSessionId === targetSessionId)
         errorMessage.value = getApiErrorMessage(error)
     }
     finally {
-      pending.value = false
+      if (activeRestoreOpId.value === myOpId && activeRestoreSessionId === targetSessionId) {
+        activeRestoreOpId.value = 0
+        activeRestoreSessionId = 0
+      }
     }
   }
   onMounted(() => resumeVerification(false))
-  watch(() => [user.value?.uid, scope()], () => resumeVerification(false))
+  watch(() => [user.value?.uid, scope()], () => {
+    currentSession()
+    void resumeVerification(false)
+  })
   function forget() {
+    recoveryEpoch += 1
+    activeRestoreOpId.value = 0
+    activeRestoreSessionId = 0
     currentSession().forget()
     recoveryName.value = ''
     restored.value = undefined
+    restoredScope.value = ''
     errorMessage.value = ''
   }
-  return { errorMessage, pending, progress, recoveryName, restored, stage, upload, forget, resumeVerification }
+  return { errorMessage, pending, progress, recoveryName, restored, restoredScope, stage, upload, forget, resumeVerification }
 }
 
 /** Supplies safe MIME values for browser formats that often omit `File.type`. */
@@ -169,7 +226,7 @@ export function studioUploadContentType(file: Pick<File, 'name' | 'type'>): stri
   if (file.type)
     return file.type.toLowerCase()
   const extension = file.name.split('.').pop()?.toLowerCase()
-  const audioTypes: Record<string, string> = { mp4: 'video/mp4', mov: 'video/quicktime', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', m4a: 'audio/mp4', mp3: 'audio/mpeg', wav: 'audio/wav', aac: 'audio/aac', ogg: 'audio/ogg', flac: 'audio/flac', webm: 'audio/webm' }
+  const audioTypes: Record<string, string> = { mp4: 'video/mp4', mov: 'video/quicktime', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', avif: 'image/avif', m4a: 'audio/mp4', mp3: 'audio/mpeg', wav: 'audio/wav', aac: 'audio/aac', ogg: 'audio/ogg', flac: 'audio/flac', webm: 'audio/webm' }
   if (extension && audioTypes[extension])
     return audioTypes[extension]
   if (extension === 'srt')

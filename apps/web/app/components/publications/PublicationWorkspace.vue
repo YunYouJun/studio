@@ -3,7 +3,7 @@ import type { Campaign, PlatformId } from '@yunyoujun/studio-core'
 import type { PublicationAdapterSnapshot } from '../../../shared/publication-adapters'
 import { Archive } from '@lucide/vue'
 import { getCampaignSourceRevision, PLATFORM_LABELS } from '@yunyoujun/studio-core'
-import { computed, shallowRef, useRoute, useRuntimeConfig, watch } from '#imports'
+import { computed, shallowRef, useRoute, useRouter, useRuntimeConfig, watch } from '#imports'
 import { Button } from '../ui/button'
 import CampaignArchiveDialog from './CampaignArchiveDialog.vue'
 import PublicationApprovalCard from './PublicationApprovalCard.vue'
@@ -27,6 +27,7 @@ interface Emits {
 const props = defineProps<Props>()
 const emit = defineEmits<Emits>()
 const route = useRoute()
+const router = useRouter()
 const config = useRuntimeConfig()
 const requestedCampaignId = typeof route.query.campaign === 'string' ? route.query.campaign : ''
 const selectedCampaignId = shallowRef(props.campaigns.some(campaign => campaign.id === requestedCampaignId)
@@ -68,6 +69,14 @@ watch(() => route.query.campaign, (campaignId) => {
 watch(() => route.query.archive, (archiveId) => {
   if (typeof archiveId === 'string')
     archiveDialogOpen.value = true
+})
+
+watch(archiveDialogOpen, (isOpen) => {
+  if (!isOpen && typeof route.query.archive === 'string') {
+    const nextQuery = { ...route.query }
+    delete nextQuery.archive
+    void router.replace({ query: nextQuery })
+  }
 })
 
 watch(() => selectedCampaign.value?.revision, () => {

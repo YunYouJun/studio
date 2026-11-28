@@ -10,7 +10,7 @@ export function getCampaignWorkbenchView(stage: CampaignStage): CampaignWorkbenc
   return 'production'
 }
 
-export function getQueuedCampaigns(campaigns: Campaign[]): Campaign[] {
+export function getQueuedCampaigns<T extends Pick<Campaign, 'createdAt' | 'id' | 'queueRank' | 'stage'>>(campaigns: T[]): T[] {
   return campaigns
     .filter(campaign => campaign.stage === 'queued')
     .sort((left, right) => {
@@ -22,7 +22,7 @@ export function getQueuedCampaigns(campaigns: Campaign[]): Campaign[] {
 }
 
 export function getQueueRankForInsertion(
-  campaigns: Campaign[],
+  campaigns: Array<Pick<Campaign, 'createdAt' | 'id' | 'queueRank' | 'stage'>>,
   options: { beforeCampaignId?: string, movingCampaignId?: string } = {},
 ): number {
   const queue = getQueuedCampaigns(campaigns)

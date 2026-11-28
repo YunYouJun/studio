@@ -21,6 +21,49 @@ export function recordingBucket(source: RecordingCaptureSource): string {
   return source.sourceUrl ? `source:${source.sourceUrl}` : source.artifactRef ? `artifact:${source.artifactRef}` : `label:${source.label}`
 }
 
+function hasPathSegment(path: string, target: string): boolean {
+  for (const segment of path.split('/')) {
+    if (!segment)
+      continue
+    let decoded = segment
+    try {
+      decoded = decodeURIComponent(segment)
+    }
+    catch {}
+    for (const candidate of new Set([segment, decoded])) {
+      if (candidate === target || candidate === `${target}.md` || candidate === `${target}.json`)
+        return true
+    }
+  }
+  return false
+}
+
+/** Matches browser-cached recordings from legacy draft/script links before Campaign consolidation. */
+export function matchesLegacyRecordingRoute(source: RecordingCaptureSource, routeId: string): boolean {
+  const id = routeId.trim()
+  if (!id)
+    return false
+  if (source.campaignId?.trim())
+    return source.campaignId.trim() === id
+  if (source.artifactRef && hasPathSegment(source.artifactRef, id))
+    return true
+  if (source.sourceUrl) {
+    let pathname = source.sourceUrl.split(/[?#]/u)[0] ?? ''
+    try {
+      pathname = new URL(source.sourceUrl, 'http://localhost').pathname
+    }
+    catch {}
+    if (hasPathSegment(pathname, id))
+      return true
+  }
+  if (source.label) {
+    const tokens = source.label.split(/[\s·/:()（）【】[\]]+/u).filter(Boolean)
+    if (tokens.includes(id))
+      return true
+  }
+  return false
+}
+
 export function recordingFilename(recording: RecordingCaptureSession): string {
   const segment = recording.source.segmentTitle?.replace(/[^\p{L}\p{N}_-]+/gu, '-').slice(0, 48)
   const take = recording.source.takeNumber ? `take${String(recording.source.takeNumber).padStart(2, '0')}` : ''
@@ -142,6 +185,21 @@ export class BrowserRecordingCache {
   async loadDrafts(source: RecordingCaptureSource): Promise<RecordingCaptureSession[]> {
     return this.transact<StoredDraft[]>(['drafts'], 'readonly', (transaction, done) => {
       const request = transaction.objectStore('drafts').index('bucket').getAll(recordingBucket(source))
+      request.onsuccess = () => done(request.result)
+    })
+  }
+
+  async loadAll(): Promise<CachedRecording[]> {
+    const values = await this.transact<unknown[]>(['takes'], 'readonly', (transaction, done) => {
+      const request = transaction.objectStore('takes').getAll()
+      request.onsuccess = () => done(request.result)
+    })
+    return values.filter(isRecording).sort((a, b) => a.recordedAt.localeCompare(b.recordedAt))
+  }
+
+  async loadAllDrafts(): Promise<RecordingCaptureSession[]> {
+    return this.transact<StoredDraft[]>(['drafts'], 'readonly', (transaction, done) => {
+      const request = transaction.objectStore('drafts').getAll()
       request.onsuccess = () => done(request.result)
     })
   }

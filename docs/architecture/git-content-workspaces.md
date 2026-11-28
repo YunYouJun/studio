@@ -1,4 +1,7 @@
-# Git content workspaces
+# Git content workspaces (Superseded / Retired)
+
+> [!NOTE]
+> **Status: Retired.** Studio no longer uses a separate `studio-content` Git repository or GitHub App for Campaign workspace storage. Creative authoring lives in Feishu (`docs/product/creative-notes.md`), and adopted immutable Campaign workspace snapshots are stored in CloudBase (`studio_campaign_workspaces`) via [cloud-sync.md](./cloud-sync.md). Historical `studio_campaign_archives` records retain their original `contentRef` (`provider: 'git'`) read-only.
 
 ## Decision
 

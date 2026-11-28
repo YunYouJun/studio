@@ -11,6 +11,7 @@ const websocketServerEntry = fileURLToPath(import.meta.resolve('ws'))
 const websocketCommonJsEntry = studioRequire.resolve('ws')
 const studioRepositoryRoot = fileURLToPath(new URL('../..', import.meta.url))
 const studioLocalMode = process.env.NUXT_STUDIO_LOCAL_CODEX === 'true' && process.env.NODE_ENV !== 'production'
+const studioStorageDriver = process.env.NUXT_STUDIO_STORAGE_DRIVER ?? (process.env.NODE_ENV === 'production' ? 'cloudbase' : 'memory')
 const studioRuntime = resolveStudioRuntimeDefaults({
   appOrigin: process.env.NUXT_PUBLIC_APP_ORIGIN,
   devAuth: process.env.NUXT_STUDIO_DEV_AUTH,
@@ -57,12 +58,7 @@ export default defineNuxtConfig({
 
   runtimeConfig: {
     studioCloudbaseEnvId: process.env.NUXT_STUDIO_CLOUDBASE_ENV_ID ?? process.env.NUXT_PUBLIC_CLOUDBASE_ENV_ID ?? '',
-    studioContentBranch: process.env.NUXT_STUDIO_CONTENT_BRANCH ?? 'main',
-    studioContentConnectionStatePath: process.env.NUXT_STUDIO_CONTENT_CONNECTION_STATE_PATH ?? resolve(studioRepositoryRoot, '.studio/content-connection.json'),
-    studioContentDriver: process.env.NUXT_STUDIO_CONTENT_DRIVER ?? (process.env.NODE_ENV === 'production' ? 'github' : 'local'),
-    studioContentRepository: process.env.NUXT_STUDIO_CONTENT_REPOSITORY ?? '',
-    studioContentOwnerUid: process.env.NUXT_STUDIO_CONTENT_OWNER_UID ?? process.env.NUXT_STUDIO_AUTOMATION_USER_ID ?? '',
-    studioContentRepositoryPath: process.env.NUXT_STUDIO_CONTENT_REPOSITORY_PATH ?? resolve(studioRepositoryRoot, '.studio/content'),
+    studioContentDriver: process.env.NUXT_STUDIO_CONTENT_DRIVER ?? studioStorageDriver,
     studioDevAuth: String(studioRuntime.devAuthEnabled),
     studioDevUserId: process.env.NUXT_STUDIO_DEV_USER_ID ?? '',
     studioFeishuBotWebhookUrl: process.env.NUXT_STUDIO_FEISHU_BOT_WEBHOOK_URL ?? '',
@@ -74,16 +70,11 @@ export default defineNuxtConfig({
     studioFeishuProjectsTableId: '',
     studioFeishuTopicsTableId: '',
     studioGithubToken: process.env.NUXT_STUDIO_GITHUB_TOKEN ?? '',
-    studioGithubAppId: process.env.NUXT_STUDIO_GITHUB_APP_ID ?? '',
-    studioGithubInstallationId: process.env.NUXT_STUDIO_GITHUB_INSTALLATION_ID ?? '',
-    studioGithubPrivateKey: process.env.NUXT_STUDIO_GITHUB_PRIVATE_KEY ?? '',
-    studioGithubPrivateKeyPart1: process.env.NUXT_STUDIO_GITHUB_PRIVATE_KEY_PART1 ?? '',
-    studioGithubPrivateKeyPart2: process.env.NUXT_STUDIO_GITHUB_PRIVATE_KEY_PART2 ?? '',
-    studioGithubWebhookSecret: process.env.NUXT_STUDIO_GITHUB_WEBHOOK_SECRET ?? '',
     studioLocalCodex: process.env.NUXT_STUDIO_LOCAL_CODEX ?? 'false',
+    studioLocalControlDir: studioLocalMode ? resolve(studioRepositoryRoot, '.studio/control') : '',
     studioLocalOrigin: process.env.NUXT_STUDIO_LOCAL_ORIGIN ?? 'http://localhost:3000',
     studioRepositoryRoot: process.env.NUXT_STUDIO_REPOSITORY_ROOT ?? studioRepositoryRoot,
-    studioStorageDriver: process.env.NUXT_STUDIO_STORAGE_DRIVER ?? (process.env.NODE_ENV === 'production' ? 'cloudbase' : 'memory'),
+    studioStorageDriver,
     studioReadOnly: process.env.NUXT_STUDIO_READ_ONLY ?? 'false',
     studioAllowedUserIds: process.env.NUXT_STUDIO_ALLOWED_USER_IDS ?? '',
     studioAutomationToken: process.env.NUXT_STUDIO_AUTOMATION_TOKEN ?? '',

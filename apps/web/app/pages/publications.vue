@@ -3,7 +3,7 @@ import type { Campaign, WorkbenchSnapshot } from '@yunyoujun/studio-core'
 import type { PublicationAdapterSnapshot } from '../../shared/publication-adapters'
 import { computed, useFetch, useRoute, useSeoMeta } from '#imports'
 import PublicationWorkspace from '../components/publications/PublicationWorkspace.vue'
-import { Button } from '../components/ui/button'
+import StudioErrorPanel from '../components/ui/StudioErrorPanel.vue'
 
 useSeoMeta({
   title: '发布审批',
@@ -18,15 +18,23 @@ const { data, error, refresh, status } = await useFetch<Campaign | WorkbenchSnap
   lazy: true,
   timeout: 20_000,
 })
-const { data: adapters } = await useFetch<PublicationAdapterSnapshot>('/api/publication-adapters', {
+const { data: adapters, error: adaptersError, status: adaptersStatus } = await useFetch<PublicationAdapterSnapshot>('/api/publication-adapters', {
   server: false,
   lazy: true,
   timeout: 20_000,
-  default: () => ({ x: { browserHandoff: true, configured: false, detail: 'Adapter 状态读取失败，可使用浏览器接力' } }),
   key: 'studio-publication-adapters',
 })
-const adapterSnapshot = computed(() => adapters.value ?? {
-  x: { browserHandoff: true, configured: false, detail: 'Adapter 状态读取失败，可使用浏览器接力' },
+const adapterSnapshot = computed<PublicationAdapterSnapshot>(() => {
+  if (adapters.value)
+    return adapters.value
+  const detail = adaptersError.value
+    ? 'Adapter 状态读取失败，可使用浏览器接力'
+    : adaptersStatus.value === 'pending' || adaptersStatus.value === 'idle'
+      ? '正在检查 Adapter 状态…'
+      : '可使用浏览器接力'
+  return {
+    x: { browserHandoff: true, configured: false, detail },
+  }
 })
 const publicationCampaigns = computed(() => {
   if (!data.value)
@@ -38,14 +46,14 @@ const publicationCampaigns = computed(() => {
 
 <template>
   <div class="page-stack publications-page">
-    <div v-if="error" class="control-error" role="alert">
-      <strong>发布审批工作台读取失败</strong>
-      <p>{{ error.statusCode === 401 ? '当前会话与此 Studio 不匹配，请重新登录。' : error.statusCode === 404 ? '未找到此内容项目，请检查链接或当前账号。' : error.message }}</p>
-      <a v-if="error.statusCode === 401" :href="`/login?redirect=${encodeURIComponent(route.fullPath)}`">重新登录</a>
-      <Button variant="outline" @click="refresh">
-        重试
-      </Button>
-    </div>
+    <StudioErrorPanel
+      v-if="error"
+      title="发布审批工作台读取失败"
+      :error="error"
+      back-to="/"
+      back-label="返回创作控制台"
+      @retry="refresh"
+    />
     <div v-else-if="(status === 'idle' || status === 'pending') && !data" class="control-loading">
       <span />正在同步发布包与批准状态…
     </div>

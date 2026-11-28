@@ -42,6 +42,15 @@ const canSelect = computed(() => (
   && Boolean(props.publication.pack)
   && queueBlockers.value.length === 0
 ))
+const selectDisabledReason = computed(() => {
+  if (!props.publication.pack)
+    return '请先准备当前平台发布包'
+  if (queueBlockers.value.length > 0)
+    return `需等待 ${queueBlockers.value.map(platform => PLATFORM_LABELS[platform]).join(' / ')} 发布后才可勾选归档`
+  if (props.publication.status !== 'ready' && !(props.publication.status === 'published' && props.publication.reconciliation && !props.publication.reconciliation.archiveId))
+    return '仅待审批或待补归档的发布包可勾选'
+  return ''
+})
 const canDispatch = computed(() => (props.publication.platform === 'x' || (props.publication.platform === 'bilibili' && props.publication.pack?.format === 'video'))
   && (props.publication.status === 'ready' || (props.publication.status === 'publishing' && props.publication.dispatch?.attemptId.startsWith('browser-')))
   && Boolean(props.publication.pack)
@@ -52,6 +61,8 @@ const approvalExpiry = computed(() => {
   if (!props.publication.approval)
     return ''
   return new Intl.DateTimeFormat('zh-CN', {
+    month: '2-digit',
+    day: '2-digit',
     hour: '2-digit',
     minute: '2-digit',
     timeZone: 'Asia/Shanghai',
@@ -75,10 +86,11 @@ const approvalExpiry = computed(() => {
         </Badge>
       </div>
       <Checkbox
-        v-if="canSelect"
-        :model-value="props.selected"
-        :aria-label="`选择归档 ${PLATFORM_LABELS[props.publication.platform]}`"
-        @update:model-value="value => emit('select', value === true)"
+        :model-value="canSelect ? props.selected : false"
+        :disabled="!canSelect"
+        :title="canSelect ? `选择归档 ${PLATFORM_LABELS[props.publication.platform]}` : selectDisabledReason"
+        :aria-label="canSelect ? `选择归档 ${PLATFORM_LABELS[props.publication.platform]}` : `${PLATFORM_LABELS[props.publication.platform]}（${selectDisabledReason}）`"
+        @update:model-value="value => canSelect && emit('select', value === true)"
       />
     </header>
 
@@ -176,8 +188,8 @@ const approvalExpiry = computed(() => {
 
 .publication-locked-hint {
   color: var(--ink-faint);
-  font-size: 0.56rem;
-  line-height: 1.45;
+  font-size: var(--text-xs);
+  line-height: 1.5;
   text-align: right;
 }
 </style>

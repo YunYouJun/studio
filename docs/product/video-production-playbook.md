@@ -47,7 +47,15 @@
 
 ```text
 YunYouJun-Videos/
-├── _shared/                     # 通用资产（小云 Q 版素材、片头片尾、字体、常用 BGM/SFX）
+├── _shared/                     # 通用资产与跨期参考
+│   ├── assets/                  # 跨期复用源资产（与本地 .studio/assets/_shared/ 镜像同步，如 psd/）
+│   │   ├── MANIFEST.json        # path + driveFileId + sha256 增量同步清单
+│   │   └── psd/                 # 只读源 PSD（不上传拆层中间 PNG 与渲染缓存）
+│   └── references/              # 跨期参考素材库（与本地 .studio/references/ 镜像同步）
+│       ├── MANIFEST.json        # path + driveFileId + sha256 增量同步清单
+│       ├── motion/              # 动效、运镜、转场与节奏参考
+│       ├── composition/         # 静态构图、排版、封面与配色参考
+│       └── audio/               # 配乐情绪、SFX 与节奏参考
 └── <project>/                   # 对应项目仓库短名，如 life、cook、ak-ui
     └── <YYYY-MM-campaign-slug>/ # 对应一次企划，如 2026-11-ios-1.0-launch
         ├── 01-brief-and-script/ # 定稿 Brief、口播稿、分镜快照（Markdown / PDF）
@@ -58,7 +66,7 @@ YunYouJun-Videos/
         └── 06-archive/          # 去依赖后的可复现工程归档（不含 node_modules、.hyperframes、缓存）
 ```
 
-1. 本地制作和高频渲染仍在被忽略的 `.studio/videos/` 完成，阶段成品核验后再归档到 Google Drive。
+1. 本地制作和高频渲染仍在被忽略的 `.studio/videos/` 完成，阶段成品核验后再归档到 Google Drive；跨期参考素材统一放在 `.studio/references/`，通过 `pnpm references:sync` 与 `YunYouJun-Videos/_shared/references/` 按 `MANIFEST.json` 做增量同步；跨期复用源资产（如只读源 PSD）放在 `.studio/assets/_shared/`，通过 `pnpm assets:sync` 与 `YunYouJun-Videos/_shared/assets/` 做增量同步（`.studio/style-assets/` 保持独立，不混入上述目录）。
 2. Google Drive 用于分类归档与跨端预览/分享；Studio 控制面审片回执与公开静态资源（`assets.yunyoujun.cn`）仍走自有 Drive / COS。
 3. 严禁上传 `node_modules/`、`.hyperframes/`、未筛选中间缓存或 `.env*` 等私密凭证；`06-archive/` 归档前须解引用外部软链接，确保自包含。
 4. 默认保持私有权限，未经作者明确要求不开启公网任意访问（`anyone`）。

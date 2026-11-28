@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import type { Campaign } from '@yunyoujun/studio-core'
-import { RefreshCw } from '@lucide/vue'
 import { computed, useFetch, useRoute, useSeoMeta } from '#imports'
 import CampaignContentWorkbench from '../../components/content/CampaignContentWorkbench.vue'
-import { Button } from '../../components/ui/button'
+import StudioErrorPanel from '../../components/ui/StudioErrorPanel.vue'
 
 const route = useRoute()
 const campaignId = computed(() => typeof route.params.id === 'string' ? route.params.id : '')
@@ -21,13 +20,14 @@ useSeoMeta({
 
 <template>
   <div class="campaign-content-page">
-    <div v-if="error" class="control-error" role="alert">
-      <strong>内容工作台读取失败</strong>
-      <p>{{ error.message }}</p>
-      <Button variant="outline" @click="refresh">
-        <RefreshCw :size="15" />重试
-      </Button>
-    </div>
+    <StudioErrorPanel
+      v-if="error"
+      title="内容工作台读取失败"
+      :error="error"
+      back-to="/"
+      back-label="返回创作控制台"
+      @retry="refresh"
+    />
     <div v-else-if="(status === 'idle' || status === 'pending') && !campaign" class="control-loading">
       <span />正在对齐 Campaign 与 source revision…
     </div>

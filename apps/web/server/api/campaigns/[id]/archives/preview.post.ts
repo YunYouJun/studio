@@ -3,7 +3,7 @@ import { createError, defineEventHandler, getRouterParam } from 'h3'
 import { createCampaignArchiveArtifact, createCampaignArchivePlan } from '../../../../utils/campaign-archive'
 import { createArchiveReview } from '../../../../utils/campaign-archive-review'
 import { getNextCampaignArchiveVersion } from '../../../../utils/campaign-archive-version'
-import { resolveRequiredSupersedesArchiveId } from '../../../../utils/campaign-archive-workflows'
+import { assertNoActivePublicationDispatch, resolveRequiredSupersedesArchiveId } from '../../../../utils/campaign-archive-workflows'
 import { bindPublishedArchive } from '../../../../utils/publication-reconciliation'
 import { assertStudioSameOrigin, requireStudioUser } from '../../../../utils/studio-auth'
 import { getStudioRepository } from '../../../../utils/studio-repository'
@@ -18,18 +18,21 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: 'Campaign ID is required' })
   const input = await readStudioBody(event, previewCampaignArchiveSchema)
   const { repository } = getStudioRepository(event)
-  const { campaign } = await repository.reconcileCampaignContent(user.uid, campaignId)
+  const campaign = await repository.getCampaign(user.uid, campaignId)
+  if (!campaign)
+    throw createError({ statusCode: 404, statusMessage: 'Campaign was not found' })
+  assertNoActivePublicationDispatch(campaign)
   const workspaceRevision = await repository.getCampaignWorkspace(user.uid, campaignId)
   if (!workspaceRevision)
     throw createError({ statusCode: 404, statusMessage: 'Campaign workspace was not found' })
   if (campaign.revision !== input.expectedRevision)
     throw createError({ statusCode: 409, statusMessage: 'Campaign changed in another session' })
   if (workspaceRevision.contentRef.commitSha !== input.expectedCommitSha)
-    throw createError({ statusCode: 409, statusMessage: 'Campaign Git content changed in another session' })
+    throw createError({ statusCode: 409, statusMessage: 'Campaign content changed in another session' })
   const handoffs = input.handoffIds.map((handoffId) => {
     const handoff = workspaceRevision.workspace.handoffs.find(candidate => candidate.id === handoffId)
     if (!handoff)
-      throw createError({ statusCode: 409, statusMessage: `Campaign handoff was not found at the pinned Git commit: ${handoffId}` })
+      throw createError({ statusCode: 409, statusMessage: `Campaign handoff was not found at the pinned snapshot: ${handoffId}` })
     return handoff
   })
 

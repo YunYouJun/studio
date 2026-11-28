@@ -1,7 +1,7 @@
 import type { CachedRecording, RecordingCaptureChunk, RecordingCaptureSource } from '../../shared/recording-capture-types'
 import { IDBFactory } from 'fake-indexeddb'
 import { describe, expect, it } from 'vitest'
-import { BrowserRecordingCache, recordingBucket, recordingFilename } from './browser-recording-cache'
+import { BrowserRecordingCache, matchesLegacyRecordingRoute, recordingBucket, recordingFilename } from './browser-recording-cache'
 
 const source: RecordingCaptureSource = { label: 'Master 687', revision: 687, contentHash: 'hash-687', sourceUrl: 'https://example.test/doc', role: 'author' }
 function take(id = 'one', overrides: Partial<CachedRecording> = {}): CachedRecording {
@@ -191,5 +191,39 @@ describe('local recording recovery cache', () => {
     expect(await saved[0]?.blob.text()).toBe('firstsecondfinal')
     expect(saved[0]?.recovered).toBeUndefined()
     expect(await cache.loadDrafts(source)).toHaveLength(0)
+  })
+
+  it('lists all cached takes and drafts across buckets and matches legacy route ids', async () => {
+    const factory = new IDBFactory()
+    const cache = new BrowserRecordingCache(factory)
+    const legacyDraftSource: RecordingCaptureSource = {
+      artifactRef: 'draft-demo/script.md',
+      contentHash: 'hash-legacy',
+      label: '草稿 draft-demo · 试读',
+      revision: 1,
+      sourceUrl: 'https://example.test/docs/draft-demo',
+    }
+    const otherSource: RecordingCaptureSource = {
+      campaignId: 'other-camp',
+      contentHash: 'hash-other',
+      label: 'Other Campaign',
+      revision: 2,
+    }
+    await cache.save(take('legacy-1', { recordedAt: '2026-10-07T02:00:00.000Z', source: legacyDraftSource }))
+    await cache.save(take('other-1', { recordedAt: '2026-10-07T01:00:00.000Z', source: otherSource }))
+    await cache.appendChunk({ ...take('draft-1', { source: legacyDraftSource }), index: 0, blob: new Blob(['part']), durationMs: 500 })
+
+    const allTakes = await cache.loadAll()
+    const allDrafts = await cache.loadAllDrafts()
+    expect(allTakes.map(item => item.id)).toEqual(['other-1', 'legacy-1'])
+    expect(allDrafts.map(item => item.id)).toEqual(['draft-1'])
+
+    expect(matchesLegacyRecordingRoute(legacyDraftSource, 'draft-demo')).toBe(true)
+    expect(matchesLegacyRecordingRoute({ ...otherSource, campaignId: 'draft-demo' }, 'draft-demo')).toBe(true)
+    expect(matchesLegacyRecordingRoute({ ...otherSource, artifactRef: 'draft-demo/script.md', campaignId: 'other-camp' }, 'draft-demo')).toBe(false)
+    expect(matchesLegacyRecordingRoute({ contentHash: 'h', label: '草稿 draft-demo-other · 试读', revision: 1, sourceUrl: 'https://example.test/docs/draft-demo-other' }, 'draft-demo')).toBe(false)
+    expect(matchesLegacyRecordingRoute({ contentHash: 'h', label: '草稿 draft-demo · 试读', revision: 1 }, 'draft-demo')).toBe(true)
+    expect(matchesLegacyRecordingRoute(otherSource, 'draft-demo')).toBe(false)
+    expect(matchesLegacyRecordingRoute(otherSource, '')).toBe(false)
   })
 })

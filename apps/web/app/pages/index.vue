@@ -4,15 +4,14 @@ import { CAMPAIGN_STAGE_LABELS, getCampaignWorkbenchView } from '@yunyoujun/stud
 import { $fetch } from 'ofetch'
 import { computed, navigateTo, shallowRef, useFetch, useRoute, useSeoMeta, watch } from '#imports'
 import CampaignWorkspace from '../components/CampaignWorkspace.vue'
-import ContentRepositoryControl from '../components/content-repository/ContentRepositoryControl.vue'
 import CreateCampaignDialog from '../components/CreateCampaignDialog.vue'
 import ProjectOverview from '../components/home/ProjectOverview.vue'
 import StudioCommandHeader from '../components/home/StudioCommandHeader.vue'
-import StudioMetricsRail from '../components/home/StudioMetricsRail.vue'
 import WorkbenchViewSwitcher from '../components/home/WorkbenchViewSwitcher.vue'
 import CampaignPlanningWorkspace from '../components/planning/CampaignPlanningWorkspace.vue'
 import ReceiptFeed from '../components/ReceiptFeed.vue'
 import { Button } from '../components/ui/button'
+import StudioErrorPanel from '../components/ui/StudioErrorPanel.vue'
 import { Tabs, TabsContent } from '../components/ui/tabs'
 import WorkflowRail from '../components/WorkflowRail.vue'
 import { getApiErrorMessage } from '../utils/api-errors'
@@ -29,29 +28,17 @@ const { data, error, refresh, status } = await useFetch<WorkbenchSnapshot>('/api
   key: 'studio-workbench',
 })
 const route = useRoute()
-const requestedCampaignId = typeof route.query.campaign === 'string' ? route.query.campaign : ''
+const requestedCampaignId = computed(() => typeof route.query.campaign === 'string' ? route.query.campaign : '')
 const initialSeriesId = computed(() => typeof route.query.series === 'string' ? route.query.series : '')
 
 function isWorkbenchView(value: unknown): value is CampaignWorkbenchView {
   return value === 'planning' || value === 'production' || value === 'complete'
 }
 
-function getInitialView(): CampaignWorkbenchView {
-  if (isWorkbenchView(route.query.view))
-    return route.query.view
-  const requestedCampaign = data.value?.campaigns.find(campaign => campaign.id === requestedCampaignId)
-  if (requestedCampaign)
-    return getCampaignWorkbenchView(requestedCampaign.stage)
-  if (data.value?.campaigns.some(campaign => getCampaignWorkbenchView(campaign.stage) === 'planning'))
-    return 'planning'
-  return 'production'
-}
-
-const activeView = shallowRef<CampaignWorkbenchView>(getInitialView())
+const activeView = shallowRef<CampaignWorkbenchView>(isWorkbenchView(route.query.view) ? route.query.view : 'production')
+const hasInitializedView = shallowRef(isWorkbenchView(route.query.view))
 const viewCampaigns = computed(() => data.value?.campaigns.filter(campaign => getCampaignWorkbenchView(campaign.stage) === activeView.value) ?? [])
-const selectedCampaignId = shallowRef(viewCampaigns.value.some(campaign => campaign.id === requestedCampaignId)
-  ? requestedCampaignId
-  : viewCampaigns.value[0]?.id ?? '')
+const selectedCampaignId = shallowRef(requestedCampaignId.value)
 const createDialogOpen = shallowRef(route.query.create === '1')
 const importing = shallowRef(false)
 const importError = shallowRef('')
@@ -80,6 +67,35 @@ function getCampaignSeriesLabel(campaign: Campaign): string {
     ? `${series.title} #${String(campaign.series.episodeNumber).padStart(2, '0')}`
     : `${series.title} · 期数待定`
 }
+
+watch(data, (snapshot) => {
+  if (!snapshot)
+    return
+  const requested = snapshot.campaigns.find(campaign => campaign.id === requestedCampaignId.value)
+  if (!hasInitializedView.value) {
+    if (requested) {
+      activeView.value = getCampaignWorkbenchView(requested.stage)
+      selectedCampaignId.value = requested.id
+    }
+    else if (snapshot.campaigns.some(campaign => getCampaignWorkbenchView(campaign.stage) === 'planning')) {
+      activeView.value = 'planning'
+    }
+    else {
+      activeView.value = 'production'
+    }
+    hasInitializedView.value = true
+  }
+}, { immediate: true })
+
+watch(requestedCampaignId, (campaignId) => {
+  if (!campaignId || !data.value)
+    return
+  const requested = data.value.campaigns.find(campaign => campaign.id === campaignId)
+  if (!requested)
+    return
+  activeView.value = getCampaignWorkbenchView(requested.stage)
+  selectedCampaignId.value = requested.id
+})
 
 watch(viewCampaigns, (campaigns) => {
   if (!campaigns?.length) {
@@ -114,7 +130,7 @@ async function importDemo(): Promise<void> {
   }
   catch (error) {
     importError.value = (error as { statusCode?: number }).statusCode === 409
-      ? '示例项目没有导入：内容仓库里已有同名示例工作区且内容不同，为避免覆盖已停止。'
+      ? '示例项目没有导入：工作区里已有同名示例且内容不同，为避免覆盖已停止。'
       : `示例项目没有导入：${getApiErrorMessage(error)}`
   }
   finally {
@@ -138,19 +154,12 @@ async function handleCampaignCreated(): Promise<void> {
       @refresh="refresh"
     />
 
-    <ContentRepositoryControl @changed="refresh" />
-
-    <ProjectOverview :projects="data?.projects ?? []" :campaigns="data?.campaigns ?? []" />
-
-    <StudioMetricsRail v-if="data" :metrics="data.metrics" />
-
-    <div v-if="error" class="control-error" role="alert">
-      <strong>工作台未能读取云端状态</strong>
-      <p>{{ error.message }}</p>
-      <Button variant="outline" @click="refresh">
-        重试
-      </Button>
-    </div>
+    <StudioErrorPanel
+      v-if="error"
+      title="创作控制台读取失败"
+      :error="error"
+      @retry="refresh"
+    />
 
     <div v-else-if="(status === 'idle' || status === 'pending') && !data" class="control-loading">
       <span />
@@ -177,7 +186,7 @@ async function handleCampaignCreated(): Promise<void> {
           @create="createDialogOpen = true"
         />
 
-        <main v-else-if="viewCampaigns.length" class="control-grid">
+        <div v-else-if="viewCampaigns.length" class="control-grid">
           <aside class="campaign-selector">
             <header>
               <span class="utility-label">{{ activeView === 'production' ? '制作中' : '已完成' }}</span>
@@ -207,13 +216,13 @@ async function handleCampaignCreated(): Promise<void> {
             @changed="refresh"
           />
           <ReceiptFeed :receipts="executionReceipts" />
-        </main>
+        </div>
 
         <section v-else class="control-empty">
           <div class="empty-radar" aria-hidden="true">
             <span />
           </div>
-          <span class="utility-label">Nothing here yet</span>
+          <span class="utility-label">当前阶段为空</span>
           <h2>{{ activeView === 'production' ? '还没有正在制作的宣传企划。' : '还没有完成或归档的企划。' }}</h2>
           <p>{{ activeView === 'production' ? '先在规划视图建立候选企划，确认摘要、目标平台与唯一下一步后再开始制作。' : '完成发布或归档后，企划会保留在这里方便回查。' }}</p>
           <div>
@@ -231,6 +240,16 @@ async function handleCampaignCreated(): Promise<void> {
       </TabsContent>
     </Tabs>
 
+    <details v-if="data?.projects.length" class="projects-disclosure ui-panel">
+      <summary>
+        <span>按项目查看全部宣传企划（{{ data.projects.length }} 个项目）</span>
+        <small>展开快速跳转至项目页面</small>
+      </summary>
+      <div class="projects-disclosure-body">
+        <ProjectOverview :projects="data.projects" :campaigns="data.campaigns" />
+      </div>
+    </details>
+
     <CreateCampaignDialog
       v-model:open="createDialogOpen"
       :campaign-options="data?.campaigns ?? []"
@@ -247,7 +266,7 @@ async function handleCampaignCreated(): Promise<void> {
   max-width: 560px;
   margin: 16px 0 0;
   color: var(--danger);
-  font-size: 0.75rem;
+  font-size: var(--text-sm);
   line-height: 1.7;
 }
 
@@ -260,5 +279,34 @@ async function handleCampaignCreated(): Promise<void> {
   min-height: 0;
   gap: 22px;
   padding: 0;
+}
+
+.projects-disclosure {
+  padding: 0;
+  overflow: hidden;
+}
+
+.projects-disclosure summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  cursor: pointer;
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.projects-disclosure summary small {
+  color: var(--ink-faint);
+  font-size: var(--text-xs);
+  font-weight: 400;
+}
+
+.projects-disclosure-body {
+  padding: 0 18px 18px;
+  border-top: 1px solid var(--line);
 }
 </style>

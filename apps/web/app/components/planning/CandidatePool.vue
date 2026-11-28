@@ -5,6 +5,7 @@ import { computed } from '#imports'
 import PlanningCampaignCard from './PlanningCampaignCard.vue'
 
 interface Props {
+  busy?: boolean
   campaigns: Campaign[]
   projects: StudioProject[]
   seriesOptions: ContentSeries[]
@@ -33,13 +34,14 @@ function handleDragStart(event: DragEvent, campaignId: string): void {
 <template>
   <section class="planning-column">
     <header class="planning-column-head">
-      <div><span class="utility-label">Idea pool</span><h2>候选池</h2></div>
+      <div><span class="utility-label">候选想法</span><h2>候选池</h2></div>
       <strong>{{ String(props.campaigns.length).padStart(2, '0') }}</strong>
     </header>
     <div v-if="props.campaigns.length" class="planning-card-list">
       <PlanningCampaignCard
         v-for="campaign in props.campaigns"
         :key="campaign.id"
+        :busy="props.busy"
         :campaign="campaign"
         draggable
         mode="candidate"
@@ -86,8 +88,8 @@ function handleDragStart(event: DragEvent, campaignId: string): void {
 
 .planning-column-head strong {
   color: var(--draft);
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.84rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-base);
 }
 
 .planning-card-list {
@@ -109,6 +111,6 @@ function handleDragStart(event: DragEvent, campaignId: string): void {
 }
 
 .planning-column-empty p {
-  font-size: 0.66rem;
+  font-size: var(--text-sm);
 }
 </style>

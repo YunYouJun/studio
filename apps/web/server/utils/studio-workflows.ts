@@ -173,6 +173,8 @@ export function prepareCampaignPublication(
 
   const publications = [...campaign.publications]
   const current = publications[index] as Publication
+  if (current.status === 'published')
+    throw createError({ statusCode: 409, statusMessage: '已发布的平台记录已锁定，无法直接覆盖发布包。' })
   const { approval: _approval, dispatch: _dispatch, ...unapproved } = current
   publications[index] = {
     ...unapproved,

@@ -4,7 +4,7 @@
 
 Studio separates mutable working copy from immutable approval artifacts.
 
-- Ordinary “保存 / checkpoint” writes the Campaign working copy as one Git commit and does not create edit or notification receipts.
+- Ordinary “保存 / checkpoint” writes the Campaign working copy as one immutable snapshot in `studio_campaign_workspaces` (or local Nitro `studio` storage in dev) and does not create edit or notification receipts.
 - “最终预览并归档” freezes only selected platform/handoff deliverables, their canonical URLs and their Drive `assetId + sha256` references.
 - The archive is the persistent content approval object. Automatic execution uses a separate 30-minute authorization.
 - CloudBase owns operational indexes and approval/publication state. Drive owns canonical archive files, binary media and portable ZIP cache. Studio never handles COS credentials directly.
@@ -23,11 +23,11 @@ Example portable filename: `campaign-ak-ui-x-b-7d62a034-2026.08.17.2.zip`.
 
 ### `studio_campaigns`
 
-Operational Campaign metadata remains queryable in CloudBase. It stores platform execution controls and an exact Git content reference; publication pack bodies do not live in the control document.
+Operational Campaign metadata remains queryable in CloudBase. It stores platform execution controls and an exact `studio_campaign_workspaces` content reference (`commitSha` + `treeSha`); publication pack bodies do not live in the control document.
 
-### Git content repository
+### Immutable workspace snapshots (`studio_campaign_workspaces`)
 
-Exactly one directory per Campaign at a pinned commit:
+Logical directory layout encoded per Campaign at a pinned snapshot revision:
 
 ```text
 campaigns/<campaignId>/campaign.json
@@ -38,7 +38,7 @@ campaigns/<campaignId>/storyboard.md
 campaigns/<campaignId>/platforms/<platform>.md
 ```
 
-Git owns editable Markdown, handoff drafts, publication packs and stable Drive asset references. CloudBase owns approval, dispatch, published URL and other mutable control state. Every archive records the same `contentRef` used to render its bytes.
+CloudBase (`studio_campaign_workspaces`) owns adopted immutable Markdown, handoff drafts, publication packs and stable Drive asset references (while Feishu serves as the declared creative master). CloudBase control collections (`studio_campaigns`) own approval, dispatch, published URL and other mutable control state. Every archive records the same `contentRef` used to render its bytes.
 
 ### `studio_campaign_archives`
 
@@ -96,11 +96,11 @@ Campaign completion depends only on `targetPlatforms`. Optional platforms and ha
 
 ## Migration safety
 
-The cutover is a one-time maintenance operation, not a permanent dual-read implementation.
+The cutover is a one-time maintenance operation (`pnpm migrate:workspaces`), not a permanent dual-read implementation.
 
-1. Run the migration planner in dry-run mode.
-2. Validate Campaign identities and deterministic Git files.
-3. Back up Campaign controls and legacy drafts.
-4. Apply only under write freeze with an exact confirmation token and explicit push.
-5. Verify remote commit/tree hashes and CloudBase pointers before deployment.
-6. Delete legacy draft documents in a separate confirmed cleanup and retain the backup for 30 days.
+1. Run the migration planner in dry-run mode (`pnpm migrate:workspaces -- --repository-path <path>`).
+2. Validate Campaign identities and pinned snapshot tree hashes against the legacy export.
+3. Back up Campaign controls and legacy workspace records.
+4. Apply (`--apply`) only under write freeze after backing up the CloudBase collections.
+5. Verify CloudBase `studio_campaign_workspaces` snapshot readability (`pnpm migrate:workspaces -- --verify`) before deployment cutover.
+6. Archive historical legacy exports to Google Drive and retire the legacy content repo only after verified cutover.

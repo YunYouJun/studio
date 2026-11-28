@@ -63,7 +63,7 @@ async function exportData() {
 </script>
 
 <template>
-  <main class="creative-workspace">
+  <div class="creative-workspace">
     <header class="creative-header">
       <div>
         <p class="utility-label">
@@ -138,7 +138,7 @@ async function exportData() {
         </section>
       </div>
     </template>
-  </main>
+  </div>
 </template>
 
 <style scoped>

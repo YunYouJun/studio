@@ -27,18 +27,21 @@ async function copy() {
     await navigator.clipboard.writeText(prompt)
     message.value = '交接指令已复制。请同时附上当前企划快照。'
   }
-  catch { message.value = '无法复制到剪贴板，请使用企划快照和仓库中的视频回执说明。' }
+  catch {
+    message.value = '无法复制到剪贴板，请使用企划快照和 docs/product/video-production-playbook.md 中的视频回执说明。'
+  }
 }
 </script>
 
 <template>
-  <section class="control-panel video-handoff">
+  <section class="ui-panel video-handoff">
     <h3>交给剪辑工具</h3>
     <p>导出当前制作稿和素材引用，交给 ChatCut 或现有制作工具。成片通过同一母版回执导入。</p>
     <div>
       <Button variant="outline" @click="download">
         下载当前企划快照
-      </Button> <Button variant="outline" :disabled="!campaign.content" @click="copy">
+      </Button>
+      <Button variant="outline" :disabled="!campaign.content" @click="copy">
         复制 ChatCut 交接指令
       </Button>
     </div>
@@ -49,6 +52,27 @@ async function copy() {
 </template>
 
 <style scoped>
-.video-handoff { margin-bottom: 16px; }
-.video-handoff > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.video-handoff {
+  display: grid;
+  gap: 10px;
+  padding: 20px;
+  margin-bottom: 16px;
+}
+
+.video-handoff h3,
+.video-handoff p {
+  margin: 0;
+}
+
+.video-handoff p {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  line-height: 1.7;
+}
+
+.video-handoff > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 </style>

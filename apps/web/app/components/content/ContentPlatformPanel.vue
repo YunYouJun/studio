@@ -1,19 +1,32 @@
 <script setup lang="ts">
-import type { Campaign } from '@yunyoujun/studio-core'
-import { ArrowUpRight, CircleAlert, CircleCheck } from '@lucide/vue'
+import type { Campaign, PlatformId } from '@yunyoujun/studio-core'
+import { ArrowUpRight, CircleAlert, CircleCheck, FilePenLine } from '@lucide/vue'
 import { getPublicationWaveIndex, isPublicationPackCurrent, PLATFORM_LABELS } from '@yunyoujun/studio-core'
 import { NuxtLink } from '#components'
-import { computed } from '#imports'
+import { computed, shallowRef } from '#imports'
 import { PLATFORM_DISTRIBUTION_GUIDES } from '../../constants/platforms'
+import PublicationPackDialog from '../publications/PublicationPackDialog.vue'
+import { Button } from '../ui/button'
 
 interface Props {
   campaign: Campaign
 }
 
 const props = defineProps<Props>()
+const emit = defineEmits<{ changed: [] }>()
+const packDialogOpen = shallowRef(false)
+const packPlatform = shallowRef<PlatformId>('bilibili')
 const queueLabel = computed(() => props.campaign.publicationQueue
   ?.map(wave => wave.platforms.map(platform => PLATFORM_LABELS[platform]).join(' / '))
   .join(' → '))
+
+function openPack(platform: PlatformId): void {
+  const target = props.campaign.publications.find(publication => publication.platform === platform)
+  if (target?.status === 'published')
+    return
+  packPlatform.value = platform
+  packDialogOpen.value = true
+}
 </script>
 
 <template>
@@ -31,14 +44,22 @@ const queueLabel = computed(() => props.campaign.publicationQueue
     <article v-for="publication in props.campaign.publications" :key="publication.platform" class="platform-pack">
       <div class="platform-pack-head">
         <div>
-          <span>{{ getPublicationWaveIndex(props.campaign, publication.platform) >= 0 ? `WAVE ${String(getPublicationWaveIndex(props.campaign, publication.platform) + 1).padStart(2, '0')} · ` : 'OPTIONAL · ' }}{{ publication.platform.toUpperCase() }}</span>
+          <span>{{ getPublicationWaveIndex(props.campaign, publication.platform) >= 0 ? `第 ${String(getPublicationWaveIndex(props.campaign, publication.platform) + 1).padStart(2, '0')} 波 · ` : '候选渠道 · ' }}{{ publication.platform.toUpperCase() }}</span>
           <strong>{{ PLATFORM_LABELS[publication.platform] }}</strong>
         </div>
-        <span :class="isPublicationPackCurrent(props.campaign, publication) ? 'current' : 'stale'">
-          <CircleCheck v-if="isPublicationPackCurrent(props.campaign, publication)" :size="14" />
-          <CircleAlert v-else :size="14" />
-          {{ publication.pack ? `SOURCE REV ${publication.pack.sourceRevision}` : '尚未生成' }}
-        </span>
+        <div class="platform-pack-head-actions">
+          <span :class="isPublicationPackCurrent(props.campaign, publication) ? 'current' : 'stale'">
+            <CircleCheck v-if="isPublicationPackCurrent(props.campaign, publication)" :size="14" />
+            <CircleAlert v-else :size="14" />
+            {{ publication.pack ? `制作版本 REV ${publication.pack.sourceRevision}` : '尚未生成' }}
+          </span>
+          <span v-if="publication.status === 'published'" class="current">
+            已发布锁定
+          </span>
+          <Button v-else size="sm" variant="outline" @click="openPack(publication.platform)">
+            <FilePenLine :size="14" />{{ publication.pack ? '快速编辑' : '准备发布包' }}
+          </Button>
+        </div>
       </div>
       <template v-if="publication.pack">
         <div class="platform-strategy">
@@ -55,9 +76,16 @@ const queueLabel = computed(() => props.campaign.publicationQueue
         </div>
       </template>
       <p v-else class="platform-pack-empty">
-        等待从当前母稿生成平台包。
+        等待从当前母稿生成或编写平台包。
       </p>
     </article>
+
+    <PublicationPackDialog
+      v-model:open="packDialogOpen"
+      :campaign="props.campaign"
+      :platform="packPlatform"
+      @saved="emit('changed')"
+    />
   </section>
 </template>
 
@@ -76,15 +104,15 @@ const queueLabel = computed(() => props.campaign.publicationQueue
 }
 
 .content-platform-panel > header strong {
-  font-family: 'Iowan Old Style', 'Songti SC', serif;
-  font-size: 1.5rem;
+  font-family: var(--font-sans);
+  font-size: 1.35rem;
 }
 
 .content-platform-panel > header p {
   max-width: 680px;
   margin: 8px 0 0;
   color: var(--ink-soft);
-  font-size: 0.76rem;
+  font-size: var(--text-sm);
   line-height: 1.7;
 }
 
@@ -93,8 +121,8 @@ const queueLabel = computed(() => props.campaign.publicationQueue
   flex: none;
   align-items: center;
   gap: 7px;
-  color: var(--interactive);
-  font-size: 0.74rem;
+  color: var(--interactive-strong);
+  font-size: var(--text-sm);
   font-weight: 700;
 }
 
@@ -105,18 +133,20 @@ const queueLabel = computed(() => props.campaign.publicationQueue
 }
 
 .platform-pack-head,
-.platform-pack-foot {
+.platform-pack-foot,
+.platform-pack-head-actions {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  flex-wrap: wrap;
 }
 
 .platform-pack-head > div > span {
   display: block;
   color: var(--ink-soft);
-  font-family: 'SFMono-Regular', Consolas, monospace;
-  font-size: 0.61rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
 }
 
 .platform-pack-head > div > strong {
@@ -124,12 +154,12 @@ const queueLabel = computed(() => props.campaign.publicationQueue
   margin-top: 5px;
 }
 
-.platform-pack-head > span {
+.platform-pack-head-actions > span {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-family: 'SFMono-Regular', Consolas, monospace;
-  font-size: 0.64rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
 }
 
 .platform-pack-head .current {
@@ -141,18 +171,18 @@ const queueLabel = computed(() => props.campaign.publicationQueue
 }
 
 .platform-pack h3 {
-  margin: 25px 0 7px;
-  font-family: 'Iowan Old Style', 'Songti SC', serif;
-  font-size: 1.25rem;
+  margin: 20px 0 7px;
+  font-family: var(--font-sans);
+  font-size: 1.15rem;
 }
 
 .platform-strategy {
   display: grid;
   gap: 8px;
-  margin-top: 18px;
+  margin-top: 16px;
   padding: 12px 14px;
   border-left: 2px solid var(--warning);
-  background: rgb(255 216 2 / 0.045);
+  background: rgb(var(--warning-rgb) / 0.08);
 }
 
 .platform-strategy p {
@@ -160,33 +190,33 @@ const queueLabel = computed(() => props.campaign.publicationQueue
   gap: 10px;
   margin: 0;
   color: var(--ink-soft);
-  font-size: 0.7rem;
-  line-height: 1.55;
+  font-size: var(--text-xs);
+  line-height: 1.6;
   grid-template-columns: 4.5rem minmax(0, 1fr);
 }
 
 .platform-strategy span {
   color: var(--warning);
-  font-family: 'SFMono-Regular', Consolas, monospace;
+  font-family: var(--font-mono);
 }
 
 .platform-pack > p {
   margin: 0;
   color: var(--ink-soft);
-  font-size: 0.75rem;
+  font-size: var(--text-sm);
   line-height: 1.7;
 }
 
 .platform-pack pre {
   overflow: auto;
   max-height: 360px;
-  margin: 18px 0 0;
+  margin: 16px 0 0;
   padding: 16px;
   border-left: 2px solid var(--interactive);
   color: var(--ink);
   background: var(--surface-subtle);
-  font-family: 'IBM Plex Sans', 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  font-size: 0.76rem;
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
   line-height: 1.75;
   white-space: pre-wrap;
 }
@@ -195,11 +225,11 @@ const queueLabel = computed(() => props.campaign.publicationQueue
   flex-wrap: wrap;
   margin-top: 16px;
   color: var(--ink-soft);
-  font-size: 0.65rem;
+  font-size: var(--text-xs);
 }
 
 .platform-pack-foot span {
-  color: var(--interactive);
+  color: var(--interactive-strong);
 }
 
 .platform-pack-foot code {

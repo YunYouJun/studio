@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Campaign, RecordingOperation, RecordingRole, RecordingTake } from '@yunyoujun/studio-core'
-import { CheckCircle2, FileAudio2, FileVideo2, SlidersHorizontal, Sparkles, Undo2 } from '@lucide/vue'
+import { Check, CheckCircle2, Copy, FileAudio2, FileVideo2, SlidersHorizontal, Sparkles, Undo2 } from '@lucide/vue'
 import { $fetch } from 'ofetch'
 import { NuxtLink } from '#components'
 import { computed, shallowRef } from '#imports'
@@ -21,6 +21,7 @@ const props = defineProps<Props>()
 const emit = defineEmits<Emits>()
 
 const pendingTakeId = shallowRef('')
+const copiedTakeId = shallowRef('')
 const errorMessage = shallowRef('')
 const takes = computed(() => props.campaign.recording?.takes ?? [])
 
@@ -64,6 +65,20 @@ function qualitySummary(take: RecordingTake): string[] {
   if (take.quality.frameRate)
     values.push(`${take.quality.frameRate} fps`)
   return values
+}
+
+function buildProcessPrompt(takeId: string): string {
+  return `处理录音 ${takeId}，保留原件，返回技术检查与处理回执；不要自动选用或发布`
+}
+
+async function copyProcessPrompt(takeId: string): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(buildProcessPrompt(takeId))
+    copiedTakeId.value = takeId
+  }
+  catch {
+    errorMessage.value = '无法写入剪贴板，请手动复制提示语。'
+  }
 }
 
 async function setSelected(take: RecordingTake, selected: boolean): Promise<void> {
@@ -132,12 +147,24 @@ async function setSelected(take: RecordingTake, selected: boolean): Promise<void
           <template v-for="assetId in [take.originalAssetId, take.processedAssetId].filter(Boolean)" :key="assetId">
             <label v-if="assetId && /^[a-z0-9][\w.:-]{0,159}$/iu.test(assetId)">
               {{ assetId === take.originalAssetId ? '原始录音' : '处理后录音' }}
-              <audio controls preload="none" :src="`/api/drive/items/${encodeURIComponent(assetId)}/download`" />
+              <audio
+                controls
+                preload="none"
+                :aria-label="`${take.id} ${assetId === take.originalAssetId ? '原始录音' : '处理后录音'}`"
+                :src="`/api/drive/items/${encodeURIComponent(assetId)}/download`"
+              />
             </label>
           </template>
-          <p v-if="take.status === 'captured'">
-            下一步：在本期 Codex 工作区请求「处理录音 {{ take.id }}，保留原件，返回技术检查与处理回执；不要自动选用或发布」。
-          </p>
+          <div v-if="take.status === 'captured'" class="recording-next-prompt">
+            <p>
+              下一步：在本期 Codex 工作区请求「{{ buildProcessPrompt(take.id) }}」。
+            </p>
+            <Button type="button" size="sm" variant="outline" @click="copyProcessPrompt(take.id)">
+              <Check v-if="copiedTakeId === take.id" :size="14" />
+              <Copy v-else :size="14" />
+              {{ copiedTakeId === take.id ? '已复制指令' : '复制指令' }}
+            </Button>
+          </div>
         </div>
 
         <div v-if="take.operations.length" class="recording-operations">
@@ -196,4 +223,6 @@ async function setSelected(take: RecordingTake, selected: boolean): Promise<void
 .recording-audio-preview { display: grid; gap: 12px; }
 .recording-audio-preview label { display: grid; gap: 6px; }
 .recording-audio-preview audio { width: 100%; }
+.recording-next-prompt { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.recording-next-prompt p { margin: 0; font-size: var(--text-xs); color: var(--ink-soft); }
 </style>

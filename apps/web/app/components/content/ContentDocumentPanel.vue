@@ -52,8 +52,8 @@ const props = defineProps<Props>()
 .content-document-panel > header > span,
 .content-document-meta {
   color: var(--ink-soft);
-  font-family: 'SFMono-Regular', Consolas, monospace;
-  font-size: 0.66rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
 }
 
 .content-document-meta span {
@@ -63,7 +63,7 @@ const props = defineProps<Props>()
 }
 
 .content-document-meta code {
-  color: var(--interactive);
+  color: var(--interactive-strong);
 }
 
 .content-document-panel pre {
@@ -72,7 +72,7 @@ const props = defineProps<Props>()
   margin: 0;
   padding: clamp(20px, 4vw, 42px);
   color: var(--ink);
-  font-family: 'IBM Plex Sans', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-family: var(--font-sans);
   font-size: 0.88rem;
   line-height: 1.9;
   white-space: pre-wrap;

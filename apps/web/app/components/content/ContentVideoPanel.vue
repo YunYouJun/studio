@@ -137,8 +137,8 @@ onBeforeUnmount(() => {
 }
 
 .video-stage-fallback strong {
-  font-family: 'Iowan Old Style', 'Songti SC', serif;
-  font-size: clamp(1.7rem, 4vw, 3.6rem);
+  font-family: var(--font-sans);
+  font-size: clamp(1.5rem, 3.2vw, 2.6rem);
 }
 
 .video-stage-fallback p {
@@ -152,8 +152,8 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  color: var(--interactive);
-  font-size: 0.76rem;
+  color: var(--interactive-strong);
+  font-size: var(--text-sm);
   font-weight: 700;
 }
 
@@ -177,15 +177,15 @@ onBeforeUnmount(() => {
 .variant-title > span {
   display: block;
   color: var(--ink-soft);
-  font-family: 'SFMono-Regular', Consolas, monospace;
-  font-size: 0.62rem;
-  letter-spacing: 0.08em;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.04em;
 }
 
 .video-readout strong {
   display: block;
   margin-top: 7px;
-  color: var(--interactive);
+  color: var(--interactive-strong);
 }
 
 .variant-list {

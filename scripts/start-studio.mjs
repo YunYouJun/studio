@@ -80,21 +80,12 @@ const childEnvironment = {
   NUXT_STUDIO_ALLOWED_USER_IDS: 'studio-local-user',
   NUXT_STUDIO_AUTOMATION_TOKEN: localAutomationToken,
   NUXT_STUDIO_AUTOMATION_USER_ID: 'studio-local-user',
-  NUXT_STUDIO_CONTENT_DRIVER: 'local',
-  NUXT_STUDIO_CONTENT_OWNER_UID: 'studio-local-user',
-  NUXT_STUDIO_CONTENT_REPOSITORY: 'studio-local-content',
-  NUXT_STUDIO_CONTENT_REPOSITORY_PATH: `${repositoryRoot}/.studio/content`,
+  NUXT_STUDIO_CONTENT_DRIVER: 'memory',
   NUXT_STUDIO_DEV_AUTH: 'true',
   NUXT_STUDIO_DEV_USER_ID: 'studio-local-user',
   NUXT_STUDIO_DRIVE_CONSUMER_CREDENTIAL: '',
   NUXT_STUDIO_FEISHU_BOT_WEBHOOK_URL: '',
-  NUXT_STUDIO_GITHUB_APP_ID: '',
-  NUXT_STUDIO_GITHUB_INSTALLATION_ID: '',
-  NUXT_STUDIO_GITHUB_PRIVATE_KEY: '',
-  NUXT_STUDIO_GITHUB_PRIVATE_KEY_PART1: '',
-  NUXT_STUDIO_GITHUB_PRIVATE_KEY_PART2: '',
   NUXT_STUDIO_GITHUB_TOKEN: '',
-  NUXT_STUDIO_GITHUB_WEBHOOK_SECRET: '',
   NUXT_STUDIO_LOCAL_CODEX: 'true',
   NUXT_STUDIO_LOCAL_ORIGIN: origin,
   NUXT_STUDIO_REPOSITORY_ROOT: repositoryRoot,
@@ -115,7 +106,7 @@ const nuxtArguments = [
 
 process.stdout.write(`Starting local Studio at ${origin}\n`)
 process.stdout.write(`Page: ${targetUrl}\n`)
-process.stdout.write('Data: .studio/control state + .studio/content Git repository\n')
+process.stdout.write('Data: .studio/control state & workspace snapshots\n')
 process.stdout.write(`Codex: ${codexProbe.status === 0 ? codexProbe.stdout.trim() : 'unavailable'}\n\n`)
 
 const child = spawn('pnpm', nuxtArguments, {

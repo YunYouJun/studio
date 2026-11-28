@@ -54,6 +54,18 @@ const xWeightedCharacters = computed(() => props.publication.platform === 'x'
   ? countXWeightedCharacters(previewBody.value)
   : 0)
 const isWechatOfficial = computed(() => props.publication.platform === 'wechat_official')
+const safeCtaUrl = computed(() => {
+  const value = pack.value?.ctaUrl?.trim()
+  if (!value)
+    return undefined
+  try {
+    const parsed = new URL(value)
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.toString() : undefined
+  }
+  catch {
+    return undefined
+  }
+})
 const interactionLabels = computed(() => {
   if (props.publication.platform === 'github_release')
     return ['Assets', 'Reactions', 'Compare']
@@ -155,8 +167,8 @@ async function copyWechatArticle(): Promise<void> {
                 {{ String(index + 1).padStart(2, '0') }} · {{ asset.label }} · {{ asset.kind }}
               </span>
             </div>
-            <a v-if="pack.ctaUrl && props.publication.platform !== 'x'" :href="pack.ctaUrl" tabindex="-1">
-              <Link2 :size="14" />{{ pack.ctaText || pack.ctaUrl }}
+            <a v-if="safeCtaUrl && props.publication.platform !== 'x'" :href="safeCtaUrl" target="_blank" rel="noopener noreferrer" tabindex="-1">
+              <Link2 :size="14" />{{ pack?.ctaText || safeCtaUrl }}
             </a>
           </article>
 
@@ -182,8 +194,8 @@ async function copyWechatArticle(): Promise<void> {
             <div v-if="props.publication.platform !== 'x'" class="platform-preview-tags">
               <span v-for="tag in pack.tags" :key="tag">#{{ tag }}</span>
             </div>
-            <a v-if="pack.ctaUrl && props.publication.platform !== 'x'" :href="pack.ctaUrl" tabindex="-1">
-              <Link2 :size="14" />{{ pack.ctaText || pack.ctaUrl }}
+            <a v-if="safeCtaUrl && props.publication.platform !== 'x'" :href="safeCtaUrl" target="_blank" rel="noopener noreferrer" tabindex="-1">
+              <Link2 :size="14" />{{ pack?.ctaText || safeCtaUrl }}
             </a>
           </article>
 

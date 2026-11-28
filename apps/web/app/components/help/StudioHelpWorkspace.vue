@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Component } from 'vue'
-import { ArrowRight, Braces, FileLock2, RadioTower, ShieldCheck } from '@lucide/vue'
+import { ArrowRight, Braces, FileLock2, Layers3, RadioTower, ShieldCheck } from '@lucide/vue'
 import { NuxtLink } from '#components'
 
 interface WorkflowStep {
@@ -14,24 +14,32 @@ interface WorkflowStep {
 
 const workflowSteps: WorkflowStep[] = [
   {
+    id: 'source',
+    label: '创作源与快照',
+    title: '采用内容快照',
+    description: '飞书作为创意主稿，Studio 采用确认后的 Brief、脚本和分镜快照写入 CloudBase，并生成独立工作区版本。',
+    detail: '多媒体原始文件留在 Drive / COS 与 Google Drive 参考/归档库，Studio 仅保留稳定引用和 SHA-256 校验值；操作均有回执记录。',
+    icon: Layers3,
+  },
+  {
     id: 'prepare',
-    label: 'Prepare',
+    label: '内容定稿',
     title: '固定内容',
     description: '标题、正文、标签、CTA 与素材共同生成不可变内容哈希。',
-    detail: '任何内容或素材变化都会产生新的事实版本，旧批准不会被新版本继承。',
+    detail: '任何内容或素材变化都会产生新的事实版本，旧批准不会被新版本继承，确保发布前确认真实有效。',
     icon: Braces,
   },
   {
     id: 'approve',
-    label: 'Approve',
+    label: '人工审批',
     title: '人工确认',
     description: '批准记录绑定用户、平台、Campaign revision，并在 30 分钟后过期。',
-    detail: '批准是一份有时限的执行许可，不是 Campaign 的永久状态。',
+    detail: '批准是一份有时限的执行许可，不是 Campaign 的永久状态；所有审核与修改意见均留存追溯记录。',
     icon: ShieldCheck,
   },
   {
     id: 'publish',
-    label: 'Publish adapter',
+    label: '受控分发',
     title: '受控执行',
     description: '平台 Adapter 只能消费仍有效的批准；失败必须写回可审计回执。',
     detail: '平台结果、失败原因和最终 URL 都回到 Studio，形成完整的执行记录。',
@@ -46,32 +54,31 @@ const workflowSteps: WorkflowStep[] = [
       <div class="help-heading">
         <p class="help-kicker">
           <FileLock2 :size="14" />
-          Studio manual / distribution
+          Studio 使用指南 · 内容与发布边界
         </p>
         <h1>发布工作流</h1>
-        <p>从内容定稿到平台执行，Studio 把每一次发布拆成三个可验证、可追溯的控制点。</p>
+        <p>从飞书采用快照到平台受控执行，Studio 把每一次发布拆成可验证、可追溯的控制点。</p>
       </div>
 
-      <div class="help-policy" aria-label="发布策略">
+      <div class="help-policy" aria-label="工作台工作原则">
         <span class="help-policy-light" />
         <div>
-          <span>Active policy</span>
-          <strong>Approval gated</strong>
+          <span>运行策略 · TTL 30:00</span>
+          <strong>来源可追溯 · 发布前确认 · 操作有记录</strong>
         </div>
-        <code>TTL 30:00</code>
       </div>
     </header>
 
     <div class="help-workspace">
       <aside class="help-index" aria-label="本页目录">
-        <span class="help-index-label">On this page</span>
+        <span class="help-index-label">本页目录</span>
         <a v-for="(step, index) in workflowSteps" :key="step.id" :href="`#${step.id}`">
           <span>{{ String(index + 1).padStart(2, '0') }}</span>
           {{ step.title }}
         </a>
       </aside>
 
-      <main class="help-document">
+      <div class="help-document">
         <section
           v-for="(step, index) in workflowSteps"
           :id="step.id"
@@ -95,7 +102,7 @@ const workflowSteps: WorkflowStep[] = [
 
         <footer class="help-footer">
           <div>
-            <span>Ready to operate</span>
+            <span>准备就绪</span>
             <strong>规则在帮助里，操作留在工作台。</strong>
           </div>
           <NuxtLink class="help-action focus-ring" to="/publications">
@@ -103,7 +110,7 @@ const workflowSteps: WorkflowStep[] = [
             <ArrowRight :size="15" />
           </NuxtLink>
         </footer>
-      </main>
+      </div>
     </div>
   </div>
 </template>
@@ -116,10 +123,10 @@ const workflowSteps: WorkflowStep[] = [
 
 .help-header {
   display: grid;
-  min-height: 190px;
+  min-height: 170px;
   align-items: end;
   gap: 32px;
-  padding: clamp(26px, 3.4vw, 44px);
+  padding: clamp(24px, 3vw, 40px);
   border: 1px solid var(--line);
   border-radius: 7px;
   background:
@@ -136,13 +143,11 @@ const workflowSteps: WorkflowStep[] = [
 
 .help-kicker,
 .help-policy span,
-.help-policy code,
 .help-index,
 .help-step-copy > span,
 .help-footer span {
-  font-family: 'IBM Plex Mono', 'SFMono-Regular', Consolas, monospace;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
+  font-family: var(--font-mono);
+  letter-spacing: 0.04em;
 }
 
 .help-kicker {
@@ -151,40 +156,40 @@ const workflowSteps: WorkflowStep[] = [
   gap: 8px;
   margin: 0;
   color: var(--ink-faint);
-  font-size: 0.53rem;
+  font-size: var(--text-xs);
 }
 
 .help-kicker svg {
-  color: var(--signal);
+  color: var(--interactive-strong);
 }
 
 .help-heading h1 {
-  margin: 19px 0 0;
-  font-family: 'IBM Plex Mono', 'PingFang SC', monospace;
-  font-size: clamp(2.2rem, 5vw, 4.15rem);
-  font-weight: 540;
-  letter-spacing: -0.075em;
-  line-height: 0.95;
+  margin: 14px 0 0;
+  font-family: var(--font-sans);
+  font-size: clamp(1.9rem, 4vw, 3rem);
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
 }
 
 .help-heading > p:last-child {
   max-width: 610px;
-  margin: 18px 0 0;
+  margin: 14px 0 0;
   color: var(--ink-soft);
-  font-size: 0.76rem;
+  font-size: var(--text-sm);
   line-height: 1.75;
 }
 
 .help-policy {
   display: grid;
-  min-width: 245px;
+  min-width: 260px;
   align-items: center;
   gap: 11px;
   padding: 13px 14px;
   border: 1px solid var(--line-strong);
   border-radius: 4px;
   background: var(--panel-background);
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   box-shadow: 0 12px 26px rgb(0 0 0 / 0.06);
 }
 
@@ -197,26 +202,18 @@ const workflowSteps: WorkflowStep[] = [
 
 .help-policy div {
   display: grid;
-  gap: 3px;
+  gap: 4px;
 }
 
-.help-policy span,
-.help-policy code {
+.help-policy span {
   color: var(--ink-faint);
-  font-size: 0.47rem;
+  font-size: var(--text-xs);
 }
 
 .help-policy strong {
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.65rem;
-  font-weight: 580;
-}
-
-.help-policy code {
-  padding: 5px 6px;
-  border: 1px solid var(--line);
-  border-radius: 2px;
-  background: var(--control-background);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: 600;
 }
 
 .help-workspace {
@@ -234,14 +231,14 @@ const workflowSteps: WorkflowStep[] = [
   border: 1px solid var(--line);
   border-radius: 5px;
   background: var(--panel-background);
-  font-size: 0.56rem;
+  font-size: var(--text-xs);
 }
 
 .help-index-label {
   padding: 12px 14px;
   border-bottom: 1px solid var(--line);
   color: var(--ink-faint);
-  font-size: 0.48rem;
+  font-size: var(--text-xs);
 }
 
 .help-index a {
@@ -271,7 +268,7 @@ const workflowSteps: WorkflowStep[] = [
 
 .help-step {
   display: grid;
-  min-height: 184px;
+  min-height: 170px;
   scroll-margin-top: 70px;
   border-bottom: 1px solid var(--line);
   grid-template-columns: 50px 68px minmax(0, 1fr);
@@ -284,8 +281,8 @@ const workflowSteps: WorkflowStep[] = [
   border-right: 1px solid var(--line);
   color: var(--ink-faint);
   background: var(--control-background);
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.52rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
 }
 
 .help-step-rail span {
@@ -316,35 +313,35 @@ const workflowSteps: WorkflowStep[] = [
 
 .help-step-copy {
   max-width: 820px;
-  padding: 25px 32px 29px 4px;
+  padding: 24px 32px 26px 4px;
 }
 
 .help-step-copy > span,
 .help-footer span {
   color: var(--ink-faint);
-  font-size: 0.49rem;
+  font-size: var(--text-xs);
 }
 
 .help-step-copy h2 {
-  margin: 11px 0 0;
+  margin: 10px 0 0;
   font-size: 1.08rem;
   font-weight: 640;
 }
 
 .help-step-copy p {
-  margin: 11px 0 0;
+  margin: 10px 0 0;
   color: var(--ink);
-  font-size: 0.75rem;
+  font-size: var(--text-sm);
   line-height: 1.65;
 }
 
 .help-step-copy small {
   display: block;
-  margin-top: 13px;
-  padding-top: 13px;
+  margin-top: 12px;
+  padding-top: 12px;
   border-top: 1px dashed var(--line);
   color: var(--ink-soft);
-  font-size: 0.65rem;
+  font-size: var(--text-xs);
   line-height: 1.65;
 }
 
@@ -363,7 +360,7 @@ const workflowSteps: WorkflowStep[] = [
 }
 
 .help-footer strong {
-  font-size: 0.72rem;
+  font-size: var(--text-sm);
 }
 
 .help-action {
@@ -376,8 +373,8 @@ const workflowSteps: WorkflowStep[] = [
   border-radius: 3px;
   color: var(--ink);
   background: var(--surface);
-  font-family: 'IBM Plex Mono', 'PingFang SC', monospace;
-  font-size: 0.62rem;
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
   transition: border-color 120ms ease, background 120ms ease;
 }
 
@@ -393,7 +390,7 @@ const workflowSteps: WorkflowStep[] = [
   }
 
   .help-policy {
-    width: min(100%, 300px);
+    width: min(100%, 340px);
   }
 
   .help-index {

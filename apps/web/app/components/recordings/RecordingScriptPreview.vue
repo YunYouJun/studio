@@ -8,7 +8,7 @@ import RecordingArchiveAction from './RecordingArchiveAction.vue'
 import RecordingScriptDetails from './RecordingScriptDetails.vue'
 import TeleprompterWorkspace from './TeleprompterWorkspace.vue'
 
-const props = defineProps<{ document: CampaignContentDocument, draft?: boolean, campaign?: Campaign }>()
+const props = defineProps<{ document: CampaignContentDocument, campaign?: Campaign }>()
 const emit = defineEmits<{ changed: [] }>()
 const runtime = useRuntimeConfig()
 const pending = shallowRef(false)
@@ -22,11 +22,11 @@ const segments = computed<TeleprompterSegment[]>(() => extractAuthorBeats(props.
   hint: '按自己的节奏读，段落间自然停顿。读完留 3 秒安静，再结束录音。',
 })))
 const source = computed(() => ({
-  label: `${props.document.label} · ${props.draft ? '本地草稿' : `制作稿 ${props.document.sourceRevision}`}`,
+  label: `${props.document.label} · 制作稿 ${props.document.sourceRevision}`,
   revision: props.document.sourceRevision,
   contentHash: props.document.contentHash,
   artifactRef: props.document.artifactRef,
-  campaignId: props.draft ? undefined : props.campaign?.id,
+  campaignId: props.campaign?.id,
 }))
 
 function archivePending(id: string, value: boolean): void {
@@ -46,14 +46,14 @@ onBeforeRouteUpdate((to, from) => to.path === from.path || canLeave())
 <template>
   <section class="recording-script" aria-label="真人录音提词">
     <TeleprompterWorkspace :segments="segments" :source="source" :denoise-enabled="runtime.public.studioLocalCodexEnabled" @pending-change="pending = $event">
-      <template v-if="props.campaign && !props.draft && !runtime.public.studioLocalCodexEnabled" #recording-actions="{ recording }">
+      <template v-if="props.campaign && !runtime.public.studioLocalCodexEnabled" #recording-actions="{ recording }">
         <RecordingArchiveAction :recording="recording" :campaign="props.campaign" @changed="emit('changed')" @pending-change="archivePending(recording.id, $event)" />
       </template>
     </TeleprompterWorkspace>
-    <p v-if="props.draft || runtime.public.studioLocalCodexEnabled" class="recording-local-note">
+    <p v-if="runtime.public.studioLocalCodexEnabled" class="recording-local-note">
       本地试录：先下载音频与来源记录；归档请使用已配置 Drive 的本期工作台，并核对录音来源版本。
     </p>
-    <RecordingScriptDetails :document="props.document" :draft="props.draft" />
+    <RecordingScriptDetails :document="props.document" />
   </section>
 </template>
 

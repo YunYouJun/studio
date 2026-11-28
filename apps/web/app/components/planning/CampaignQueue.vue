@@ -11,6 +11,7 @@ interface MovePayload {
 }
 
 interface Props {
+  busy?: boolean
   campaigns: Campaign[]
   projects: StudioProject[]
   seriesOptions: ContentSeries[]
@@ -71,7 +72,7 @@ function moveDown(index: number): void {
 <template>
   <section class="planning-column queue-column" @dragover.prevent @drop="handleDrop($event)">
     <header class="planning-column-head">
-      <div><span class="utility-label">Committed next</span><h2>近期队列</h2></div>
+      <div><span class="utility-label">近期承诺</span><h2>近期队列</h2></div>
       <strong>{{ String(props.campaigns.length).padStart(2, '0') }} / {{ CAMPAIGN_PLANNING_QUEUE_SOFT_LIMIT }}</strong>
     </header>
     <div v-if="overLimit" class="queue-warning" role="status">
@@ -86,6 +87,7 @@ function moveDown(index: number): void {
         @drop="handleDrop($event, campaign.id)"
       >
         <PlanningCampaignCard
+          :busy="props.busy"
           :campaign="campaign"
           :can-move-down="index < props.campaigns.length - 1"
           :can-move-up="index > 0"
@@ -145,8 +147,8 @@ function moveDown(index: number): void {
 
 .planning-column-head strong {
   color: var(--warning);
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.76rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
 }
 
 .planning-card-list {
@@ -167,7 +169,7 @@ function moveDown(index: number): void {
   border-left: 2px solid var(--warning);
   color: var(--warning);
   background: rgb(var(--warning-rgb) / 0.07);
-  font-size: 0.62rem;
+  font-size: var(--text-xs);
   line-height: 1.55;
 }
 
@@ -184,6 +186,6 @@ function moveDown(index: number): void {
 }
 
 .planning-column-empty p {
-  font-size: 0.66rem;
+  font-size: var(--text-sm);
 }
 </style>

@@ -241,6 +241,22 @@ describe('studio publication workflow', () => {
     expect(() => attachCampaignAsset(campaign, 4, { assetId: 'other', kind: 'cover', label: 'Cover', provider: 'drive', sha256: 'a'.repeat(64) })).toThrow('publication dispatch must be reconciled')
   })
 
+  it('locks published publications against overwriting their pack', () => {
+    const campaign = createPreparedXiaohongshuCampaign()
+    const published = {
+      ...campaign.publications[0]!,
+      publishedAt: '2026-08-05T02:00:00.000Z',
+      publishedId: 'post-123',
+      publishedUrl: 'https://www.xiaohongshu.com/explore/post-123',
+      status: 'published' as const,
+    }
+    const lockedCampaign = { ...campaign, publications: [published] }
+    expect(() => prepareCampaignPublication(lockedCampaign, 4, 'xiaohongshu', {
+      ...published.pack!,
+      body: '企图覆盖已发布内容',
+    })).toThrow('已发布的平台记录已锁定')
+  })
+
   it('prepares an immutable pack from attached assets', () => {
     const update = prepareCampaignPublication(createCampaign(), 3, 'x', {
       artifactRef: 'drive://ak-ui/x-pack.json',

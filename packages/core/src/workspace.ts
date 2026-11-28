@@ -16,8 +16,6 @@ import { CAMPAIGN_WORKSPACE_SCHEMA_VERSION } from './workspace-types'
 const CAMPAIGN_ID_PATTERN = /^[a-z\d][a-z\d._-]{0,95}$/u
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}T/u
 
-export const STUDIO_CONTENT_REPOSITORY_SCHEMA_VERSION = 1 as const
-
 type ContentDocumentMetadata = Omit<CampaignContentDocument, 'markdown'>
 type PublicationPackMetadata = Omit<PublicationPack, 'body'>
 
@@ -79,16 +77,6 @@ function sortJsonValue(value: unknown): unknown {
 
 function stringifyJson(value: unknown): string {
   return `${JSON.stringify(sortJsonValue(value), null, 2)}\n`
-}
-
-export function createStudioContentRepositoryFiles(): CampaignWorkspaceFiles {
-  return {
-    '.gitignore': '.studio/\n',
-    'studio.json': stringifyJson({
-      kind: 'yunyoujun-studio-content',
-      schemaVersion: STUDIO_CONTENT_REPOSITORY_SCHEMA_VERSION,
-    }),
-  }
 }
 
 function campaignPath(campaignId: string, file: string): string {

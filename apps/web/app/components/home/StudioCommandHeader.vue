@@ -18,6 +18,12 @@ const props = defineProps<Props>()
 const emit = defineEmits<Emits>()
 const mounted = shallowRef(false)
 const pending = computed(() => mounted.value && props.pending)
+const syncLabel = computed(() => {
+  if (!props.sync)
+    return '同步中'
+  return props.sync.driver === 'cloudbase' ? '云端已同步' : '本地工作台'
+})
+
 onMounted(() => {
   mounted.value = true
 })
@@ -39,7 +45,7 @@ onMounted(() => {
         <div class="command-sync" :data-ready="props.sync?.ready">
           <Cloud :size="17" />
           <div>
-            <strong>{{ props.sync?.driver === 'cloudbase' ? '云端已同步' : '本地工作台' }}</strong>
+            <strong>{{ syncLabel }}</strong>
             <span>{{ pending ? '正在同步…' : '创作空间' }}</span>
           </div>
         </div>
@@ -52,12 +58,6 @@ onMounted(() => {
           添加宣传企划
         </ToolbarButton>
       </Toolbar>
-
-      <div class="command-guardrails" aria-label="Studio 工作原则">
-        <span><i />来源可追溯</span>
-        <span><i />发布前确认</span>
-        <span><i />操作有记录</span>
-      </div>
     </div>
   </header>
 </template>
@@ -66,11 +66,11 @@ onMounted(() => {
 .command-header {
   position: relative;
   display: grid;
-  min-height: 136px;
+  min-height: 112px;
   overflow: hidden;
   align-items: center;
   gap: 24px;
-  padding: var(--space-6);
+  padding: var(--space-5, 20px) var(--space-6);
   isolation: isolate;
   grid-template-columns: minmax(0, 1fr) auto;
 }
@@ -81,11 +81,9 @@ onMounted(() => {
 }
 
 .command-kicker,
-.command-guardrails,
 .command-sync span {
   font-family: var(--font-mono);
-  text-transform: uppercase;
-  letter-spacing: 0.11em;
+  letter-spacing: 0.04em;
 }
 
 .command-kicker {
@@ -93,7 +91,7 @@ onMounted(() => {
   align-items: center;
   gap: 9px;
   color: var(--ink-faint);
-  font-size: 0.54rem;
+  font-size: var(--text-xs);
 }
 
 .command-signal {
@@ -105,20 +103,20 @@ onMounted(() => {
 }
 
 .command-copy h1 {
-  margin: 10px 0 0;
-  font-family: var(--font-mono);
-  font-size: clamp(1.6rem, 3vw, 2rem);
-  font-weight: 600;
-  letter-spacing: -0.035em;
+  margin: 8px 0 0;
+  font-family: var(--font-sans);
+  font-size: clamp(1.5rem, 2.6vw, 1.9rem);
+  font-weight: 650;
+  letter-spacing: -0.02em;
   line-height: 1.2;
 }
 
 .command-copy p {
   max-width: 550px;
-  margin: 16px 0 0;
+  margin: 10px 0 0;
   color: var(--ink-soft);
-  font-size: 0.78rem;
-  line-height: 1.7;
+  font-size: var(--text-sm);
+  line-height: 1.65;
 }
 
 .command-side {
@@ -126,7 +124,6 @@ onMounted(() => {
   display: grid;
   min-width: min(100%, 390px);
   justify-items: end;
-  gap: 15px;
 }
 
 .command-actions {
@@ -139,7 +136,7 @@ onMounted(() => {
 
 .command-sync {
   display: flex;
-  min-width: 170px;
+  min-width: 150px;
   align-items: center;
   gap: 10px;
   padding: 5px 8px;
@@ -153,35 +150,14 @@ onMounted(() => {
 
 .command-sync strong {
   color: var(--ink);
-  font-family: var(--font-mono);
-  font-size: 0.62rem;
-  font-weight: 520;
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: 600;
 }
 
 .command-sync span {
   color: var(--ink-faint);
-  font-size: 0.46rem;
-}
-
-.command-guardrails {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px 14px;
-  color: var(--ink-faint);
-  font-size: 0.47rem;
-}
-
-.command-guardrails span {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.command-guardrails i {
-  width: 4px;
-  height: 4px;
-  background: var(--signal);
+  font-size: var(--text-xs);
 }
 
 .spinning {
@@ -204,25 +180,12 @@ onMounted(() => {
     width: 100%;
     justify-items: start;
   }
-
-  .command-guardrails {
-    justify-content: flex-start;
-  }
 }
 
 @media (max-width: 720px) {
   .command-header {
     min-height: 0;
-    padding: 20px;
-  }
-
-  .command-header :deep(.interactive-grid-pattern) {
-    width: 100%;
-    opacity: 0.55;
-  }
-
-  .command-copy h1 {
-    font-size: 2rem;
+    padding: 18px;
   }
 
   .command-actions {

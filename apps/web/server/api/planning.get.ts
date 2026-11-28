@@ -7,7 +7,7 @@ export default defineEventHandler(async (event) => {
   const actor = await requireStudioPlanningActor(event)
   const { repository } = getStudioRepository(event)
   const [campaigns, storedProjects, series] = await Promise.all([
-    repository.listCampaigns(actor.user.uid),
+    repository.listCampaignControls(actor.user.uid),
     repository.listProjects(actor.user.uid),
     repository.listSeries(actor.user.uid),
   ])

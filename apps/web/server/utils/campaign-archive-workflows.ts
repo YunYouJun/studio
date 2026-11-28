@@ -9,6 +9,15 @@ import { createError } from 'h3'
 
 const ARCHIVE_CLEANUP_RETENTION_MS = 30 * 24 * 60 * 60 * 1000
 
+export function assertNoActivePublicationDispatch(campaign: Campaign): void {
+  if (campaign.publications.some(publication => publication.dispatch?.state === 'in_progress')) {
+    throw createError({
+      statusCode: 409,
+      statusMessage: 'Campaign archive cannot be created during an active publication dispatch',
+    })
+  }
+}
+
 export function assertCampaignArchiveCleanupEligible(
   archive: CampaignArchiveRecord,
   now = new Date(),

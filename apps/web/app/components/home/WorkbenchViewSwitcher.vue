@@ -22,11 +22,6 @@ const options: ViewOption[] = [
 
 <template>
   <div class="workbench-view-bar">
-    <div class="workbench-view-context">
-      <span>创作进度</span>
-      <strong>按阶段查看企划</strong>
-    </div>
-
     <TabsList class="workbench-switcher" aria-label="宣传企划工作阶段">
       <TabsTrigger
         v-for="option in options"
@@ -47,7 +42,7 @@ const options: ViewOption[] = [
 <style scoped>
 .workbench-view-bar {
   display: flex;
-  min-height: 54px;
+  min-height: 50px;
   align-items: stretch;
   overflow: hidden;
   border: 1px solid var(--line);
@@ -55,34 +50,10 @@ const options: ViewOption[] = [
   background: var(--panel-background);
 }
 
-.workbench-view-context {
-  display: grid;
-  min-width: 190px;
-  flex: 1;
-  align-content: center;
-  gap: 3px;
-  padding: 0 16px;
-}
-
-.workbench-view-context span {
-  color: var(--signal);
-  font-family: 'IBM Plex Mono', 'SFMono-Regular', Consolas, monospace;
-  font-size: 0.48rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.11em;
-}
-
-.workbench-view-context strong {
-  color: var(--ink-soft);
-  font-size: 0.7rem;
-  font-weight: 600;
-}
-
 :deep(.workbench-switcher.ui-tabs-list) {
   display: grid;
-  width: min(520px, 52%);
-  flex: none;
+  width: 100%;
+  flex: 1;
   overflow: visible;
   padding: 0;
   border: 0;
@@ -93,21 +64,25 @@ const options: ViewOption[] = [
 :deep(.workbench-view-trigger.ui-tabs-trigger) {
   display: flex;
   min-width: 0;
-  min-height: 52px;
+  min-height: 48px;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 0 15px;
+  padding: 0 18px;
   border: 0;
-  border-left: 1px solid var(--line);
+  border-right: 1px solid var(--line);
   border-radius: 0;
   color: var(--ink-soft);
   background: transparent;
   box-shadow: none;
-  font-family: 'IBM Plex Sans', 'PingFang SC', sans-serif;
-  font-size: 0.72rem;
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
   text-align: left;
   transition: color 110ms ease, background-color 110ms ease, box-shadow 110ms ease;
+}
+
+:deep(.workbench-view-trigger.ui-tabs-trigger:last-child) {
+  border-right: 0;
 }
 
 :deep(.workbench-view-trigger.ui-tabs-trigger::after) {
@@ -153,15 +128,16 @@ const options: ViewOption[] = [
 
 .view-count {
   display: grid;
-  min-width: 27px;
+  min-width: 28px;
   height: 22px;
+  padding: 0 6px;
   place-items: center;
   border: 1px solid var(--line);
   border-radius: 3px;
   color: var(--ink-faint);
   background: var(--surface-subtle);
-  font-family: 'IBM Plex Mono', 'SFMono-Regular', Consolas, monospace;
-  font-size: 0.52rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
 }
 
 :deep(.workbench-view-trigger.ui-tabs-trigger[data-state='active']) .view-count {
@@ -171,28 +147,9 @@ const options: ViewOption[] = [
 }
 
 @media (max-width: 720px) {
-  .workbench-view-bar {
-    display: block;
-  }
-
-  .workbench-view-context {
-    min-height: 42px;
-    align-items: center;
-    border-bottom: 1px solid var(--line);
-    grid-template-columns: auto 1fr;
-  }
-
-  .workbench-view-context strong {
-    text-align: right;
-  }
-
-  :deep(.workbench-switcher.ui-tabs-list) {
-    width: 100%;
-  }
-
   :deep(.workbench-view-trigger.ui-tabs-trigger) {
-    min-height: 48px;
-    padding-inline: 11px;
+    min-height: 46px;
+    padding-inline: 12px;
   }
 }
 </style>

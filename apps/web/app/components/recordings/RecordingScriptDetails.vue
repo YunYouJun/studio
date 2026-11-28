@@ -4,7 +4,7 @@ import { ChevronDown, FileText, Info, Mic } from '@lucide/vue'
 import { computed } from 'vue'
 import { parseMarkdownPreview } from '../../utils/markdown-preview'
 
-const props = defineProps<{ document: CampaignContentDocument, draft?: boolean }>()
+const props = defineProps<{ document: CampaignContentDocument }>()
 const blocks = computed(() => parseMarkdownPreview(props.document.markdown))
 </script>
 
@@ -45,10 +45,10 @@ const blocks = computed(() => parseMarkdownPreview(props.document.markdown))
     </details>
     <details class="reader-disclosure">
       <summary class="reader-summary">
-        <Info :size="18" /><span><strong>文案来源</strong><small>{{ props.draft ? '本地草稿 · 尚未同步到企划' : `企划脚本 · 版本 ${props.document.sourceRevision}` }}</small></span><ChevronDown class="reader-chevron" :size="18" />
+        <Info :size="18" /><span><strong>文案来源</strong><small>企划脚本 · 版本 {{ props.document.sourceRevision }}</small></span><ChevronDown class="reader-chevron" :size="18" />
       </summary>
       <div class="reader-detail-body">
-        <p>{{ props.draft ? '当前读取本地工作区的最新脚本，可能包含未提交的修改。正式制作前，需要与企划版本对齐。' : '当前显示企划绑定的脚本版本。' }}查看或复制不会更改审批，也不会发布内容。</p>
+        <p>当前显示企划绑定的脚本版本。查看或复制不会更改审批，也不会发布内容。</p>
         <p>提词只提取明确标注「/ 作者」的段落，不改写正文。</p>
         <div class="reader-metadata">
           <span class="reader-tag reader-source">

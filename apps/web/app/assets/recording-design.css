@@ -10,6 +10,8 @@
   --ylf-c-text-3: var(--ink-faint);
   --ylf-c-border: var(--line);
   --ylf-c-border-strong: var(--line-strong);
+  --ylf-c-brand: var(--interactive);
+  --ylf-c-brand-hover: var(--interactive-hover);
   --ylf-c-brand-soft: var(--selection-background);
   --ylf-status-danger-text: var(--danger);
   --ylf-status-success-text: var(--success);

@@ -31,10 +31,6 @@ export const studioDriveUploadRequestSchema = z.object({
   parentId: z.string().trim().min(1).max(160).nullable().default(null),
 })
 
-export const connectLocalContentRepositorySchema = z.object({
-  repositoryPath: z.string().trim().min(1).max(2048),
-})
-
 export const assetReferenceSchema = z.object({
   assetId: z.string().trim().min(1).max(160),
   kind: z.enum(['audio', 'cover', 'image', 'subtitle', 'video']),
@@ -222,7 +218,7 @@ export const campaignArchiveRecordSchema = z.object({
     branch: z.string().trim().min(1).max(160),
     commitSha: z.string().regex(/^[a-f\d]{40}$/i),
     path: z.string().regex(/^campaigns\/[a-z\d][a-z\d._-]{0,95}$/u),
-    provider: z.literal('git'),
+    provider: z.enum(['cloudbase', 'git', 'memory']),
     repository: z.string().trim().min(1).max(240),
     treeSha: z.string().regex(/^[a-f\d]{40}$/i),
   }),
@@ -583,7 +579,7 @@ export const campaignContentRefSchema = z.object({
   branch: z.string().trim().min(1).max(160),
   commitSha: z.string().regex(/^[a-f\d]{40}$/i),
   path: z.string().regex(/^campaigns\/[a-z\d][a-z\d._-]{0,95}$/u),
-  provider: z.literal('git'),
+  provider: z.enum(['cloudbase', 'git', 'memory']),
   repository: z.string().trim().min(1).max(240),
   treeSha: z.string().regex(/^[a-f\d]{40}$/i),
 })
@@ -745,14 +741,23 @@ export const attachAssetSchema = z.object({
   expectedRevision: z.number().int().positive(),
 })
 
+function isAllowedUrlScheme(value: string, protocols: readonly string[]): boolean {
+  try {
+    return protocols.includes(new URL(value).protocol)
+  }
+  catch {
+    return false
+  }
+}
+
 export const preparePublicationPackSchema = z.object({
   artifactRef: z.string().trim().min(1).max(2048).optional(),
   assetIds: z.array(z.string().trim().min(1).max(160)).max(20).default([]),
   body: z.string().trim().min(1).max(120000),
-  coverProjectRef: z.string().trim().min(1).max(2048).optional(),
+  coverProjectRef: z.string().trim().min(1).max(2048).refine(value => isAllowedUrlScheme(value, ['http:', 'https:', 'drive:']), 'Cover project reference must use http, https, or drive URL').optional(),
   coverText: z.string().trim().min(1).max(160).optional(),
   ctaText: z.string().trim().min(1).max(240).optional(),
-  ctaUrl: z.url().max(2048).optional(),
+  ctaUrl: z.url().max(2048).refine(value => isAllowedUrlScheme(value, ['http:', 'https:']), 'CTA URL must use http or https').optional(),
   expectedRevision: z.number().int().positive(),
   format: publicationFormatSchema.optional(),
   source: publicationMarkdownSourceSchema.optional(),

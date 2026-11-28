@@ -9,7 +9,7 @@ Close the gap between an approved Campaign source and reviewable video files wit
 
 ## Creative notes
 
-Use the adopted Git script/storyboard and the current Studio source revision for production. Feishu notes and timecoded review comments are proposed edits until incorporated into that source. If the requested work depends on newer notes, reconcile them before rendering; do not silently replace frozen input with live page text.
+Use the adopted Campaign workspace script/storyboard and the current Studio source revision for production. Feishu notes and timecoded review comments are proposed edits until incorporated into that source. If the requested work depends on newer notes, reconcile them before rendering; do not silently replace frozen input with live page text.
 
 When working from online notes, read [creative notes handoff](../../../docs/product/creative-notes.md) for link placement and adoption boundaries. If access fails, report it and use supplied text or the existing confirmed source only within the requested scope; do not claim the latest note was read.
 
@@ -42,8 +42,7 @@ For additional product-shot ideas, use `$studio-video-shotcraft` to select motio
 
 ## Boundaries
 
-- Studio owns Campaign state, exact revisions, selected Takes, approvals, publication packs, and durable receipts.
-- The private content repository stores adopted script/storyboard revisions and stable asset-reference manifests. For Feishu-authored text, edit its declared master before adopting a new revision; production snapshots are not a second authoring master.
+- Studio (`studio_campaign_workspaces` in CloudBase) owns Campaign state, adopted immutable script/storyboard revisions, selected Takes, approvals, publication packs, asset-reference manifests, and durable receipts. For Feishu-authored text, edit its declared master before adopting a new revision; production snapshots are not a second authoring master.
 - The selected production tool owns composition, animation, audio placement, preview, snapshots, and rendering behavior.
 - Drive/COS owns binary video assets.
 - When archiving verified deliverables and portable project bundles to Google Drive via `gdrive`, follow the `YunYouJun-Videos/<project>/<YYYY-MM-campaign-slug>/01..06` convention in [docs/product/video-production-playbook.md](../../../docs/product/video-production-playbook.md), exclude `node_modules/`, `.hyperframes/`, caches, and secrets, and never set `anyone` sharing unless explicitly requested.

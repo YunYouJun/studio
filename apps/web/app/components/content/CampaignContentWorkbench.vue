@@ -36,18 +36,18 @@ const activeTab = computed({
     <header class="content-workbench-head">
       <div class="content-head-nav">
         <NuxtLink to="/" class="content-back-link">
-          <ArrowLeft :size="14" />项目队列
+          <ArrowLeft :size="14" />创作控制台
         </NuxtLink>
         <span>/</span>
-        <span>CONTENT WORKBENCH</span>
+        <span>内容工作台</span>
       </div>
       <div class="content-head-main">
         <div>
           <div class="content-head-status">
             <Badge variant="signal">
-              SOURCE REV {{ props.campaign.content.sourceRevision }}
+              制作版本 REV {{ props.campaign.content.sourceRevision }}
             </Badge>
-            <span>CAMPAIGN REV {{ props.campaign.revision }}</span>
+            <span>企划修订 REV {{ props.campaign.revision }}</span>
             <span>{{ CAMPAIGN_STAGE_LABELS[props.campaign.stage] }}</span>
           </div>
           <h1>{{ props.campaign.title }}</h1>
@@ -60,7 +60,7 @@ const activeTab = computed({
     </header>
 
     <div class="source-tape" aria-label="内容源版本说明">
-      <span>ONE SOURCE / PLATFORM VARIANTS</span>
+      <span>单一来源 · 多平台适配</span>
       <i />
       <strong>{{ props.campaign.content.contentHash.slice(0, 16) }}</strong>
       <i />
@@ -115,7 +115,7 @@ const activeTab = computed({
           <CampaignMeasurements :campaign="props.campaign" @changed="emit('changed')" />
         </TabsContent>
         <TabsContent value="platforms">
-          <ContentPlatformPanel :campaign="props.campaign" />
+          <ContentPlatformPanel :campaign="props.campaign" @changed="emit('changed')" />
         </TabsContent>
       </Tabs>
 
@@ -124,13 +124,13 @@ const activeTab = computed({
   </div>
 
   <section v-else class="content-source-empty">
-    <span>NO CONTENT SOURCE</span>
+    <span>尚未采用制作稿</span>
     <h1>{{ props.campaign.title }}</h1>
     <p>采用一份制作稿，开始脚本、分镜和视频制作。</p>
     <ProductionAdoption :campaign="props.campaign" @changed="emit('changed')" />
     <MasterReceiptImport :campaign-id="props.campaign.id" @changed="emit('changed')" />
     <NuxtLink to="/">
-      返回项目队列
+      返回创作控制台
     </NuxtLink>
   </section>
 </template>
@@ -142,7 +142,7 @@ const activeTab = computed({
 }
 
 .content-workbench-head {
-  padding: clamp(24px, 4vw, 48px) 0 24px;
+  padding: clamp(20px, 3.2vw, 40px) 0 22px;
 }
 
 .content-head-nav,
@@ -152,21 +152,21 @@ const activeTab = computed({
   align-items: center;
   gap: 9px;
   color: var(--ink-soft);
-  font-family: 'SFMono-Regular', Consolas, monospace;
-  font-size: 0.65rem;
-  letter-spacing: 0.07em;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.03em;
 }
 
 .content-back-link,
 .content-head-main > a {
-  color: var(--interactive);
+  color: var(--interactive-strong);
 }
 
 .content-head-main {
   display: grid;
   align-items: end;
-  gap: 40px;
-  margin-top: 28px;
+  gap: 32px;
+  margin-top: 22px;
   grid-template-columns: minmax(0, 1fr) auto;
 }
 
@@ -176,18 +176,19 @@ const activeTab = computed({
 
 .content-head-main h1 {
   max-width: 1040px;
-  margin: 18px 0 0;
-  font-family: 'Iowan Old Style', 'Songti SC', serif;
-  font-size: clamp(2.3rem, 5.4vw, 5.6rem);
-  letter-spacing: -0.055em;
-  line-height: 0.98;
+  margin: 14px 0 0;
+  font-family: var(--font-sans);
+  font-size: clamp(1.85rem, 3.8vw, 3.2rem);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.18;
 }
 
 .content-head-main p {
   max-width: 850px;
-  margin: 15px 0 0;
+  margin: 12px 0 0;
   color: var(--ink-soft);
-  font-size: 0.82rem;
+  font-size: var(--text-base);
   line-height: 1.75;
 }
 
@@ -201,9 +202,9 @@ const activeTab = computed({
   color: var(--ink-soft);
   background: var(--panel-background);
   grid-template-columns: auto 1fr auto 1fr auto;
-  font-family: 'SFMono-Regular', Consolas, monospace;
-  font-size: 0.6rem;
-  letter-spacing: 0.08em;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.03em;
 }
 
 .source-tape i {
@@ -212,7 +213,7 @@ const activeTab = computed({
 }
 
 .source-tape strong {
-  color: var(--warning);
+  color: var(--interactive-strong);
 }
 
 .content-workbench-grid {
@@ -240,15 +241,18 @@ const activeTab = computed({
 
 .content-tabs :deep(.ui-tabs-trigger) {
   display: flex;
-  min-height: 52px;
+  min-height: 48px;
   align-items: center;
   justify-content: center;
   gap: 7px;
+  padding: 0 12px;
   border-right: 1px solid var(--line);
   border-radius: 0;
   color: var(--ink-soft);
   background: transparent;
-  font-size: 0.74rem;
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  white-space: nowrap;
 }
 
 .content-tabs :deep(.ui-tabs-trigger:last-child) {
@@ -256,9 +260,9 @@ const activeTab = computed({
 }
 
 .content-tabs :deep(.ui-tabs-trigger[data-state='active']) {
-  color: var(--warning-foreground);
-  background: var(--warning);
-  box-shadow: none;
+  color: var(--interactive-strong);
+  background: var(--selection-background);
+  box-shadow: inset 0 -2px 0 var(--interactive);
 }
 
 .content-tabs :deep(.ui-tabs-content) {
@@ -267,19 +271,21 @@ const activeTab = computed({
 
 .content-source-empty {
   max-width: 760px;
-  padding: 10vh 0;
+  padding: 6vh 0;
 }
 
 .content-source-empty > span {
   color: var(--warning);
-  font-family: 'SFMono-Regular', Consolas, monospace;
-  font-size: 0.68rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
 }
 
 .content-source-empty h1 {
-  margin: 18px 0;
-  font-family: 'Iowan Old Style', 'Songti SC', serif;
-  font-size: clamp(2.5rem, 6vw, 5rem);
+  margin: 14px 0;
+  font-family: var(--font-sans);
+  font-size: clamp(1.9rem, 4vw, 3.2rem);
+  font-weight: 650;
+  line-height: 1.2;
 }
 
 .content-source-empty p {
@@ -290,7 +296,7 @@ const activeTab = computed({
 .content-source-empty a {
   display: inline-block;
   margin-top: 18px;
-  color: var(--interactive);
+  color: var(--interactive-strong);
 }
 
 @media (max-width: 1050px) {
@@ -319,7 +325,12 @@ const activeTab = computed({
   }
 
   .content-tabs :deep(.ui-tabs-list) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    display: flex;
+    overflow-x: auto;
+  }
+
+  .content-tabs :deep(.ui-tabs-trigger) {
+    flex: none;
   }
 }
 </style>

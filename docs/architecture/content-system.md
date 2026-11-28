@@ -15,9 +15,10 @@ YunYouJun/studio (private runtime)
   ├─ metrics collection schedule
   └─ adapters that invoke skills
           │
-          ├─ Drive / COS: binary media and derived files
+          ├─ Drive / COS: binary media, derived files and immutable archives
           ├─ Feishu wiki: declared creative master and discussions
-          ├─ Git content repo: adopted production snapshots, derived text and history
+          ├─ CloudBase (`studio_campaign_workspaces`): adopted immutable workspace snapshots
+          ├─ Google Drive (`YunYouJun-Videos/`): reference library and video archives
           ├─ GitHub projects: project facts and release context
           ├─ Platform: manual publishing in MVP
           └─ YunYouJun/docs: one-way public knowledge export
@@ -27,20 +28,20 @@ YunYouJun/studio (private runtime)
 
 | System | Owns | Does not own |
 | --- | --- | --- |
-| Studio / CloudBase | campaign identity, current commit pointer, next action, approvals, dispatch, receipts, publication URLs, metrics | editable text bytes, media bytes, immutable archive bytes |
-| Private Git content repo | Campaign Markdown, pack/handoff drafts, stable asset references, diff/history/rollback | credentials, approval/lease state, media binaries |
+| Studio / CloudBase | campaign identity, immutable workspace snapshots (`studio_campaign_workspaces`), next action, approvals, dispatch, receipts, publication URLs, metrics | media bytes, immutable archive bytes |
 | Feishu wiki | declared creative master, inspirations, script/storyboard drafts and discussions | confirmed production revisions, approvals, dispatch, canonical media assets |
 | Drive / COS | originals, recordings, covers, transcoded media, immutable Campaign archive bundles | campaign state, mutable platform copy |
+| Google Drive (`YunYouJun-Videos/`) | cross-device reference library (`_shared/references/`) and categorized video archives (`01..06`) | canonical Studio approval state, public CDN URLs |
 | YunYouJun/docs | reusable public methods, final case studies, public postmortems | credentials, drafts, unpublished metrics |
 | Publishing platforms | final published copy and platform analytics | canonical internal workflow |
 
 Studio only stores an `assetId`, immutable SHA-256, provider and metadata for media. A Drive adapter resolves a short-lived download or preview URL when needed.
 
-同一正文只在已声明的主稿中持续编辑；默认飞书，尚未完成迁入的本地稿或已明确选择 Git 写作的 Campaign 保持原归属。飞书主稿按采用范围单向整理进 Git，固定 commit 是某次制作的输入，不成为第二份日常主稿。正文变化先更新主稿再重新采用；批准和当前制作指针仍只由 Studio 维护。见[单一编辑来源](../product/creative-notes.md#单一编辑来源)。
+同一正文只在已声明的主稿中持续编辑（当前以飞书为核心创作主稿，历史遗留未迁移稿件保持原归属）。飞书主稿按采用范围单向整理进入 CloudBase `studio_campaign_workspaces` 不可变工作区快照；固定快照 revision 是某次制作的输入，不成为第二份日常主稿。正文变化先更新主稿再重新采用；批准和当前制作指针仍只由 Studio 维护。见[单一编辑来源](../product/creative-notes.md#单一编辑来源)。
 
 知识库入口与每期笔记直达链接分开保存；目前采用 Brief Markdown 链接与主稿入口声明约定，未实现主稿所有权专用字段、编辑锁或正文同步接口。
 
-An explicit archive action reads an exact commit, freezes selected files into a Drive artifact and binds the archive record to that `contentRef`. Git history remains editing history; Drive archive bytes remain approval evidence. See [Campaign archive bundles](./campaign-archives.md).
+An explicit archive action reads an exact immutable workspace snapshot, freezes selected files into a Drive artifact and binds the archive record to that `contentRef`. Workspace revisions remain editing snapshot history; Drive archive bytes remain approval evidence. See [Campaign archive bundles](./campaign-archives.md).
 
 ## Planning state
 
@@ -55,7 +56,7 @@ Project 1 ── * Campaign
 
 ## Campaign content source
 
-Campaign 的工作材料以 Git directory 持久化；UI 读取时与 CloudBase controls 组合成 `Campaign` view：
+Campaign 的工作材料以不可变工作区快照（本地存储在 Nitro `studio`，生产环境存储在 CloudBase `studio_campaign_workspaces`）持久化；UI 读取时与 control 记录组合成 `Campaign` view：
 
 ```text
 SOURCE REV N
@@ -67,7 +68,7 @@ SOURCE REV N
   └─ publication packs derived from REV N
 ```
 
-`Campaign.revision` 负责控制面并发，Git subtree `treeSha` 负责内容面并发；`content.sourceRevision` 只描述内容血缘。外部 push 通过 webhook 加速 reconcile，读取与批准前仍实时核对 branch head。远端冲突不会 silent last-write-wins。
+`Campaign.revision` 负责控制面并发，CloudBase `studio_campaign_workspaces` 快照序列与 `treeSha` 负责内容面并发；`content.sourceRevision` 只描述内容血缘。读取、编辑与批准前实时校验最新版本，写冲突通过 optimistic CAS 拒绝，不会 silent last-write-wins。
 
 平台变体不复制母稿。比如抖音 9:16 版本只保存来源预览、复用的 beat IDs、目标时长和安全区／节奏覆盖项；二进制视频仍由 Drive / COS 持有。
 

@@ -23,11 +23,14 @@ export function createProjectIdFromUrl(value: string): string {
   return `${slug}-${(hash >>> 0).toString(36)}`
 }
 
-export function getCampaignProjectId(campaign: Campaign): string {
+export function getCampaignProjectId(campaign: Pick<Campaign, 'projectId' | 'projectUrl'>): string {
   return campaign.projectId ?? createProjectIdFromUrl(campaign.projectUrl)
 }
 
-export function mergeCampaignProjects(campaigns: Campaign[], projects: StudioProject[]): StudioProject[] {
+export function mergeCampaignProjects(
+  campaigns: Array<Pick<Campaign, 'createdAt' | 'projectId' | 'projectUrl' | 'updatedAt'>>,
+  projects: StudioProject[],
+): StudioProject[] {
   const byId = new Map(projects.map(project => [project.id, project]))
 
   for (const campaign of campaigns) {

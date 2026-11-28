@@ -4,7 +4,7 @@ import { useRuntimeConfig } from '#imports'
 import { createCampaignArchiveArtifact, createCampaignArchivePlan } from '../../../utils/campaign-archive'
 import { verifyCampaignArchiveArtifact } from '../../../utils/campaign-archive-drive'
 import { getNextCampaignArchiveVersion } from '../../../utils/campaign-archive-version'
-import { resolveRequiredSupersedesArchiveId } from '../../../utils/campaign-archive-workflows'
+import { assertNoActivePublicationDispatch, resolveRequiredSupersedesArchiveId } from '../../../utils/campaign-archive-workflows'
 import { getStudioDriveConsumer } from '../../../utils/drive-consumer'
 import { sendFeishuArchiveApprovalNotification } from '../../../utils/feishu-notifier'
 import { bindPublishedArchive, reconcilePublishedArchive } from '../../../utils/publication-reconciliation'
@@ -27,18 +27,21 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 409, statusMessage: 'Campaign archive preview expired; preview again' })
 
   const { repository } = getStudioRepository(event)
-  const { campaign } = await repository.reconcileCampaignContent(user.uid, campaignId)
+  const campaign = await repository.getCampaign(user.uid, campaignId)
+  if (!campaign)
+    throw createError({ statusCode: 404, statusMessage: 'Campaign was not found' })
+  assertNoActivePublicationDispatch(campaign)
   const workspaceRevision = await repository.getCampaignWorkspace(user.uid, campaignId)
   if (!workspaceRevision)
     throw createError({ statusCode: 404, statusMessage: 'Campaign workspace was not found' })
   if (campaign.revision !== input.expectedRevision)
     throw createError({ statusCode: 409, statusMessage: 'Campaign changed since archive preview' })
   if (workspaceRevision.contentRef.commitSha !== input.expectedCommitSha)
-    throw createError({ statusCode: 409, statusMessage: 'Campaign Git content changed since archive preview' })
+    throw createError({ statusCode: 409, statusMessage: 'Campaign content changed since archive preview' })
   const handoffs = input.handoffIds.map((handoffId) => {
     const handoff = workspaceRevision.workspace.handoffs.find(candidate => candidate.id === handoffId)
     if (!handoff)
-      throw createError({ statusCode: 409, statusMessage: `Campaign handoff was not found at the pinned Git commit: ${handoffId}` })
+      throw createError({ statusCode: 409, statusMessage: `Campaign handoff was not found at the pinned snapshot: ${handoffId}` })
     return handoff
   })
 
@@ -57,7 +60,7 @@ export default defineEventHandler(async (event) => {
     const matched = archive.deliverables.filter(item => item.status === 'published' && item.kind === 'platform')
     if (!matched.length)
       return
-    const latest = await repository.getCampaign(user.uid, campaign.id)
+    const latest = await repository.getCampaign(user.uid, archive.campaignId)
     if (!latest)
       return
     const publications = bindPublishedArchive(archive, latest)

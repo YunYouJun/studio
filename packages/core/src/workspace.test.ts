@@ -4,7 +4,6 @@ import {
   composeCampaign,
   createCampaignControlRecord,
   createCampaignWorkspace,
-  createStudioContentRepositoryFiles,
   decodeCampaignWorkspace,
   encodeCampaignWorkspace,
 } from './workspace'
@@ -63,13 +62,6 @@ function createCampaign(): Campaign {
 }
 
 describe('campaign workspace codec', () => {
-  it('defines a portable content repository marker', () => {
-    expect(createStudioContentRepositoryFiles()).toEqual({
-      '.gitignore': '.studio/\n',
-      'studio.json': '{\n  "kind": "yunyoujun-studio-content",\n  "schemaVersion": 1\n}\n',
-    })
-  })
-
   it('round-trips editable content through deterministic files', () => {
     const workspace = createCampaignWorkspace(createCampaign(), [{
       assetIds: ['asset-1'],

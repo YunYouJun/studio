@@ -118,6 +118,7 @@ function openEdit(campaign: Campaign): void {
 
     <div class="planning-board">
       <CandidatePool
+        :busy="pending"
         :campaigns="candidates"
         :projects="props.projects"
         :series-options="props.seriesOptions"
@@ -127,6 +128,7 @@ function openEdit(campaign: Campaign): void {
         @start="openStart"
       />
       <CampaignQueue
+        :busy="pending"
         :campaigns="queue"
         :projects="props.projects"
         :series-options="props.seriesOptions"

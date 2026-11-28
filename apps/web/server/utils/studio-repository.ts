@@ -1,4 +1,3 @@
-import type cloudbaseSdk from '@cloudbase/js-sdk'
 import type {
   ArchiveExecutionLease,
   Campaign,
@@ -13,19 +12,22 @@ import type {
   StudioStorageDriver,
 } from '@yunyoujun/studio-core'
 import type { H3Event } from 'h3'
-import { createRequire } from 'node:module'
 import process from 'node:process'
 import {
   composeCampaign,
   createCampaignControlRecord,
   createCampaignWorkspace,
   encodeCampaignWorkspace,
-  invalidatePublicationApprovals,
   mergeCampaignWorkspace,
 } from '@yunyoujun/studio-core'
 import { createError } from 'h3'
+import { useStorage } from 'nitropack/runtime'
 import { useRuntimeConfig } from '#imports'
 import { getCampaignWorkspaceStore } from './campaign-workspace-resolver'
+import { createCloudbaseDatabase } from './cloudbase-database'
+import { WORKSPACE_COLLECTION } from './cloudbase-workspace-types'
+import { withLocalControlLock } from './local-control-lock'
+import { createOwnerSerializer } from './memory-workspace'
 import {
   archiveExecutionLeaseSchema,
   campaignArchiveRecordSchema,
@@ -37,7 +39,6 @@ import {
   studioProjectSchema,
 } from './studio-schemas'
 
-const studioRequire = createRequire(import.meta.url)
 const ARCHIVE_COLLECTION = 'studio_campaign_archives'
 const ARCHIVE_TOMBSTONE_COLLECTION = 'studio_campaign_archive_tombstones'
 const CAMPAIGN_COLLECTION = 'studio_campaigns'
@@ -93,12 +94,6 @@ type CampaignUpdateField
 
 type CampaignUpdate = Partial<Pick<Campaign, CampaignUpdateField>>
 
-export interface CampaignContentReconcileResult {
-  errors: Array<{ campaignId: string, message: string }>
-  unchanged: string[]
-  updated: string[]
-}
-
 interface SharedRepository {
   createArchiveExecutionLease: (ownerUid: string, lease: ArchiveExecutionLease) => Promise<ArchiveExecutionLease>
   createCampaignArchive: (ownerUid: string, archive: CampaignArchiveRecord) => Promise<{ archive: CampaignArchiveRecord, reused: boolean }>
@@ -131,9 +126,8 @@ export interface StudioRepository extends SharedRepository {
   createCampaign: (ownerUid: string, campaign: Campaign) => Promise<Campaign>
   getCampaign: (ownerUid: string, campaignId: string) => Promise<Campaign | undefined>
   getCampaignWorkspace: (ownerUid: string, campaignId: string) => Promise<CampaignWorkspaceRevision | undefined>
+  listCampaignControls: (ownerUid: string) => Promise<CampaignControlRecord[]>
   listCampaigns: (ownerUid: string) => Promise<Campaign[]>
-  reconcileCampaignContent: (ownerUid: string, campaignId: string) => Promise<{ campaign: Campaign, updated: boolean }>
-  reconcileCampaignContents: (ownerUid: string) => Promise<CampaignContentReconcileResult>
   updateCampaign: (ownerUid: string, campaignId: string, expectedRevision: number, update: CampaignUpdate) => Promise<Campaign>
   updateCampaignHandoffs: (ownerUid: string, campaignId: string, expectedRevision: number, handoffs: CampaignShareHandoffDraft[]) => Promise<Campaign>
 }
@@ -162,72 +156,42 @@ function getStorageDriver(event: H3Event): StudioStorageDriver {
   return driver
 }
 
+// Separate per-owner queues avoid deadlocking when createStudioRepository calls control/workspace mutators inside a campaign transaction.
+const runCampaignMutationSerialized = createOwnerSerializer()
+const runMemoryControlSerialized = createOwnerSerializer()
+
 function createStudioRepository(event: H3Event, controls: CampaignControlRepository): StudioRepository {
   const { store: workspaces } = getCampaignWorkspaceStore(event)
 
   async function readCampaign(ownerUid: string, control: CampaignControlRecord): Promise<Campaign> {
+    if (control.contentRef.provider === 'git') {
+      throw createError({
+        statusCode: 503,
+        statusMessage: `Campaign "${control.id}" still points to a retired Git snapshot; run "pnpm migrate:workspaces" before reading this workspace`,
+      })
+    }
     const revision = await workspaces.read(ownerUid, control.contentRef)
     const workspace = campaignWorkspaceSchema.parse(revision.workspace)
     return campaignSchema.parse(composeCampaign(control, workspace))
   }
 
-  async function reconcileControl(ownerUid: string, currentControl: CampaignControlRecord): Promise<{ campaign: Campaign, updated: boolean }> {
-    if (currentControl.publications.some(publication => publication.dispatch?.state === 'in_progress'))
-      throw createError({ statusCode: 409, statusMessage: 'Campaign content cannot reconcile during an active publication dispatch' })
-    let headRevision: CampaignWorkspaceRevision
-    try {
-      headRevision = await workspaces.readHead(ownerUid, currentControl.id)
-      campaignWorkspaceSchema.parse(headRevision.workspace)
-    }
-    catch (cause) {
-      if (cause && typeof cause === 'object' && 'statusCode' in cause)
-        throw cause
-      throw createError({
-        cause,
-        statusCode: 409,
-        statusMessage: 'Campaign Git head is not a valid Studio workspace',
-      })
-    }
-    if (headRevision.contentRef.treeSha === currentControl.contentRef.treeSha) {
-      return {
-        campaign: campaignSchema.parse(composeCampaign(currentControl, headRevision.workspace)),
-        updated: false,
-      }
-    }
-    let headCampaign: Campaign
-    try {
-      headCampaign = composeCampaign(currentControl, headRevision.workspace)
-    }
-    catch (cause) {
-      throw createError({
-        cause,
-        statusCode: 409,
-        statusMessage: 'Campaign Git head does not match its Studio controls',
-      })
-    }
-    const nextCampaign = campaignSchema.parse({
-      ...headCampaign,
-      publications: invalidatePublicationApprovals(headCampaign.publications),
-      revision: currentControl.revision + 1,
-      updatedAt: new Date().toISOString(),
-    })
-    const nextControl = campaignControlRecordSchema.parse(createCampaignControlRecord(nextCampaign, headRevision.contentRef))
-    await controls.updateCampaignControl(ownerUid, currentControl.id, currentControl.revision, nextControl)
-    return { campaign: nextCampaign, updated: true }
-  }
-
   return {
     ...controls,
     async createCampaign(ownerUid, campaignInput) {
-      const campaign = campaignSchema.parse(campaignInput)
-      const revision = await workspaces.checkpoint({
-        message: `feat(content): add ${campaign.id}`,
-        ownerUid,
-        workspace: createCampaignWorkspace(campaign),
+      return runCampaignMutationSerialized(ownerUid, async () => {
+        const campaign = campaignSchema.parse(campaignInput)
+        const existing = await controls.getCampaignControl(ownerUid, campaign.id)
+        if (existing)
+          throw createError({ statusCode: 409, statusMessage: 'Campaign already exists' })
+        const revision = await workspaces.checkpoint({
+          message: `feat(content): add ${campaign.id}`,
+          ownerUid,
+          workspace: createCampaignWorkspace(campaign),
+        })
+        const control = campaignControlRecordSchema.parse(createCampaignControlRecord(campaign, revision.contentRef))
+        await controls.createCampaignControl(ownerUid, control)
+        return campaign
       })
-      const control = campaignControlRecordSchema.parse(createCampaignControlRecord(campaign, revision.contentRef))
-      await controls.createCampaignControl(ownerUid, control)
-      return campaign
     },
     async getCampaign(ownerUid, campaignId) {
       const control = await controls.getCampaignControl(ownerUid, campaignId)
@@ -239,99 +203,73 @@ function createStudioRepository(event: H3Event, controls: CampaignControlReposit
     },
     async listCampaigns(ownerUid) {
       const allControls = await controls.listCampaignControls(ownerUid)
-      return Promise.all(allControls.map(async (control) => {
-        try {
-          return (await reconcileControl(ownerUid, control)).campaign
-        }
-        catch {
-          return readCampaign(ownerUid, control)
-        }
-      }))
-    },
-    async reconcileCampaignContent(ownerUid, campaignId) {
-      const currentControl = await controls.getCampaignControl(ownerUid, campaignId)
-      if (!currentControl)
-        throw createError({ statusCode: 404, statusMessage: 'Campaign was not found' })
-      return reconcileControl(ownerUid, currentControl)
-    },
-    async reconcileCampaignContents(ownerUid) {
-      const allControls = await controls.listCampaignControls(ownerUid)
-      const result: CampaignContentReconcileResult = { errors: [], unchanged: [], updated: [] }
-      for (const control of allControls) {
-        try {
-          const reconciled = await reconcileControl(ownerUid, control)
-          result[reconciled.updated ? 'updated' : 'unchanged'].push(control.id)
-        }
-        catch (error) {
-          result.errors.push({
-            campaignId: control.id,
-            message: error instanceof Error ? error.message : 'Campaign content reconciliation failed',
-          })
-        }
-      }
-      return result
+      return Promise.all(allControls.map(control => readCampaign(ownerUid, control)))
     },
     async updateCampaign(ownerUid, campaignId, expectedRevision, update) {
-      const currentControl = await controls.getCampaignControl(ownerUid, campaignId)
-      if (!currentControl)
-        throw createError({ statusCode: 404, statusMessage: 'Campaign was not found' })
-      if (currentControl.revision !== expectedRevision)
-        throw createError({ statusCode: 409, statusMessage: 'Campaign changed in another session' })
-      const currentRevision = await workspaces.read(ownerUid, currentControl.contentRef)
-      const current = campaignSchema.parse(composeCampaign(currentControl, currentRevision.workspace))
-      const next = campaignSchema.parse({
-        ...current,
-        ...update,
-        revision: expectedRevision + 1,
-        updatedAt: new Date().toISOString(),
+      return runCampaignMutationSerialized(ownerUid, async () => {
+        const currentControl = await controls.getCampaignControl(ownerUid, campaignId)
+        if (!currentControl)
+          throw createError({ statusCode: 404, statusMessage: 'Campaign was not found' })
+        if (currentControl.revision !== expectedRevision)
+          throw createError({ statusCode: 409, statusMessage: 'Campaign changed in another session' })
+        const currentRevision = await workspaces.read(ownerUid, currentControl.contentRef)
+        const current = campaignSchema.parse(composeCampaign(currentControl, currentRevision.workspace))
+        const next = campaignSchema.parse({
+          ...current,
+          ...update,
+          revision: expectedRevision + 1,
+          updatedAt: new Date().toISOString(),
+        })
+        const nextWorkspace = mergeCampaignWorkspace(currentRevision.workspace, { ...next, updatedAt: currentRevision.workspace.updatedAt })
+        const workspaceChanged = JSON.stringify(encodeCampaignWorkspace(nextWorkspace))
+          !== JSON.stringify(encodeCampaignWorkspace(currentRevision.workspace))
+        const nextRevision = workspaceChanged
+          ? await workspaces.checkpoint({
+              expectedContentRef: currentControl.contentRef,
+              message: `feat(content): checkpoint ${campaignId}`,
+              ownerUid,
+              workspace: { ...nextWorkspace, updatedAt: next.updatedAt },
+            })
+          : currentRevision
+        const nextControl = campaignControlRecordSchema.parse(createCampaignControlRecord(next, nextRevision.contentRef))
+        await controls.updateCampaignControl(ownerUid, campaignId, expectedRevision, nextControl)
+        return next
       })
-      const nextWorkspace = mergeCampaignWorkspace(currentRevision.workspace, { ...next, updatedAt: currentRevision.workspace.updatedAt })
-      const workspaceChanged = JSON.stringify(encodeCampaignWorkspace(nextWorkspace))
-        !== JSON.stringify(encodeCampaignWorkspace(currentRevision.workspace))
-      const nextRevision = workspaceChanged
-        ? await workspaces.checkpoint({
-            expectedContentRef: currentControl.contentRef,
-            message: `feat(content): checkpoint ${campaignId}`,
-            ownerUid,
-            workspace: { ...nextWorkspace, updatedAt: next.updatedAt },
-          })
-        : currentRevision
-      const nextControl = campaignControlRecordSchema.parse(createCampaignControlRecord(next, nextRevision.contentRef))
-      await controls.updateCampaignControl(ownerUid, campaignId, expectedRevision, nextControl)
-      return next
     },
     async updateCampaignHandoffs(ownerUid, campaignId, expectedRevision, handoffs) {
-      const currentControl = await controls.getCampaignControl(ownerUid, campaignId)
-      if (!currentControl)
-        throw createError({ statusCode: 404, statusMessage: 'Campaign was not found' })
-      if (currentControl.revision !== expectedRevision)
-        throw createError({ statusCode: 409, statusMessage: 'Campaign changed in another session' })
-      const currentRevision = await workspaces.read(ownerUid, currentControl.contentRef)
-      const nextHandoffs = structuredClone(handoffs)
-      if (JSON.stringify(currentRevision.workspace.handoffs) === JSON.stringify(nextHandoffs))
-        return campaignSchema.parse(composeCampaign(currentControl, currentRevision.workspace))
-      const now = new Date().toISOString()
-      const nextWorkspace = campaignWorkspaceSchema.parse({
-        ...currentRevision.workspace,
-        handoffs: nextHandoffs,
-        updatedAt: now,
+      return runCampaignMutationSerialized(ownerUid, async () => {
+        const currentControl = await controls.getCampaignControl(ownerUid, campaignId)
+        if (!currentControl)
+          throw createError({ statusCode: 404, statusMessage: 'Campaign was not found' })
+        if (currentControl.revision !== expectedRevision)
+          throw createError({ statusCode: 409, statusMessage: 'Campaign changed in another session' })
+        const currentRevision = await workspaces.read(ownerUid, currentControl.contentRef)
+        const nextHandoffs = structuredClone(handoffs)
+        if (JSON.stringify(currentRevision.workspace.handoffs) === JSON.stringify(nextHandoffs))
+          return campaignSchema.parse(composeCampaign(currentControl, currentRevision.workspace))
+        const now = new Date().toISOString()
+        const nextWorkspace = campaignWorkspaceSchema.parse({
+          ...currentRevision.workspace,
+          handoffs: nextHandoffs,
+          updatedAt: now,
+        })
+        const nextRevision = await workspaces.checkpoint({
+          expectedContentRef: currentControl.contentRef,
+          message: `feat(content): update ${campaignId} handoffs`,
+          ownerUid,
+          workspace: nextWorkspace,
+        })
+        const currentCampaign = campaignSchema.parse(composeCampaign(currentControl, currentRevision.workspace))
+        const nextCampaign = campaignSchema.parse({ ...currentCampaign, revision: expectedRevision + 1, updatedAt: now })
+        const nextControl = campaignControlRecordSchema.parse(createCampaignControlRecord(nextCampaign, nextRevision.contentRef))
+        await controls.updateCampaignControl(ownerUid, campaignId, expectedRevision, nextControl)
+        return nextCampaign
       })
-      const nextRevision = await workspaces.checkpoint({
-        expectedContentRef: currentControl.contentRef,
-        message: `feat(content): update ${campaignId} handoffs`,
-        ownerUid,
-        workspace: nextWorkspace,
-      })
-      const currentCampaign = campaignSchema.parse(composeCampaign(currentControl, currentRevision.workspace))
-      const nextCampaign = campaignSchema.parse({ ...currentCampaign, revision: expectedRevision + 1, updatedAt: now })
-      const nextControl = campaignControlRecordSchema.parse(createCampaignControlRecord(nextCampaign, nextRevision.contentRef))
-      await controls.updateCampaignControl(ownerUid, campaignId, expectedRevision, nextControl)
-      return nextCampaign
     },
   }
 }
 
-function createMemoryControlRepository(): CampaignControlRepository {
+function createMemoryControlRepository(localControlDir = ''): CampaignControlRepository {
   const storage = useStorage('studio')
   const archiveTombstonesKey = (ownerUid: string) => `campaign-archive-tombstones:${ownerUid}`
   const archivesKey = (ownerUid: string) => `campaign-archives:${ownerUid}`
@@ -340,71 +278,87 @@ function createMemoryControlRepository(): CampaignControlRepository {
   const projectsKey = (ownerUid: string) => `projects:${ownerUid}`
   const receiptsKey = (ownerUid: string) => `receipts:${ownerUid}`
   const seriesKey = (ownerUid: string) => `series:${ownerUid}`
+  const runControlMutation = <T>(ownerUid: string, task: () => Promise<T>): Promise<T> =>
+    runMemoryControlSerialized(ownerUid, () => (localControlDir ? withLocalControlLock(localControlDir, task) : task()))
 
   return {
-    async createArchiveExecutionLease(ownerUid, leaseInput) {
-      const lease = archiveExecutionLeaseSchema.parse(leaseInput)
-      const leases = await storage.getItem<ArchiveExecutionLease[]>(leasesKey(ownerUid)) ?? []
-      if (leases.some(candidate => candidate.leaseId === lease.leaseId))
-        throw createError({ statusCode: 409, statusMessage: 'Archive execution lease already exists' })
-      await storage.setItem(leasesKey(ownerUid), [...leases, lease])
-      return lease
+    createArchiveExecutionLease(ownerUid, leaseInput) {
+      return runControlMutation(ownerUid, async () => {
+        const lease = archiveExecutionLeaseSchema.parse(leaseInput)
+        const leases = await storage.getItem<ArchiveExecutionLease[]>(leasesKey(ownerUid)) ?? []
+        if (leases.some(candidate => candidate.leaseId === lease.leaseId))
+          throw createError({ statusCode: 409, statusMessage: 'Archive execution lease already exists' })
+        await storage.setItem(leasesKey(ownerUid), [...leases, lease])
+        return lease
+      })
     },
-    async createCampaignArchive(ownerUid, archiveInput) {
-      const archive = campaignArchiveRecordSchema.parse(archiveInput)
-      const archives = await storage.getItem<CampaignArchiveRecord[]>(archivesKey(ownerUid)) ?? []
-      const reusable = archives.find(candidate => candidate.campaignId === archive.campaignId && candidate.inputHash === archive.inputHash && candidate.status === 'pending_approval')
-      if (reusable)
-        return { archive: reusable, reused: true }
-      if (archives.some(candidate => candidate.archiveId === archive.archiveId || (candidate.campaignId === archive.campaignId && candidate.archiveVersion === archive.archiveVersion)))
-        throw createError({ statusCode: 409, statusMessage: 'Campaign archive identity already exists' })
-      await storage.setItem(archivesKey(ownerUid), [archive, ...archives])
-      return { archive, reused: false }
+    createCampaignArchive(ownerUid, archiveInput) {
+      return runControlMutation(ownerUid, async () => {
+        const archive = campaignArchiveRecordSchema.parse(archiveInput)
+        const archives = await storage.getItem<CampaignArchiveRecord[]>(archivesKey(ownerUid)) ?? []
+        const reusable = archives.find(candidate => candidate.campaignId === archive.campaignId && candidate.inputHash === archive.inputHash && candidate.status === 'pending_approval')
+        if (reusable)
+          return { archive: reusable, reused: true }
+        if (archives.some(candidate => candidate.archiveId === archive.archiveId || (candidate.campaignId === archive.campaignId && candidate.archiveVersion === archive.archiveVersion)))
+          throw createError({ statusCode: 409, statusMessage: 'Campaign archive identity already exists' })
+        await storage.setItem(archivesKey(ownerUid), [archive, ...archives])
+        return { archive, reused: false }
+      })
     },
-    async createCampaignControl(ownerUid, campaignInput) {
-      const campaign = campaignControlRecordSchema.parse(campaignInput)
-      const campaigns = await storage.getItem<CampaignControlRecord[]>(campaignsKey(ownerUid)) ?? []
-      if (campaigns.some(candidate => candidate.id === campaign.id))
-        throw createError({ statusCode: 409, statusMessage: 'Campaign already exists' })
-      await storage.setItem(campaignsKey(ownerUid), [campaign, ...campaigns])
-      return campaign
+    createCampaignControl(ownerUid, campaignInput) {
+      return runControlMutation(ownerUid, async () => {
+        const campaign = campaignControlRecordSchema.parse(campaignInput)
+        const campaigns = await storage.getItem<CampaignControlRecord[]>(campaignsKey(ownerUid)) ?? []
+        if (campaigns.some(candidate => candidate.id === campaign.id))
+          throw createError({ statusCode: 409, statusMessage: 'Campaign already exists' })
+        await storage.setItem(campaignsKey(ownerUid), [campaign, ...campaigns])
+        return campaign
+      })
     },
-    async createProject(ownerUid, projectInput) {
-      const project = studioProjectSchema.parse(projectInput)
-      const projects = await storage.getItem<StudioProject[]>(projectsKey(ownerUid)) ?? []
-      if (projects.some(candidate => candidate.id === project.id))
-        throw createError({ statusCode: 409, statusMessage: 'Project already exists' })
-      await storage.setItem(projectsKey(ownerUid), [project, ...projects])
-      return project
+    createProject(ownerUid, projectInput) {
+      return runControlMutation(ownerUid, async () => {
+        const project = studioProjectSchema.parse(projectInput)
+        const projects = await storage.getItem<StudioProject[]>(projectsKey(ownerUid)) ?? []
+        if (projects.some(candidate => candidate.id === project.id))
+          throw createError({ statusCode: 409, statusMessage: 'Project already exists' })
+        await storage.setItem(projectsKey(ownerUid), [project, ...projects])
+        return project
+      })
     },
-    async createReceipt(ownerUid, receipt) {
-      const receipts = await storage.getItem<StudioReceipt[]>(receiptsKey(ownerUid)) ?? []
-      await storage.setItem(receiptsKey(ownerUid), [receipt, ...receipts].slice(0, 200))
-      return receipt
+    createReceipt(ownerUid, receipt) {
+      return runControlMutation(ownerUid, async () => {
+        const receipts = await storage.getItem<StudioReceipt[]>(receiptsKey(ownerUid)) ?? []
+        await storage.setItem(receiptsKey(ownerUid), [receipt, ...receipts].slice(0, 200))
+        return receipt
+      })
     },
-    async createSeries(ownerUid, seriesInput) {
-      const series = contentSeriesSchema.parse(seriesInput)
-      const allSeries = await storage.getItem<ContentSeries[]>(seriesKey(ownerUid)) ?? []
-      if (allSeries.some(candidate => candidate.id === series.id))
-        throw createError({ statusCode: 409, statusMessage: 'Content series already exists' })
-      await storage.setItem(seriesKey(ownerUid), [series, ...allSeries])
-      return series
+    createSeries(ownerUid, seriesInput) {
+      return runControlMutation(ownerUid, async () => {
+        const series = contentSeriesSchema.parse(seriesInput)
+        const allSeries = await storage.getItem<ContentSeries[]>(seriesKey(ownerUid)) ?? []
+        if (allSeries.some(candidate => candidate.id === series.id))
+          throw createError({ statusCode: 409, statusMessage: 'Content series already exists' })
+        await storage.setItem(seriesKey(ownerUid), [series, ...allSeries])
+        return series
+      })
     },
-    async finalizeCampaignArchiveCleanup(ownerUid, archiveId, expectedStatus, tombstoneInput) {
-      const tombstone = campaignArchiveTombstoneSchema.parse(tombstoneInput)
-      if (tombstone.archiveId !== archiveId || tombstone.terminalStatus !== expectedStatus)
-        throw createError({ statusCode: 400, statusMessage: 'Campaign archive cleanup identity is invalid' })
-      const archives = await storage.getItem<CampaignArchiveRecord[]>(archivesKey(ownerUid)) ?? []
-      const archive = archives.find(candidate => candidate.archiveId === archiveId)
-      const tombstones = await storage.getItem<CampaignArchiveTombstone[]>(archiveTombstonesKey(ownerUid)) ?? []
-      const existing = tombstones.find(candidate => candidate.archiveId === archiveId)
-      if (!archive)
+    finalizeCampaignArchiveCleanup(ownerUid, archiveId, expectedStatus, tombstoneInput) {
+      return runControlMutation(ownerUid, async () => {
+        const tombstone = campaignArchiveTombstoneSchema.parse(tombstoneInput)
+        if (tombstone.archiveId !== archiveId || tombstone.terminalStatus !== expectedStatus)
+          throw createError({ statusCode: 400, statusMessage: 'Campaign archive cleanup identity is invalid' })
+        const archives = await storage.getItem<CampaignArchiveRecord[]>(archivesKey(ownerUid)) ?? []
+        const archive = archives.find(candidate => candidate.archiveId === archiveId)
+        const tombstones = await storage.getItem<CampaignArchiveTombstone[]>(archiveTombstonesKey(ownerUid)) ?? []
+        const existing = tombstones.find(candidate => candidate.archiveId === archiveId)
+        if (!archive)
+          return existing ?? tombstone
+        if (archive.status !== expectedStatus)
+          throw createError({ statusCode: 409, statusMessage: 'Campaign archive is no longer cleanup eligible' })
+        await storage.setItem(archiveTombstonesKey(ownerUid), existing ? tombstones : [tombstone, ...tombstones])
+        await storage.setItem(archivesKey(ownerUid), archives.filter(candidate => candidate.archiveId !== archiveId))
         return existing ?? tombstone
-      if (archive.status !== expectedStatus)
-        throw createError({ statusCode: 409, statusMessage: 'Campaign archive is no longer cleanup eligible' })
-      await storage.setItem(archiveTombstonesKey(ownerUid), existing ? tombstones : [tombstone, ...tombstones])
-      await storage.setItem(archivesKey(ownerUid), archives.filter(candidate => candidate.archiveId !== archiveId))
-      return existing ?? tombstone
+      })
     },
     async getCampaignArchive(ownerUid, archiveId) {
       const archives = await storage.getItem<CampaignArchiveRecord[]>(archivesKey(ownerUid)) ?? []
@@ -454,51 +408,50 @@ function createMemoryControlRepository(): CampaignControlRepository {
       const allSeries = await storage.getItem<ContentSeries[]>(seriesKey(ownerUid)) ?? []
       return allSeries.toSorted((left, right) => right.updatedAt.localeCompare(left.updatedAt))
     },
-    async updateArchiveExecutionLease(ownerUid, leaseId, expectedStatus, leaseInput) {
-      const lease = archiveExecutionLeaseSchema.parse(leaseInput)
-      const leases = await storage.getItem<ArchiveExecutionLease[]>(leasesKey(ownerUid)) ?? []
-      const index = leases.findIndex(candidate => candidate.leaseId === leaseId)
-      const current = leases[index]
-      if (!current || current.status !== expectedStatus)
-        throw createError({ statusCode: 409, statusMessage: 'Archive execution lease changed in another session' })
-      leases.splice(index, 1, lease)
-      await storage.setItem(leasesKey(ownerUid), leases)
-      return lease
+    updateArchiveExecutionLease(ownerUid, leaseId, expectedStatus, leaseInput) {
+      return runControlMutation(ownerUid, async () => {
+        const lease = archiveExecutionLeaseSchema.parse(leaseInput)
+        const leases = await storage.getItem<ArchiveExecutionLease[]>(leasesKey(ownerUid)) ?? []
+        const index = leases.findIndex(candidate => candidate.leaseId === leaseId)
+        const current = leases[index]
+        if (!current || current.status !== expectedStatus)
+          throw createError({ statusCode: 409, statusMessage: 'Archive execution lease changed in another session' })
+        leases.splice(index, 1, lease)
+        await storage.setItem(leasesKey(ownerUid), leases)
+        return lease
+      })
     },
-    async updateCampaignArchive(ownerUid, archiveId, expectedStatus, archiveInput) {
-      const archive = campaignArchiveRecordSchema.parse(archiveInput)
-      const archives = await storage.getItem<CampaignArchiveRecord[]>(archivesKey(ownerUid)) ?? []
-      const index = archives.findIndex(candidate => candidate.archiveId === archiveId)
-      const current = archives[index]
-      if (!current)
-        throw createError({ statusCode: 404, statusMessage: 'Campaign archive was not found' })
-      if (current.status !== expectedStatus)
-        throw createError({ statusCode: 409, statusMessage: 'Campaign archive changed in another session' })
-      archives.splice(index, 1, archive)
-      await storage.setItem(archivesKey(ownerUid), archives)
-      return archive
+    updateCampaignArchive(ownerUid, archiveId, expectedStatus, archiveInput) {
+      return runControlMutation(ownerUid, async () => {
+        const archive = campaignArchiveRecordSchema.parse(archiveInput)
+        const archives = await storage.getItem<CampaignArchiveRecord[]>(archivesKey(ownerUid)) ?? []
+        const index = archives.findIndex(candidate => candidate.archiveId === archiveId)
+        const current = archives[index]
+        if (!current)
+          throw createError({ statusCode: 404, statusMessage: 'Campaign archive was not found' })
+        if (current.status !== expectedStatus)
+          throw createError({ statusCode: 409, statusMessage: 'Campaign archive changed in another session' })
+        archives.splice(index, 1, archive)
+        await storage.setItem(archivesKey(ownerUid), archives)
+        return archive
+      })
     },
-    async updateCampaignControl(ownerUid, campaignId, expectedRevision, campaignInput) {
-      const campaign = campaignControlRecordSchema.parse(campaignInput)
-      const campaigns = await storage.getItem<CampaignControlRecord[]>(campaignsKey(ownerUid)) ?? []
-      const index = campaigns.findIndex(candidate => candidate.id === campaignId)
-      const current = campaigns[index]
-      if (!current)
-        throw createError({ statusCode: 404, statusMessage: 'Campaign was not found' })
-      if (current.revision !== expectedRevision || campaign.revision !== expectedRevision + 1)
-        throw createError({ statusCode: 409, statusMessage: 'Campaign changed in another session' })
-      campaigns.splice(index, 1, campaign)
-      await storage.setItem(campaignsKey(ownerUid), campaigns)
-      return campaign
+    updateCampaignControl(ownerUid, campaignId, expectedRevision, campaignInput) {
+      return runControlMutation(ownerUid, async () => {
+        const campaign = campaignControlRecordSchema.parse(campaignInput)
+        const campaigns = await storage.getItem<CampaignControlRecord[]>(campaignsKey(ownerUid)) ?? []
+        const index = campaigns.findIndex(candidate => candidate.id === campaignId)
+        const current = campaigns[index]
+        if (!current)
+          throw createError({ statusCode: 404, statusMessage: 'Campaign was not found' })
+        if (current.revision !== expectedRevision || campaign.revision !== expectedRevision + 1)
+          throw createError({ statusCode: 409, statusMessage: 'Campaign changed in another session' })
+        campaigns.splice(index, 1, campaign)
+        await storage.setItem(campaignsKey(ownerUid), campaigns)
+        return campaign
+      })
     },
   }
-}
-
-async function createCloudbaseDatabase(environment: string) {
-  await import('ws')
-  // The SDK's Node ESM build passes a read-only fs namespace to graceful-fs.
-  const cloudbase = studioRequire('@cloudbase/js-sdk') as typeof cloudbaseSdk
-  return cloudbase.init({ env: environment }).database()
 }
 
 function createCloudbaseControlRepository(event: H3Event): CampaignControlRepository {
@@ -670,7 +623,7 @@ function createCloudbaseControlRepository(event: H3Event): CampaignControlReposi
   }
 }
 
-export function getStudioCollections(): { archiveTombstones: string, archives: string, campaigns: string, leases: string, projects: string, receipts: string, series: string } {
+export function getStudioCollections(): { archiveTombstones: string, archives: string, campaigns: string, leases: string, projects: string, receipts: string, series: string, workspaces: string } {
   return {
     archiveTombstones: ARCHIVE_TOMBSTONE_COLLECTION,
     archives: ARCHIVE_COLLECTION,
@@ -679,11 +632,15 @@ export function getStudioCollections(): { archiveTombstones: string, archives: s
     projects: PROJECT_COLLECTION,
     receipts: RECEIPT_COLLECTION,
     series: SERIES_COLLECTION,
+    workspaces: WORKSPACE_COLLECTION,
   }
 }
 
 export function getStudioRepository(event: H3Event): { driver: StudioStorageDriver, repository: StudioRepository } {
   const driver = getStorageDriver(event)
-  const controls = driver === 'cloudbase' ? createCloudbaseControlRepository(event) : createMemoryControlRepository()
+  const localControlDir = String(useRuntimeConfig(event).studioLocalControlDir || '')
+  const controls = driver === 'cloudbase'
+    ? createCloudbaseControlRepository(event)
+    : createMemoryControlRepository(localControlDir)
   return { driver, repository: createStudioRepository(event, controls) }
 }

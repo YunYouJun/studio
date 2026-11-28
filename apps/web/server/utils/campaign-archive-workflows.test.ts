@@ -4,6 +4,7 @@ import {
   approveCampaignArchive,
   assertCampaignArchiveCleanupEligible,
   assertCampaignPublicationAuthorizedByArchive,
+  assertNoActivePublicationDispatch,
   consumeArchiveExecutionLease,
   isArchiveDeliverableExecutionAuthorized,
   issueArchiveExecutionLease,
@@ -11,6 +12,7 @@ import {
   rejectCampaignArchive,
   resolveRequiredSupersedesArchiveId,
 } from './campaign-archive-workflows'
+import { campaignArchiveRecordSchema } from './studio-schemas'
 
 function archive(input: Partial<CampaignArchiveRecord> = {}): CampaignArchiveRecord {
   return {
@@ -65,6 +67,43 @@ describe('campaign archive approval workflows', () => {
     }))
     expect(isArchiveDeliverableExecutionAuthorized(result, 'archive-old', 'x')).toBe(false)
     expect(isArchiveDeliverableExecutionAuthorized(result, 'archive-1', 'x')).toBe(true)
+  })
+
+  it('keeps historical Git-backed archives parseable and valid for publication authorization', () => {
+    const legacyRecord = campaignArchiveRecordSchema.parse(archive({
+      approval: { approvedAt: '2026-08-17T01:00:00.000Z', approvedBy: 'user-1' },
+      deliverables: [{ assetHashes: {}, contentHash: 'd'.repeat(64), id: 'platform:x', kind: 'platform', platform: 'x', status: 'approved' }],
+      status: 'approved',
+    }))
+    const campaign: Campaign = {
+      assets: [],
+      createdAt: '2026-08-17T00:00:00.000Z',
+      id: 'campaign-1',
+      nextAction: 'Publish',
+      projectUrl: 'https://example.com/project',
+      publications: [{
+        pack: {
+          assetIds: [],
+          body: 'Archived body',
+          contentHash: 'd'.repeat(64),
+          preparedAt: '2026-08-17T00:00:00.000Z',
+          sourceRevision: 1,
+          summary: 'Summary',
+          tags: [],
+          title: 'Title',
+        },
+        platform: 'x',
+        status: 'ready',
+      }],
+      revision: 2,
+      stage: 'prepared',
+      summary: 'Summary',
+      targetPlatforms: ['x'],
+      title: 'Campaign',
+      updatedAt: '2026-08-17T00:00:00.000Z',
+    }
+    expect(legacyRecord.contentRef.provider).toBe('git')
+    expect(assertCampaignPublicationAuthorizedByArchive(campaign, [legacyRecord], 'x').archiveId).toBe('archive-1')
   })
 
   it('requires a rejection reason', () => {
@@ -210,6 +249,39 @@ describe('campaign archive approval workflows', () => {
       url: 'https://example.com/qq-group',
     })
     expect(complete.status).toBe('published')
+  })
+
+  it('rejects archive creation while a publication dispatch is in progress', () => {
+    const dispatchingCampaign: Campaign = {
+      assets: [],
+      createdAt: '2026-08-17T00:00:00.000Z',
+      id: 'campaign-1',
+      nextAction: 'Wait',
+      projectUrl: 'https://example.com',
+      publications: [{
+        dispatch: {
+          adapter: 'x',
+          assetHashes: {},
+          attemptId: 'attempt-1',
+          packHash: 'a'.repeat(64),
+          sourceRevision: 1,
+          startedAt: '2026-08-17T01:00:00.000Z',
+          startedBy: 'owner-1',
+          state: 'in_progress',
+        },
+        platform: 'x',
+        status: 'publishing',
+      }],
+      revision: 1,
+      stage: 'prepared',
+      summary: 'Summary',
+      targetPlatforms: ['x'],
+      title: 'Campaign',
+      updatedAt: '2026-08-17T00:00:00.000Z',
+    }
+    expect(() => assertNoActivePublicationDispatch(dispatchingCampaign)).toThrow('active publication dispatch')
+    dispatchingCampaign.publications[0]!.dispatch!.state = 'succeeded'
+    expect(() => assertNoActivePublicationDispatch(dispatchingCampaign)).not.toThrow()
   })
 
   it('resolves supersession only from an older overlapping unexecuted deliverable', () => {

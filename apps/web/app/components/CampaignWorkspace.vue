@@ -68,7 +68,10 @@ const publicationUrl = shallowRef('')
 const publicationContentId = shallowRef('')
 const feedback = shallowRef('')
 const pending = shallowRef(false)
-const errorMessage = shallowRef('')
+const workspaceError = shallowRef('')
+const publicationError = shallowRef('')
+const feedbackError = shallowRef('')
+const saveStatusMessage = shallowRef('')
 
 const campaignReceipts = computed(() => props.receipts.filter(receipt => receipt.campaignId === props.campaign.id))
 const isExecutionCampaign = computed(() => CAMPAIGN_EXECUTION_STAGES.includes(props.campaign.stage))
@@ -78,6 +81,7 @@ const localCodexEnabled = computed(() => runtimeConfig.public.studioLocalCodexEn
 watch(() => props.campaign, (campaign) => {
   stage.value = campaign.stage
   nextAction.value = campaign.nextAction
+  workspaceError.value = ''
 }, { deep: false })
 
 function selectStage(event: Event): void {
@@ -88,7 +92,8 @@ function selectStage(event: Event): void {
 
 async function saveProgress(): Promise<void> {
   pending.value = true
-  errorMessage.value = ''
+  workspaceError.value = ''
+  saveStatusMessage.value = ''
   try {
     await $fetch(`/api/campaigns/${props.campaign.id}`, {
       body: {
@@ -98,10 +103,11 @@ async function saveProgress(): Promise<void> {
       },
       method: 'PATCH',
     })
+    saveStatusMessage.value = '推进状态已保存。'
     emit('changed')
   }
   catch (error) {
-    errorMessage.value = getApiErrorMessage(error)
+    workspaceError.value = getApiErrorMessage(error)
   }
   finally {
     pending.value = false
@@ -112,10 +118,16 @@ function openPublication(platform: PlatformId): void {
   const publication = props.campaign.publications.find(item => item.platform === platform)
   if (!publication || !canRecordPublication(publication))
     return
+  publicationError.value = ''
   selectedPlatform.value = platform
   publicationUrl.value = publication?.url ?? ''
   publicationContentId.value = publication?.contentId ?? ''
   publicationDialogOpen.value = true
+}
+
+function openFeedbackDialog(): void {
+  feedbackError.value = ''
+  feedbackDialogOpen.value = true
 }
 
 function canRecordPublication(publication: Publication): boolean {
@@ -125,7 +137,7 @@ function canRecordPublication(publication: Publication): boolean {
 
 async function savePublication(): Promise<void> {
   pending.value = true
-  errorMessage.value = ''
+  publicationError.value = ''
   try {
     await $fetch(`/api/campaigns/${props.campaign.id}/publications/${selectedPlatform.value}`, {
       body: {
@@ -140,7 +152,7 @@ async function savePublication(): Promise<void> {
     emit('changed')
   }
   catch (error) {
-    errorMessage.value = getApiErrorMessage(error)
+    publicationError.value = getApiErrorMessage(error)
   }
   finally {
     pending.value = false
@@ -149,7 +161,7 @@ async function savePublication(): Promise<void> {
 
 async function saveFeedback(): Promise<void> {
   pending.value = true
-  errorMessage.value = ''
+  feedbackError.value = ''
   try {
     await $fetch(`/api/campaigns/${props.campaign.id}/feedback`, {
       body: { summary: feedback.value },
@@ -160,7 +172,7 @@ async function saveFeedback(): Promise<void> {
     emit('changed')
   }
   catch (error) {
-    errorMessage.value = getApiErrorMessage(error)
+    feedbackError.value = getApiErrorMessage(error)
   }
   finally {
     pending.value = false
@@ -188,11 +200,11 @@ async function saveFeedback(): Promise<void> {
           <MessageSquarePlus :size="15" />
         </NuxtLink>
         <NuxtLink class="workspace-project-link focus-ring" :to="`/campaigns/${props.campaign.id}`">
-          CONTENT
+          内容工作台
           <PanelsTopLeft :size="15" />
         </NuxtLink>
         <a class="workspace-project-link focus-ring" :href="props.campaign.projectUrl" rel="noreferrer" target="_blank">
-          SOURCE
+          项目仓库
           <ArrowUpRight :size="16" />
         </a>
       </div>
@@ -242,7 +254,7 @@ async function saveFeedback(): Promise<void> {
             </label>
             <Button :disabled="pending" @click="saveProgress">
               <Save :size="16" />
-              保存推进
+              {{ pending ? '正在保存…' : '保存推进' }}
             </Button>
           </div>
 
@@ -250,12 +262,16 @@ async function saveFeedback(): Promise<void> {
             这条宣传企划已经结束或归档；历史内容和执行回执仍可查阅。
           </div>
 
+          <p v-if="saveStatusMessage" class="workspace-save-status" role="status">
+            {{ saveStatusMessage }}
+          </p>
+
           <div class="studio-loop">
             <div>
               <Sparkles :size="18" />
               <span>真实使用后发现流程摩擦？直接记成 Studio 改进回执。</span>
             </div>
-            <Button variant="outline" size="sm" @click="feedbackDialogOpen = true">
+            <Button variant="outline" size="sm" @click="openFeedbackDialog">
               <MessageSquarePlus :size="15" />
               记录改进项
             </Button>
@@ -331,8 +347,8 @@ async function saveFeedback(): Promise<void> {
       </TabsContent>
     </Tabs>
 
-    <p v-if="errorMessage" class="form-error workspace-error" role="alert">
-      {{ errorMessage }}
+    <p v-if="workspaceError" class="form-error workspace-error" role="alert">
+      {{ workspaceError }}
     </p>
   </article>
 
@@ -345,12 +361,15 @@ async function saveFeedback(): Promise<void> {
       <form class="studio-form" @submit.prevent="savePublication">
         <label><span>发布 URL</span><Input v-model="publicationUrl" required type="url" placeholder="https://..." /></label>
         <label><span>平台内容 ID（可选）</span><Input v-model="publicationContentId" maxlength="160" /></label>
+        <p v-if="publicationError" class="form-error" role="alert">
+          {{ publicationError }}
+        </p>
         <DialogFooter>
-          <Button type="button" variant="ghost" @click="publicationDialogOpen = false">
+          <Button type="button" variant="ghost" :disabled="pending" @click="publicationDialogOpen = false">
             取消
           </Button>
           <Button type="submit" :disabled="pending">
-            <Link2 :size="15" />保存回执
+            <Link2 :size="15" />{{ pending ? '正在保存…' : '保存回执' }}
           </Button>
         </DialogFooter>
       </form>
@@ -365,15 +384,26 @@ async function saveFeedback(): Promise<void> {
       </DialogHeader>
       <form class="studio-form" @submit.prevent="saveFeedback">
         <label><span>流程摩擦</span><Textarea v-model="feedback" required maxlength="600" rows="5" placeholder="例如：发布包生成后，平台标题字数还需要手工重新检查。" /></label>
+        <p v-if="feedbackError" class="form-error" role="alert">
+          {{ feedbackError }}
+        </p>
         <DialogFooter>
-          <Button type="button" variant="ghost" @click="feedbackDialogOpen = false">
+          <Button type="button" variant="ghost" :disabled="pending" @click="feedbackDialogOpen = false">
             取消
           </Button>
           <Button type="submit" variant="warning" :disabled="pending">
-            <MessageSquarePlus :size="15" />记入改进回执
+            <MessageSquarePlus :size="15" />{{ pending ? '正在保存…' : '记入改进回执' }}
           </Button>
         </DialogFooter>
       </form>
     </DialogContent>
   </Dialog>
 </template>
+
+<style scoped>
+.workspace-save-status {
+  margin: 0;
+  color: var(--success);
+  font-size: var(--text-xs);
+}
+</style>

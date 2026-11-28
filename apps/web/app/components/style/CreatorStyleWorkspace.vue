@@ -151,7 +151,7 @@ function download() {
       </div>
     </details>
     <p class="style-source-note">
-      风格约定随仓库保存。采用到具体视频时，在该期 Brief 固定范围与版本；更新此页不会覆盖已有制作稿。
+      风格约定随 Studio 仓库 DESIGN.md 保存。采用到具体视频时，在该期 Brief 固定范围与版本；更新此页不会覆盖已有制作稿。
     </p>
   </div>
 </template>
@@ -186,14 +186,14 @@ function download() {
 .style-swatches { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 22px; }
 .style-swatches span { min-width: 0; }
 .style-swatches i { display: block; height: 28px; border: 1px solid var(--line); border-radius: 3px; }
-.style-swatches code { display: block; margin-top: 5px; color: var(--ink-soft); font-size: .62rem; }
+.style-swatches code { display: block; margin-top: 5px; color: var(--ink-soft); font-size: var(--text-xs); }
 .style-baseline p { font-size: var(--text-sm); line-height: 1.8; color: var(--ink-soft); }
 .style-next { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--line); }
 .style-next h3 { font-size: var(--text-sm); line-height: 1.7; }
 .style-specification { border: 1px solid var(--line); border-radius: var(--radius-panel); overflow: hidden; }
 .style-specification summary { padding: 18px 22px; cursor: pointer; font-size: var(--text-sm); }
 .style-specification summary span { margin-left: 12px; color: var(--ink-soft); font-size: var(--text-xs); }
-.style-document { padding: 8px clamp(20px, 5vw, 72px) 35px; background: white; }
+.style-document { padding: 8px clamp(20px, 5vw, 72px) 35px; background: var(--surface); }
 .handoff-fallback { display: grid; gap: 8px; }
 .handoff-fallback textarea { width: 100%; padding: 14px; color: var(--ink); background: var(--panel-background); border: 1px solid var(--line); }
 @media (max-width: 1000px) { .style-workspace { grid-template-columns: 1fr; } }

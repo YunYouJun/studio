@@ -27,7 +27,7 @@ useSeoMeta({ title: '飞书试读录音' })
 </script>
 
 <template>
-  <main class="readthrough-page">
+  <div class="readthrough-page">
     <header class="readthrough-header">
       <nav class="readthrough-crumbs" aria-label="当前位置">
         <NuxtLink to="/recordings">
@@ -50,7 +50,7 @@ useSeoMeta({ title: '飞书试读录音' })
       <span>试读版 · 录完下载音频与来源记录；正式归档前需核对制作稿采用版本。</span>
       <a :href="data.sourceUrl" target="_blank" rel="noreferrer">核对飞书主稿 ↗</a>
     </footer>
-  </main>
+  </div>
 </template>
 
 <style scoped>

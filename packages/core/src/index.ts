@@ -122,18 +122,17 @@ export {
   composeCampaign,
   createCampaignControlRecord,
   createCampaignWorkspace,
-  createStudioContentRepositoryFiles,
   decodeCampaignWorkspace,
   encodeCampaignWorkspace,
   getCampaignWorkspacePath,
   mergeCampaignWorkspace,
 } from './workspace'
-export { STUDIO_CONTENT_REPOSITORY_SCHEMA_VERSION } from './workspace'
 
 export { CAMPAIGN_WORKSPACE_SCHEMA_VERSION } from './workspace-types'
 
 export type {
   CampaignContentDriver,
+  CampaignContentProvider,
   CampaignContentRef,
   CampaignControlRecord,
   CampaignPublicationControl,

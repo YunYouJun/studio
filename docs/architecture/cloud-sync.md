@@ -2,11 +2,11 @@
 
 ## Runtime boundary
 
-Studio 采用 Git 内容面与 CloudBase 控制面分离的同步方式：
+Studio 采用控制面与不可变工作区快照分离的存储方式（不再维护独立的 `studio-content` Git 仓库）：
 
 ```text
-browser -> Nuxt server API -> authenticated Studio user -> CloudBase controls
-                          \-> Git content repository
+browser -> Nuxt server API -> authenticated Studio user -> CloudBase controls (`studio_campaigns`)
+                                                        \-> CloudBase workspace snapshots (`studio_campaign_workspaces`)
 ```
 
 - 浏览器只持有 Studio 的 HttpOnly 会话，不直接访问业务集合。
@@ -14,8 +14,8 @@ browser -> Nuxt server API -> authenticated Studio user -> CloudBase controls
 - BFF 从会话注入 `ownerUid`，客户端不能提交或覆盖它。
 - 所有查询和更新同时匹配 `ownerUid` 与业务 ID。
 - `CLOUDBASE_APIKEY` 只存在于 EdgeOne 服务端运行环境。
-- 本地可以使用 Nitro 内存控制面和本地 Git；生产构建会拒绝 `memory`/`local` driver。
-- `studio_campaigns.contentRef` 固定到 `repository + branch + path + commitSha + treeSha`。审批与发布从该 revision 或已批准归档读取，不从浮动 branch HEAD 读取。
+- 本地可以使用 Nitro 内存/本地存储（`memory` driver，落盘于 `.studio/control/`）；生产构建会拒绝 `memory` driver。
+- `studio_campaigns.contentRef` 固定到不可变快照版本（`commitSha` + `treeSha`，新写入 `provider: 'cloudbase'`，历史归档保留原 `'git'` 引用只读兼容）。审批与发布从固定快照或已批准归档读取。
 
 ## Production resources
 
@@ -24,7 +24,8 @@ CloudBase environment: `yunlefun-8g7ybcxc7345c490`
 | Collection | Purpose | Permission |
 | --- | --- | --- |
 | `studio_projects` | 项目身份、规范链接与一对多 Campaign 关联 | `ADMINONLY` |
-| `studio_campaigns` | Campaign 元数据、Git commit 指针、阶段、平台控制与发布结果 | `ADMINONLY` |
+| `studio_campaigns` | Campaign 元数据、工作区快照指针、阶段、平台控制与发布结果 | `ADMINONLY` |
+| `studio_campaign_workspaces` | Campaign 不可变工作区快照（采用稿、平台文案、handoff、资产清单） | `ADMINONLY` |
 | `studio_campaign_archives` | 不可变归档索引、审批状态与执行授权依据 | `ADMINONLY` |
 | `studio_campaign_archive_tombstones` | 已清理归档的最小身份、版本、状态与 manifest hash | `ADMINONLY` |
 | `studio_archive_execution_leases` | 单交付物、30 分钟、一次性执行授权 | `ADMINONLY` |
@@ -39,6 +40,8 @@ Indexes:
 | `studio_projects` | `owner_updated_at` | `ownerUid ASC, updatedAt DESC` |
 | `studio_campaigns` | `owner_campaign_unique` | `ownerUid ASC, id ASC` (unique) |
 | `studio_campaigns` | `owner_updated_at` | `ownerUid ASC, updatedAt DESC` |
+| `studio_campaign_workspaces` | `owner_campaign_sequence` | `ownerUid ASC, campaignId ASC, sequence DESC` (unique) |
+| `studio_campaign_workspaces` | `owner_commit_unique` | `ownerUid ASC, commitSha ASC` (unique) |
 | `studio_campaign_archives` | `owner_archive_unique` | `ownerUid ASC, archiveId ASC` (unique) |
 | `studio_campaign_archives` | `owner_campaign_version_unique` | `ownerUid ASC, campaignId ASC, archiveVersion ASC` (unique) |
 | `studio_campaign_archives` | `owner_campaign_created_at` | `ownerUid ASC, campaignId ASC, createdAt DESC` |
@@ -61,13 +64,7 @@ The collection rules intentionally remain `ADMINONLY`. They are not a row-level 
 ```dotenv
 NUXT_STUDIO_CLOUDBASE_ENV_ID=yunlefun-8g7ybcxc7345c490
 NUXT_STUDIO_STORAGE_DRIVER=cloudbase
-NUXT_STUDIO_CONTENT_DRIVER=github
-NUXT_STUDIO_CONTENT_REPOSITORY=YunYouJun/studio-content
-NUXT_STUDIO_CONTENT_BRANCH=main
-NUXT_STUDIO_GITHUB_APP_ID=<private GitHub App id>
-NUXT_STUDIO_GITHUB_INSTALLATION_ID=<installation id>
-NUXT_STUDIO_GITHUB_PRIVATE_KEY=<server-only private key>
-NUXT_STUDIO_GITHUB_WEBHOOK_SECRET=<server-only random secret>
+NUXT_STUDIO_CONTENT_DRIVER=cloudbase
 NUXT_STUDIO_AUTOMATION_TOKEN=<server-only random token, at least 32 characters>
 NUXT_STUDIO_AUTOMATION_USER_ID=<allowlisted owner UID>
 CLOUDBASE_APIKEY=<server-only API key>
@@ -83,6 +80,7 @@ Developers with the existing server-side CloudBase credential can render product
 NUXT_STUDIO_DEV_AUTH=true
 NUXT_STUDIO_DEV_USER_ID=<allowlisted production owner UID>
 NUXT_STUDIO_STORAGE_DRIVER=cloudbase
+NUXT_STUDIO_CONTENT_DRIVER=cloudbase
 NUXT_STUDIO_READ_ONLY=true
 ```
 
@@ -92,24 +90,19 @@ Then open `/api/session/dev-login` on a loopback origin before visiting the desi
 
 Project, Campaign and series documents contain a monotonic `revision`. Campaign updates match `ownerUid + id + expectedRevision`, then increment the revision. A stale browser or Skill receives HTTP 409 and must refresh instead of overwriting a newer edit.
 
-Campaign 控制更新继续使用 `expectedRevision`。内容更新同时要求预期 Campaign subtree `treeSha`，生成一个多文件 Git commit 后再 CAS 更新控制指针。DB CAS 失败时 commit 成为可核查、可重试的 orphan，不会 force 回滚。普通 checkpoint 不生成审计回执；审批、执行、URL、失败与不确定结果仍由 archive、lease 与 receipt 记录。
+Campaign 控制更新继续使用 `expectedRevision`。内容更新先校验父快照存在并向 `studio_campaign_workspaces` 追加一条不可变快照，再以 `ownerUid + id + expectedRevision` 条件更新 `studio_campaigns.contentRef` 指针；若控制面 CAS 失败，未引用的孤儿快照不会阻断后续基于当前已发布 `contentRef` 的编辑。普通 checkpoint 不生成审计回执；审批、执行、URL、失败与不确定结果仍由 archive、lease 与 receipt 记录。
 
-## One-time Git content cutover
+## Workspace backfill from retired `studio-content`
 
-The one-time cutover is deliberately two-phase. Both phases require
-`CLOUDBASE_APIKEY`, `NUXT_STUDIO_CLOUDBASE_ENV_ID` and
-`STUDIO_MIGRATION_OWNER_UID` in the operator environment. The migration command
-loads a root `.env.local` first and then uses `apps/web/.env` as a fallback;
-both files are ignored by Git. Keep migration-only values such as the owner UID
-in `.env.local` and avoid duplicating the server API key when it already exists
-in `apps/web/.env`.
+对于历史仍指向 `contentRef.provider === 'git'` 的 `studio_campaigns` 记录，可使用 [git-to-cloudbase-workspaces.ts](../../scripts/migrations/git-to-cloudbase-workspaces.ts)（需配置 `CLOUDBASE_APIKEY`、`NUXT_STUDIO_CLOUDBASE_ENV_ID` 与 `STUDIO_MIGRATION_OWNER_UID`）在冻结写入后将固定 commit 的工作区快照回填至 `studio_campaign_workspaces` 并更新指针（保留 `studio_campaign_archives` 原 `contentRef` 只读兼容）：
 
-1. Freeze Studio writes and clone the private `studio-content` repository on `main`; the checkout must be clean and synchronized with `origin`.
-2. Preview with `pnpm migrate:campaign-content -- --repository YunYouJun/studio-content --repository-path <checkout>`。命令把 Campaign、archive 与旧 draft 的完整 owner-scoped snapshot 写到 ignored `.studio/backups/`，并输出绑定 snapshot 的确认令牌。无 `contentRef` 的旧 archive 只有在其 deliverable/asset hashes 与 cutover working copy 完全相同时才会绑定；否则预演中止。
-3. Review the files/counts, then apply the exact backup with `--apply --push --write-freeze-confirmed --backup <path> --confirmation <token>`.
-4. Smoke-test Git round-trip, Campaign reads, archive preview and publication control joins.
-5. Separately preview `pnpm cleanup:campaign-drafts -- --repository ... --repository-path ...`，再以 `--apply --write-freeze-confirmed --backup ... --confirmation ...` 删除旧 draft documents。
+```bash
+# Dry-run & backup to .studio/backups/
+pnpm migrate:workspaces -- --repository-path .studio/content
 
-Cutover 在每个 Campaign 生成一个 commit，push 并核验后才写 `contentRef` 和无 pack 的 publication controls。Cleanup 只删除 `studio_campaign_drafts` documents，不触碰 projects、campaigns、archives、tombstones、leases、receipts 或 series。CloudBase data SDK 不提供删除 collection/index 的 DDL；当全局 document count 为零时，cleanup receipt 会明确提示在控制台删除 `studio_campaign_drafts` 与 `owner_campaign_unique`。完整备份至少保留 30 天。
+# Apply backfill to CloudBase
+pnpm migrate:workspaces -- --repository-path .studio/content --apply
 
-本仓库没有独立、源码受管的旧 CloudBase/SCF 函数目录；`apps/web/server/api/**` 会整体编译为当前 Nuxt SSR runtime，不能按旧 draft 功能删除单个云函数。Drive 的异步归档/ZIP worker 属于外部 Drive 边界并仍在使用，不纳入本次 cleanup。可删除的旧运行代码已经限定为 draft/兼容 API 与旧 migration module。
+# Verify cutover readiness (0 git campaigns, 0 invalid archives)
+pnpm migrate:workspaces -- --verify
+```

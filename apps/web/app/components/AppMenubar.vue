@@ -14,7 +14,6 @@ import {
   Mic,
   Moon,
   Palette,
-  RadioTower,
   Sun,
 } from '@lucide/vue'
 import { NuxtLink } from '#components'
@@ -38,7 +37,12 @@ const { theme, toggleTheme } = useStudioTheme()
 
 const displayName = computed(() => user.value?.name || user.value?.handle || 'YunYouJun')
 const driveOrigin = computed(() => String(config.public.driveOrigin))
-const creationCurrent = computed(() => isCurrent('/', '/series', '/creative', '/style') || route.path.startsWith('/campaigns/') || route.path.startsWith('/recordings'))
+const creationCurrent = computed(() => (
+  isCurrent('/', '/series', '/creative', '/style')
+  || route.path.startsWith('/campaigns/')
+  || route.path.startsWith('/recordings')
+  || route.path.startsWith('/projects')
+))
 
 function isCurrent(...paths: string[]): boolean {
   return paths.includes(route.path)
@@ -75,15 +79,15 @@ async function signOut(): Promise<void> {
         </MenubarTrigger>
         <MenubarContent>
           <MenubarLabel>创作空间</MenubarLabel>
-          <MenubarItem :current="isCurrent('/creative')" @select="goTo('/creative')">
-            <BookOpenText :size="15" />
-            <span>飞书创作库</span>
-            <Check v-if="isCurrent('/creative')" class="menu-check" :size="14" />
-          </MenubarItem>
           <MenubarItem :current="isCurrent('/')" @select="goTo('/')">
             <ChartNoAxesGantt :size="15" />
             <span>创作控制台</span>
             <Check v-if="isCurrent('/')" class="menu-check" :size="14" />
+          </MenubarItem>
+          <MenubarItem :current="isCurrent('/creative')" @select="goTo('/creative')">
+            <BookOpenText :size="15" />
+            <span>飞书创作库</span>
+            <Check v-if="isCurrent('/creative')" class="menu-check" :size="14" />
           </MenubarItem>
           <MenubarItem :current="isCurrent('/series')" @select="goTo('/series')">
             <LibraryBig :size="15" />
@@ -129,35 +133,29 @@ async function signOut(): Promise<void> {
           </MenubarItem>
         </MenubarContent>
       </MenubarMenu>
-
-      <MenubarMenu>
-        <MenubarTrigger :class="{ 'is-current': isCurrent('/publications') }">
-          发布
-        </MenubarTrigger>
-        <MenubarContent>
-          <MenubarLabel>内容发布</MenubarLabel>
-          <MenubarItem :current="isCurrent('/publications')" @select="goTo('/publications')">
-            <Clapperboard :size="15" />
-            <span>发布管理</span>
-            <Check v-if="isCurrent('/publications')" class="menu-check" :size="14" />
-          </MenubarItem>
-        </MenubarContent>
-      </MenubarMenu>
-
-      <MenubarMenu>
-        <MenubarTrigger :class="{ 'is-current': isCurrent('/help') }">
-          帮助
-        </MenubarTrigger>
-        <MenubarContent>
-          <MenubarLabel>使用指南</MenubarLabel>
-          <MenubarItem :current="isCurrent('/help')" @select="goTo('/help')">
-            <BookOpenText :size="15" />
-            <span>工作流与安全边界</span>
-            <Check v-if="isCurrent('/help')" class="menu-check" :size="14" />
-          </MenubarItem>
-        </MenubarContent>
-      </MenubarMenu>
     </Menubar>
+
+    <nav class="topbar-direct-nav" aria-label="快捷导航">
+      <NuxtLink
+        class="ui-menubar-trigger topbar-direct-link focus-ring"
+        :class="{ 'is-current': isCurrent('/publications') }"
+        :aria-current="isCurrent('/publications') ? 'page' : undefined"
+        to="/publications"
+      >
+        <Clapperboard :size="14" />
+        发布
+      </NuxtLink>
+
+      <NuxtLink
+        class="ui-menubar-trigger topbar-direct-link focus-ring"
+        :class="{ 'is-current': isCurrent('/help') }"
+        :aria-current="isCurrent('/help') ? 'page' : undefined"
+        to="/help"
+      >
+        <BookOpenText :size="14" />
+        帮助
+      </NuxtLink>
+    </nav>
 
     <button
       class="theme-toggle focus-ring"
@@ -169,11 +167,6 @@ async function signOut(): Promise<void> {
       <Sun v-if="theme === 'dark'" :size="15" />
       <Moon v-else :size="15" />
     </button>
-
-    <div class="topbar-session" title="个人会话已连接">
-      <RadioTower :size="13" />
-      <span>已登录</span>
-    </div>
 
     <Menubar class="studio-account-menu" aria-label="账户菜单">
       <MenubarMenu>
@@ -201,3 +194,20 @@ async function signOut(): Promise<void> {
     </Menubar>
   </header>
 </template>
+
+<style scoped>
+.studio-command-menu {
+  margin-right: 0;
+}
+
+.topbar-direct-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-right: auto;
+}
+
+.topbar-direct-link {
+  cursor: pointer;
+}
+</style>

@@ -9,13 +9,15 @@ import type {
 
 export const CAMPAIGN_WORKSPACE_SCHEMA_VERSION = 1 as const
 
-export type CampaignContentDriver = 'github' | 'local' | 'memory'
+export type CampaignContentProvider = 'cloudbase' | 'git' | 'memory'
+
+export type CampaignContentDriver = 'cloudbase' | 'memory'
 
 export interface CampaignContentRef {
   branch: string
   commitSha: string
   path: string
-  provider: 'git'
+  provider: CampaignContentProvider
   repository: string
   treeSha: string
 }

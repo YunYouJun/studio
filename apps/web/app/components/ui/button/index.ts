@@ -15,6 +15,7 @@ export const buttonVariants = cva('ui-button focus-ring', {
       sm: 'ui-button--sm',
     },
     variant: {
+      danger: 'ui-button--danger',
       default: 'ui-button--primary',
       ghost: 'ui-button--ghost',
       outline: 'ui-button--outline',

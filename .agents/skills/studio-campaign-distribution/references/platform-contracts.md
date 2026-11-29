@@ -1,68 +1,69 @@
 # Platform contracts
 
-## Queue model
+## Queue and wave model
 
-- Put required channels in `Campaign.targetPlatforms` and cover them exactly once in `publicationQueue` order.
-- Store optional candidate drafts after queued publications. Label them as optional and exclude them from required-wave blockers.
-- Bind every pack to the current `Campaign.content.sourceRevision`; regenerate stale packs before approval.
+- Put required channels in `Campaign.targetPlatforms` and cover them exactly once in `publicationQueue` order. Store optional candidate drafts after queued publications and exclude them from required-wave blockers.
+- Bind every pack to the current `Campaign.content.sourceRevision`; regenerate stale packs and invalidate prior approvals whenever content, assets, Campaign revision, or source revision changes.
+- A later required wave remains blocked until every platform in each earlier required wave has a recorded canonical URL. Once upstream canonical URLs (such as GitHub Release) are recorded, platforms whose copy does not link to each other may share one wave for same-day staggered native scheduling without blocking one another.
 
-## Cross-platform media strategy
+## Default publishing windows and native scheduling (UTC+8)
 
-Keep one approved factual narrative and adapt its presentation to each platform. Different platform packs must not introduce different product claims merely to appear original.
+Use **Beijing Time (`UTC+8`)** as the single default timezone across all channels.
 
-The channel matrix describes packaging defaults, not permission to rewrite author-approved copy. Follow the source-copy rules in the parent Skill.
+| Platform | Golden window (`UTC+8`) | Secondary / off-peak | Native schedule & cadence notes |
+| --- | --- | --- | --- |
+| Bilibili | `17:30–18:30` | `11:30` or weekday `10:00` | Upload/schedule ≥ 2h ahead (up to 15d) to clear review and 1–3h cold-start before `20:00–23:00` peak; Fri evening–weekend strongest. |
+| Douyin | `18:00–20:00` | `12:00–13:00` | Native schedule ≥ 2h ahead (up to 14d); steady all week; avoid `00:00–07:30`. |
+| Xiaohongshu | `20:00–21:30` | `12:00–13:00` | Native schedule when creator uploader supports it (typically ≥ 2h ahead); otherwise save draft for manual release; weekend slightly stronger. |
+| X (Twitter) | `20:00–22:00` (Tue–Thu) | `12:00–14:00` | Overlaps CN evening, EU afternoon, and US `07:00–10:00 ET`. Override to Tue–Thu `09:00–12:00 ET` only when a Campaign explicitly targets an English/overseas-only audience. Web Schedule supports single posts only; for Threads, put the link in post 1 or publish live in-window for first-30-min replies. |
+| Other channels | `09:00–22:00` | Avoid `00:00–07:30` | Publish GitHub Release first when downstream posts link to it; time Weibo/WeChat OA/V2EX/Juejin/Moments/QQ Zone within daytime or evening active hours. |
 
-For video, inspect the existing verified master first. Create another render only when the selected destinations require it:
+**Scheduling and calibration rules:**
+- **Schedule vs immediate**: If the next golden window is ≥ 2.5 hours away and the platform/format supports native scheduling, default to **platform-native scheduled publishing** (`scheduledAt` in `UTC+8`, confirmed by the owner with the pack). If already inside a window (or native scheduling is unavailable, e.g. X Thread or account restriction), publish immediately upon owner confirmation or save a draft for manual release. During `00:00–07:30 UTC+8`, default to scheduling the next daytime/evening window unless explicitly told otherwise.
+- **State boundary**: A scheduled submission (`scheduled`) is **not** `published`. Verify the live public page and record the canonical URL after go-live.
+- **Review calibration**: Anchor Studio's 24h / 7d review tasks to actual public `publishedAt`, never upload or schedule time. After ~4 weeks of steady releases, recalibrate this table against each creator center's follower-activity chart and Studio 24h metrics.
 
-1. Record one high-quality source set against one master script.
-2. Reuse a complete 16:9 master for explanation-led destinations such as Bilibili, GitHub, and long-form article embeds when suitable.
-3. When vertical composition is needed, derive a concise 9:16 master from the same source set for destinations such as Douyin and Xiaohongshu. Reframe shots and text for vertical composition; do not treat a center crop as sufficient adaptation.
-4. Adapt presentation where needed: cover or first frame, title, paragraph structure and safe areas. Preserve approved narrative and CTA unless an editorial change is requested or a verified limit requires it.
-5. Export from the watermark-free source and upload natively per platform. The same rendered file may be reused only after verifying framing, pacing, on-screen text, safe areas, and duration against each target contract.
+## Cross-platform media and copy reuse
 
-Record the selected master asset, edit variant, opening hook, cover or first frame, CTA, and target platforms in the Campaign pack. Sharing a media asset never permits sharing one platform's approval or publication receipt with another platform.
+Keep one approved factual narrative (dates, project identity, Agent Skill command, boundaries, disclaimer) and adapt presentation rather than inventing differing product claims.
+
+- **Video masters**: Record one source set against one master script. Reuse the 16:9 master for Bilibili, GitHub, and article embeds; derive a reframed 9:16 master (never a blind center crop) for Douyin and Xiaohongshu. Upload watermark-free exports natively; sharing bytes never shares approvals or publication receipts.
+- **Copy adaptation**: Reuse the WeChat narrative for Xiaohongshu and Juejin only after rewriting for visual scanning or technical proof. Reuse the X hook for Weibo as a self-contained Chinese post. Reuse approved Bilibili dynamic frames for QQ Zone and WeChat Moments with personal-feed captions (never paste a full article into Moments). Write V2EX as a builder retrospective and feedback request, never a press release.
 
 ## Channel matrix
 
 | Platform | Primary job | Required pack shape | Reuse and checks |
 | --- | --- | --- | --- |
-| GitHub Release | Canonical source and conversion endpoint | Verified release title, actual changes, install/use steps, Demo/docs links, compatibility notes, disclaimer | Derive facts from repository and Brief. Fill tag and version only after verification. |
-| X | Concise positioning in the Campaign audience's primary language | One standalone first post, optional evidence replies, direct source link | Lead with result, Agent Skill command, and the smallest integration paths. Prefer one language per post; do not duplicate an English post when the intended audience is Chinese and native translation is sufficient. |
-| V2EX | Developer feedback | Builder story, current capability list, one technical proof, direct links, specific questions | Prefer 分享创造 for an individual new work. Remove press-release language and inflated claims. |
-| Weibo | Low-cost Chinese visual reach | Self-contained short post, image or short watermark-free Demo, direct link, few relevant topics | Reuse the X hook and Xiaohongshu visual, but do not require a thread to understand it. |
-| QQ Zone | Personal-feed project update | `dynamic` pack with a self-contained Chinese post, ordered integrity-pinned images or GIF, and a direct project entry | Reuse approved Bilibili dynamic frames. Rewrite the caption as a personal update instead of copying platform copy verbatim. |
-| WeChat Moments | Relationship-feed project update | `dynamic` pack with a brief personal caption, ordered integrity-pinned images, and a project entry that can be copied or shared | Reuse the approved dynamic first image and fact core. Avoid article structure, press-release language, and topic stuffing. |
-| WeChat Official Account | Complete Chinese narrative | Title, share summary, chronological body, responsibility boundary, Agent Skill guide, project links | Reuse the master narrative and retain enough detail for relationship-based sharing. |
-| Xiaohongshu | Visual story and natural search | Searchable title, first-image copy, ordered media, scannable body, topics, interaction CTA | Convert the WeChat facts into short sections and concrete takeaways. Require an integrity-pinned first asset. |
-| Juejin | Optional technical long tail | Problem-led title, architecture or integration paths, commands/code, build and visual verification | Rewrite the WeChat article as a technical tutorial. Keep optional until real integration evidence exists. |
-| Douyin | Visual series or fast vertical proof | Native image post: ordered originals, first-image cover, title, caption, native topics and content declaration. Video: first-second hook, 9:16 shot plan, short caption, first-frame copy and safe-zone check | For image posts, follow [image-post handoff](image-post-handoff.md) and verify current native limits. For video, reuse master beats and voice facts; reframe rather than shrinking 16:9. Show Skill and paths within 8–10 seconds when relevant to the approved narrative. |
-| Bilibili | Visual launch update or complete video explanation | Choose `dynamic` or `video`; dynamic requires ordered integrity-pinned images and a self-contained post, while video requires an explanatory title, full description, chapters/demo cues, cover and pinned comment | Reuse approved 16:9 keyframes for a dynamic; reuse the 16:9 master and full narrative for video. Keep source links and the install command in the post, description or pinned comment. |
+| GitHub Release | Canonical landing source | Verified release title, real changes, install/use steps, Demo/docs links, compatibility, disclaimer | Derive facts from repo/Brief; fill tag/version only after verification. |
+| X | Concise primary-language positioning | Standalone first post, optional evidence replies, direct source link | Lead with result, Agent Skill command, and smallest integration path; one language per post. See [native handoff](native-handoff.md#x-twitter). |
+| V2EX | Developer feedback | Builder story, capability list, technical proof, direct links, specific questions | Prefer `分享创造` for individual works; strip press-release language. |
+| Weibo | Chinese visual reach | Self-contained short post, approved image or watermark-free Demo, direct link, limited topics | Reuse X hook and Xiaohongshu visual without requiring a thread. See [native handoff](native-handoff.md#weibo). |
+| QQ Zone | Personal-feed update | `dynamic` pack: self-contained Chinese post, ordered integrity-pinned images/GIF, direct link | Reuse Bilibili dynamic frames with personal wording. |
+| WeChat Moments | Relationship-feed update | `dynamic` pack: brief personal caption, ordered integrity-pinned images, copyable/shareable entry | Reuse dynamic first image; avoid article structure and topic stuffing. |
+| WeChat Official Account | Complete Chinese narrative | Title, share summary, chronological body, boundary, Agent Skill guide, links | Retain full context for relationship-based sharing. |
+| Xiaohongshu | Visual story & search | Searchable title, first-image copy, ordered media, scannable body, topics, CTA | Pin first asset hash; check cover crop and native scheduling. See [native handoff](native-handoff.md#xiaohongshu). |
+| Juejin | Optional technical long tail | Problem-led title, architecture/integration paths, commands/code, build & visual verification | Rewrite WeChat article as tutorial; keep optional until integration evidence exists. |
+| Douyin | Visual series or vertical proof | Image post (`发布图文`) or 9:16 video with 1s hook, shot plan, short caption, first-frame copy, safe zones | Reframe 9:16 rather than shrinking 16:9; show Skill/paths in 8–10s when relevant. See [native handoff](native-handoff.md#douyin). |
+| Bilibili | Visual launch or full explanation | `dynamic` (ordered pinned images) or `video` (title, full description, chapters/Demo cues, 4:3+16:9 covers, pinned comment) | Reuse 16:9 master; keep source links/install command in description or pinned comment. See [native handoff](native-handoff.md#bilibili). |
 
 ## 小云梦工坊 series
 
-Apply this default when the Campaign or owner identifies the release as part of 小云梦工坊. Honor any per-platform placement specified by the owner.
+Apply when the Campaign or owner identifies the release as part of `小云梦工坊` (honor explicit owner overrides):
 
-1. **Prepare the placement.** On each destination, use the creator account's existing collection named exactly `小云梦工坊` when it accepts the post type. Preserve the product topic already in the approved pack. If there is no eligible same-name collection, add both `#小云梦工坊` and the product topic from the Campaign, such as `#云食册`. Record the collection or topics in the platform pack before approval. Creating a collection requires an explicit request.
-2. **Set native metadata.** Select the collection in the original post editor when available. For topic-based placement, use the platform's topic picker or supported hashtag syntax, and check that the editor recognized both topics. Replace any existing plain-text copy of either hashtag with its native form so each appears once. If native topics are unavailable, record the platform limitation.
-3. **Verify after publishing.** Open the exact published item. Confirm its membership in the saved collection or verify both topics through the platform's native topic links or controls. Record the verified public URL and observed placement in the publication receipt. Mark moderation as pending and recheck the same item. Make any authorized correction on the original, and use the latest verified URL if editing creates a new version.
+1. **Prepare the placement**: Use the existing collection named `小云梦工坊` when eligible; otherwise include both `#小云梦工坊` and the Campaign product topic (e.g. `#云食册`) in the pack before approval. Creating a new collection requires an explicit request.
+2. **Set native metadata**: Select the collection in the native editor when offered; for topics, use the native topic picker/syntax, verify both topics are recognized, and remove duplicate plain-text hashtags. Record any platform limitation.
+3. **Verify after publishing**: Open the published item, confirm collection membership or both native topic links, and record placement in the receipt while moderation resolves. Edit the original only when authorized and update the canonical URL if a new version is created.
 
-## Secondary share handoffs
+## Secondary share handoffs (QQ groups)
 
-QQ-group promotion is a downstream share handoff, not a public publication target:
+QQ-group promotion is a downstream handoff, never a `PlatformId`, `targetPlatforms` entry, or `publicationQueue` blocker. Generate only when requested, bound to `sourceRevision` and one verified destination (blog/project/docs for technical groups; WeChat OA article for general groups): write 2–4 personal sentences covering what changed, why it matters, and what feedback is wanted, plus one canonical link (and optionally one approved image/GIF). Keep `{{canonical_url}}` and mark blocked if unverified; never paste full articles, send a bare link, or imply it was already sent.
 
-- Do not add it to `PlatformId`, `Campaign.targetPlatforms`, `publicationQueue`, or the required-wave completion check. A group message has no stable public publication URL.
-- Generate it only when the Campaign requests group distribution. Bind the copy to the current `sourceRevision` and to one destination: prefer a blog, project, or documentation URL for technical groups, and a WeChat Official Account article for general-interest groups.
-- Produce 2–4 short personal sentences that answer what changed, why the group may care, and what feedback or action is wanted. Append exactly one canonical link; optionally attach one approved image or GIF.
-- Never emit only a bare forwarded card, duplicate a full article, invent a group endorsement, or imply that the message has already been sent.
-- If no destination URL has been verified, keep a visible `{{canonical_url}}` placeholder and report the handoff as blocked rather than substituting a guessed URL.
-- Keep one default group draft. Generate separate technical/general-interest variants only when the intended audiences materially differ.
+## Pre-approval checklist
 
-## Common approval checklist
-
-1. Verify dates, links, commands, project scope, trademark relationship, and capability claims against the source revision.
-2. Confirm the platform title, opening, body structure, CTA, tags, and media plan differ for a reason.
-3. Confirm every referenced asset exists in Drive/COS and has the expected SHA-256.
-4. Review Studio's simulated platform preview for title length, first-screen density, body structure, tags, CTA, and ordered media. Treat it as a composition check, never as proof of native platform rendering.
-5. Confirm later-wave packs remain blocked until earlier-wave publication URLs are recorded.
-6. Confirm Studio, not the Skill, holds the final human approval and published receipt. For automatic adapters, approval and the durable `publishing` state must be one Campaign revision; only a canonical URL unlocks the next wave. An indeterminate external response must stop the queue and forbid blind retries.
-7. For a QQ-group handoff, confirm the destination URL is canonical, the introduction is understandable without opening it, and the copy has not been treated as a queue publication.
+1. Verify dates, links, commands, scope, trademark relationship, and claims against `sourceRevision`.
+2. Confirm title, opening, body, CTA, tags, media plan, and recommended `scheduledAt` (`UTC+8`) fit each target platform.
+3. Confirm every referenced asset exists in Drive/COS with matching SHA-256.
+4. Inspect Studio's simulated preview for title length, first-screen density, tags, CTA, and media order (composition check only, not proof of native rendering).
+5. Confirm later waves stay blocked until earlier-wave canonical URLs are recorded.
+6. Confirm Studio holds final approval and receipts; indeterminate external responses stop the queue and forbid blind retries.
+7. For QQ-group handoffs, confirm a canonical URL, self-contained intro, and exclusion from queue completion.

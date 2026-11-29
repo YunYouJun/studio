@@ -1,4 +1,4 @@
 interface:
   display_name: "Studio 渠道分发"
-  short_description: "生成差异化发布包、QQ群转发文案、发布波次与人工审批队列"
-  default_prompt: "使用 $studio-campaign-distribution 为当前 Campaign 生成分平台发布包、QQ群转发文案、候选草稿与人工确认队列。"
+  short_description: "生成差异化发布包、黄金发布窗口与原生定时排期、QQ群转发文案及人工审批队列"
+  default_prompt: "使用 $studio-campaign-distribution 为当前 Campaign 生成分平台发布包、UTC+8 黄金发布窗口与原生定时排期、QQ群转发文案、候选草稿与人工确认队列。"

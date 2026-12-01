@@ -35,6 +35,9 @@ Example local evidence for a scheduled or pending item:
 
 ### Xiaohongshu
 
+- **反引流与限流红线（发布前逐项过检）**：标题、正文、封面图、视频画面（含浏览器地址栏、片尾卡片、二维码、外站水印/Logo）、内置字幕、口播语音以及评论区（含置顶评论）均**严禁出现**裸域名/网址（如 `*.yunle.fun`、`https://...`、`github.com/...`、`testflight.apple.com/...`）、二维码、微信号/QQ号/群号/邮箱/手机号/邀请码/谐音变形，以及“搜官网 / 去官网 / 看简介链接 / 置顶评论找链接 / 私信领链接”等引导前往站外的表达。若通用视频母版含域名或站外引导口播，必须单独导出小红书洁净版后再上传。
+- **合规承接方式**：正文以创作者作品分享和情绪价值为主，仅自然提及产品中文名（已正式上架 App Store 等官方商店时可写商店搜索名，内测期不公开引流至 TestFlight 链接或外部域名）；正文结尾与置顶评论只放站内互动提问，不放外链。
+- **限流处置与重发规程**：一旦收到“存在外部平台信息或联系方式”限流通知，不要在原笔记原地修改，也不要在确认违规时盲目申诉；应先经用户确认删除原限流笔记，彻底清理正文、封面、视频画面、字幕、口播与评论中的违规要素，重新渲染导出**不同哈希与时长**的洁净版媒体（并对标题/封面做适度去重差异化），再于 `12:00–13:00` 或 `20:00–21:30 UTC+8` 窗口重新发布。
 - Verify first-image cover crop and searchable title in native preview. Use creator-center native scheduling when available for the current account and post type (typically ≥ 2h ahead, targeting `20:00–21:30` or `12:00–13:00 UTC+8`); otherwise save a verified draft and note the manual release window.
 
 ### Weibo

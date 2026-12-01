@@ -46,9 +46,15 @@ note | video-note
 - ...
 ```
 
+## Anti-diversion and moderation safety
+
+- **Hard ban across every surface**: Title, body, cover image, video frames (including browser address bars, end cards, QR codes, and external platform logos/watermarks), burned-in subtitles, spoken voiceover, and comments (including pinned comments) must contain **zero** external URLs, bare domains (e.g., `*.yunle.fun`, `https://...`, `github.com/...`, `testflight.apple.com/...`), QR codes, contact handles (WeChat, QQ, group IDs, email, phone, invite codes, or homophones), or off-platform CTAs (`搜官网`, `去官网`, `看置顶链接`, `简介链接`, `私信领链接`).
+- **Dedicated clean video master**: If the shared video master displays a domain or speaks an off-platform CTA, export a dedicated Xiaohongshu clean cut before uploading.
+- **Throttled-note recovery**: If a note receives a throttling notice for external platform info or contact details, do **not** edit the throttled note in place or blindly appeal a confirmed violation. First confirm deletion of the throttled note with the owner, strip every offending element from copy, cover, video frames, subtitles, voiceover, and comments, re-render a clean media export with a distinct file hash and duration (plus refreshed title/cover wording), and republish in the next `UTC+8` golden window (`12:00–13:00` or `20:00–21:30`).
+
 ## Approval checklist
 
-The creator must confirm the title, cover, media order, body, topics, CTA, selected account, visibility, asset rights, and any current platform link behavior. After manual publication, record the canonical note URL and native content ID in Studio.
+The creator must confirm the title, cover, media order, body, topics, CTA, selected account, visibility, asset rights, any current platform link behavior, and **zero external URLs, bare domains, contact info, or off-platform CTAs across copy, comments, cover, and video frames/audio**. After manual publication, record the canonical note URL and native content ID in Studio.
 
 ## Studio field mapping
 
@@ -57,8 +63,8 @@ The creator must confirm the title, cover, media order, body, topics, CTA, selec
 - note body → `body`
 - review notes and unresolved claims → `summary`
 - exact first-image copy → `coverText`
-- closing interaction prompt → `ctaText`
-- public project or profile-safe action link → `ctaUrl`
+- closing interaction prompt (must be an in-platform engagement question) → `ctaText`
+- empty or Studio-metadata-only reference (never pasted into public note copy or pinned comments) → `ctaUrl`
 - topics without `#` decoration → `tags`
 - ordered Drive media references → `assetIds`, cover first
 - private draft path or durable Drive reference → `artifactRef`

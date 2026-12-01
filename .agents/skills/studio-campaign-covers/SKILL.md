@@ -38,6 +38,7 @@ When working from online notes, read [creative notes handoff](../../../docs/prod
 6. Visually inspect EVERY generated `cover.png`, Bilibili `preview-sheet.png` (5-scene overlays + mobile `最新` badge), `audit-report.md`, and `output/manifest.json`:
    - Check optical vertical alignment & stroke weight inside Liquid Glass capsules and collage badges.
    - Check contrast on both full-size renders and small feed cards (`~360px`), and ensure left/bottom safe zones clear Bilibili's stats/duration chrome.
+   - For `xiaohongshu` covers, verify **zero** external URLs, bare domains, QR codes, contact handles, external platform logos/watermarks, or off-platform CTAs (`搜官网`/`去官网`/`置顶链接`/`简介链接`).
    - Stop for human judgment if text shortening alters meaning or essential content is cropped.
    - For Bilibili video drafts, prepare and check the two native upload covers independently. The generator's landscape preview cannot validate the uploader's 4:3 home and 16:9 profile crops. Follow the [native cover procedure](references/contract.md#bilibili-native-upload-covers) before marking the draft ready.
 7. Calculate SHA-256 checksums for every uploaded/local deliverable (`SHA256SUMS`, `publication-preparation.json`).

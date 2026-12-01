@@ -16,9 +16,9 @@ Turn one verified content project into platform-specific drafts while keeping a 
 5. Create a shared fact core and source ledger, then adapt its expression per platform:
    - Bilibili: explanatory title, context-rich description, chapter or demo cues when applicable.
    - Douyin: immediate hook, short spoken structure, concise caption, strong first-frame cover text.
-   - Xiaohongshu: natural search-oriented title, first-image hook, scannable note body, ordered image/video plan, topics, and an interaction CTA. Follow [`references/xiaohongshu-pack.md`](references/xiaohongshu-pack.md).
+   - Xiaohongshu: natural search-oriented title, first-image hook, scannable note body, ordered image/video plan, topics, and an in-platform interaction CTA. Title, body, cover, video frames/subtitles/voiceover, and pinned comments must contain **zero** external URLs, bare domains, QR codes, contact info, or off-platform CTAs (`搜官网`/`去官网`/`置顶链接`/`简介链接`/`私信领链接`). Leave `ctaUrl` empty or metadata-only for Xiaohongshu. Follow [`references/xiaohongshu-pack.md`](references/xiaohongshu-pack.md).
    - X: compact build note or thread outline with a direct source link.
-6. Produce for each platform: title candidates, body/caption, tags, cover text, CTA link, asset references, source ledger, and a pre-publish checklist.
+6. Produce for each platform: title candidates, body/caption, tags, cover text, CTA link (omitted from public Xiaohongshu copy/comments), asset references, source ledger, and a pre-publish checklist.
 7. Stop at `requires_action` until the user has reviewed claims, title, body, cover, tags, link, visibility, and selected account. Do not treat draft generation as publication.
 8. When persisting output, write under `.studio/publish/<campaign-id>/<timestamp>/`; do not place campaign-specific drafts in public docs.
 9. After the user selects the final variant, map it to Studio's `PublicationPack` request as defined in `references/contracts.md`. If Studio is reachable and the user asked to record prepared packs, PUT each target to `/api/campaigns/<campaign-id>/publications/<platform>/pack`; refresh the Campaign revision after every write. This marks the pack `ready`, never approved or published.

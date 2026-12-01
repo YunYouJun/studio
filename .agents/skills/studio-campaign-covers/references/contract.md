@@ -52,6 +52,7 @@ Omit `--font` on `daylight` runs so `everything-generator` uses bundled `Noto Se
 2. Verify `warnings: []` across all `manifest.json` outputs and `audit-report.md`.
 3. Verify optical vertical alignment of mixed CJK/Latin strings (`App`, `iOS`, `02:17`) inside Liquid Glass capsules (`prominent` & `regular`) and collage badges.
 4. Verify no text clipping near Bilibili bottom stats/duration overlay (`y >= 0.82`) or mobile-space top-right `最新` badge.
+5. For `xiaohongshu` covers, verify **zero** external URLs, bare domains, QR codes, contact handles, external platform logos/watermarks, or off-platform CTAs.
 
 ### Bilibili native upload covers
 

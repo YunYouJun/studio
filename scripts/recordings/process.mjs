@@ -420,7 +420,7 @@ async function transcribeMedia(plan, inputPath) {
   await mkdir(plan.transcriptionDirectory, { recursive: true })
   await runTool('npx', [
     '--yes',
-    'hyperframes@0.7.105',
+    'hyperframes',
     'transcribe',
     inputPath,
     '--engine=whisper',
@@ -435,7 +435,7 @@ async function transcribeMedia(plan, inputPath) {
     throw new Error('Transcription completed without any non-empty speech cues')
   await runTool('npx', [
     '--yes',
-    'hyperframes@0.7.105',
+    'hyperframes',
     'transcribe',
     plan.transcriptJsonPath,
     '--to=srt',

@@ -27,8 +27,8 @@ Use **Beijing Time (`UTC+8`)** as the single default timezone across all channel
 
 Keep one approved factual narrative (dates, project identity, Agent Skill command, boundaries, disclaimer) and adapt presentation rather than inventing differing product claims.
 
-- **Video masters**: Record one source set against one master script. Reuse the 16:9 master for Bilibili, GitHub, and article embeds; derive a reframed 9:16 master (never a blind center crop) for Douyin and Xiaohongshu. Upload watermark-free exports natively; sharing bytes never shares approvals or publication receipts.
-- **Copy adaptation**: Reuse the WeChat narrative for Xiaohongshu and Juejin only after rewriting for visual scanning or technical proof. Reuse the X hook for Weibo as a self-contained Chinese post. Reuse approved Bilibili dynamic frames for QQ Zone and WeChat Moments with personal-feed captions (never paste a full article into Moments). Write V2EX as a builder retrospective and feedback request, never a press release.
+- **Video masters**: Record one source set against one master script. Reuse the 16:9 master for Bilibili, GitHub, and article embeds; derive a reframed 9:16 master (never a blind center crop) for Douyin and Xiaohongshu. Upload watermark-free exports natively; sharing bytes never shares approvals or publication receipts. When a master video contains an external URL/domain overlay or off-platform CTA voiceover/subtitle (e.g., ending card or browser bar), Xiaohongshu must receive a dedicated clean export with all URLs and off-platform CTAs removed.
+- **Copy adaptation**: Reuse the WeChat narrative for Xiaohongshu and Juejin only after rewriting for visual scanning or technical proof (and for Xiaohongshu, stripping all external URLs, bare domains, contact handles, and off-platform CTAs from copy and comments). Reuse the X hook for Weibo as a self-contained Chinese post. Reuse approved Bilibili dynamic frames for QQ Zone and WeChat Moments with personal-feed captions (never paste a full article into Moments). Write V2EX as a builder retrospective and feedback request, never a press release.
 
 ## Channel matrix
 
@@ -41,7 +41,7 @@ Keep one approved factual narrative (dates, project identity, Agent Skill comman
 | QQ Zone | Personal-feed update | `dynamic` pack: self-contained Chinese post, ordered integrity-pinned images/GIF, direct link | Reuse Bilibili dynamic frames with personal wording. |
 | WeChat Moments | Relationship-feed update | `dynamic` pack: brief personal caption, ordered integrity-pinned images, copyable/shareable entry | Reuse dynamic first image; avoid article structure and topic stuffing. |
 | WeChat Official Account | Complete Chinese narrative | Title, share summary, chronological body, boundary, Agent Skill guide, links | Retain full context for relationship-based sharing. |
-| Xiaohongshu | Visual story & search | Searchable title, first-image copy, ordered media, scannable body, topics, CTA | Pin first asset hash; check cover crop and native scheduling. See [native handoff](native-handoff.md#xiaohongshu). |
+| Xiaohongshu | Visual story & search | Searchable title, first-image copy, ordered media, scannable body, topics, CTA | Pin first asset hash; check cover crop and native scheduling; verify title, body, cover, video frames/subtitles/VO, and comments contain zero external URLs, domains, contact info, or off-platform CTAs. See [native handoff](native-handoff.md#xiaohongshu). |
 | Juejin | Optional technical long tail | Problem-led title, architecture/integration paths, commands/code, build & visual verification | Rewrite WeChat article as tutorial; keep optional until integration evidence exists. |
 | Douyin | Visual series or vertical proof | Image post (`发布图文`) or 9:16 video with 1s hook, shot plan, short caption, first-frame copy, safe zones | Reframe 9:16 rather than shrinking 16:9; show Skill/paths in 8–10s when relevant. See [native handoff](native-handoff.md#douyin). |
 | Bilibili | Visual launch or full explanation | `dynamic` (ordered pinned images) or `video` (title, full description, chapters/Demo cues, 4:3+16:9 covers, pinned comment) | Reuse 16:9 master; keep source links/install command in description or pinned comment. See [native handoff](native-handoff.md#bilibili). |
@@ -66,4 +66,5 @@ QQ-group promotion is a downstream handoff, never a `PlatformId`, `targetPlatfor
 4. Inspect Studio's simulated preview for title length, first-screen density, tags, CTA, and media order (composition check only, not proof of native rendering).
 5. Confirm later waves stay blocked until earlier-wave canonical URLs are recorded.
 6. Confirm Studio holds final approval and receipts; indeterminate external responses stop the queue and forbid blind retries.
-7. For QQ-group handoffs, confirm a canonical URL, self-contained intro, and exclusion from queue completion.
+7. For Xiaohongshu, verify anti-off-platform-diversion compliance across title, body, pinned comments, cover image, and video frames/subtitles/audio (zero URLs, bare domains, QR codes, contact info, or off-platform CTAs).
+8. For QQ-group handoffs, confirm a canonical URL, self-contained intro, and exclusion from queue completion.

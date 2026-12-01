@@ -32,7 +32,7 @@ The supported platform set is GitHub Release, X, V2EX, Weibo, WeChat Official Ac
 | V2EX | authentic builder retrospective, current technical proof, direct links and specific feedback questions |
 | Weibo | self-contained Chinese short post, approved visual or short Demo, direct link and limited topics |
 | WeChat Official Account | full Chinese narrative, share summary, responsibility boundary, Agent Skill guide and project links |
-| Xiaohongshu | durable `note` or `video-note` format, natural search title, first-image copy, ordered media plan, scannable body, topics and interaction CTA |
+| Xiaohongshu | durable `note` or `video-note` format, natural search title, first-image copy, ordered media plan, scannable body, topics and in-platform interaction CTA; copy, comments, covers, and video frames/audio must remain strictly free of external URLs, bare domains, contact info, and off-platform CTAs |
 | Juejin | problem-led technical article with commands, integration paths, build results and visual verification; optional until evidence is complete |
 | Douyin | immediate hook, short spoken or shot structure, concise caption, first-frame copy |
 | Bilibili | durable `dynamic` or `video` format; a dynamic stores ordered image references, while video keeps its cover, description and chapter cues |

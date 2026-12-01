@@ -28,6 +28,7 @@ Keep these additions inside the existing Brief/storyboard adoption path. Do not 
 
 ## Choose the useful route
 
+- **Battle-tested Studio motion & 3D recipes**: read [references/motion-recipes.md](references/motion-recipes.md) before authoring new 3D badge walls, Dark-Mode glow syncs, foreground-recede anti-stillness choreography, or HyperFrames `0.9.x` builds, and append newly proven recipes to its Evolution Log after each campaign.
 - **Shot selection or storyboard:** inspect the product and brand, resolve card names and style keys in `gallery/api/library.json`, then read only the selected cards and their referenced demo TSX. Return a timeline with the purpose, duration, asset, caption, transition, and sound intent of each shot. Explain how each effect supports the product being shown.
 - **Existing HyperFrames video:** use the cards and demos as motion references. Implement the intended motion through `$hyperframes`; TSX components are not drop-in HyperFrames components. Return to `$studio-campaign-video` for its actual inspection and finalization workflow.
 - **Requested Remotion prototype or Ink Press film:** use the upstream template/pipeline in a separate project under ignored `.studio`, or the user's designated content workspace. Preserve the chosen creation mode and install dependencies only for that project. Follow the relevant upstream frame, sound, and final-review guidance before claiming a finished film.

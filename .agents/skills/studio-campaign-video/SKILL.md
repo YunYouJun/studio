@@ -15,6 +15,8 @@ When working from online notes, read [creative notes handoff](../../../docs/prod
 
 ## Workflow
 
+For conversational pacing targets, human spoken connectors, `Breeze-TTS-2-bf16` sampling/pause tuning, and `[TAIL-CHECK]` alignment rules when synthesizing local voiceovers, also read [references/voiceover-craft.md](references/voiceover-craft.md).
+
 For ChatCut, first discover the actual tools in the current session and identify hosted versus Desktop project access. Use the installed matching ChatCut skills for editing. An installed skill is not connection or export evidence. Read the frozen Campaign snapshot, preserve originals and selected Takes, then return verified output through the existing master import. Do not install or update another editing tool implicitly.
 
 For additional product-shot ideas, use `$studio-video-shotcraft` to select motion references before composition changes. Choose the engine by video scope (see [docs/product/video-production-playbook.md](../../../docs/product/video-production-playbook.md)): HyperFrames (`0.9.x`) for 30–90s launches/demos, Studio GUI tweaks, or `still-motion` outputs; Remotion (`4.0.x`) for longer multi-shot series, reusable TypeScript component libraries, or data-driven renders. Do not mix React/Remotion dependencies into Studio's root Nuxt workspace.
@@ -26,7 +28,7 @@ The `HyperFrames project path` below applies to HyperFrames only. For Remotion, 
 1. Read the current Campaign, content `sourceRevision`, storyboard, selected recording Takes, target publication packs, and existing receipts.
 2. Scaffold an isolated Remotion workspace under `.studio/videos/<slug>` with `pnpm video:remotion:init --out .studio/videos/<slug>` (automatically syncs `DESIGN.md` tokens and `scripts/video/motion-kit.mjs` without polluting the root pnpm workspace), or open the existing standalone Remotion project there.
 3. Use `$remotion-best-practices` (and `$remotion-markup` / `$remotion-captions` / `$remotion-render` as needed) to build compositions driven by `useCurrentFrame()`. Run `pnpm typecheck` inside that standalone directory and inspect preview frames in Remotion Studio before full renders.
-4. Render the explicitly requested 16:9 and 9:16 targets (`pnpm render:16x9`, `pnpm render:9x16`), optionally run `pnpm video:stillness`, then run `pnpm video:receipt verify` and `pnpm video:receipt master` with `"engine": "remotion"` before uploading to Drive/COS and importing into Studio.
+4. Render the explicitly requested 16:9 and 9:16 targets (`pnpm render:16x9`, `pnpm render:9x16`), optionally run `pnpm video:stillness`, then run `pnpm video:receipt verify` and `pnpm video:receipt master` with `"engine": "remotion"` before uploading to Drive/COS and importing into Studio. When Xiaohongshu is a target platform and the shared master displays a domain/URL (e.g. browser address bar or end card) or speaks/captions an off-platform CTA (`去官网`, `简介链接`), render a dedicated Xiaohongshu clean variant (different duration/hash) stripping all URLs and off-platform CTAs from frames, subtitles, and voiceover.
 
 ### HyperFrames project path
 
@@ -36,7 +38,7 @@ The `HyperFrames project path` below applies to HyperFrames only. For Remotion, 
 4. Stop on every blocking issue. Resolve source-revision, timeline, caption, audio-selection, or muted-track drift before changing animation or rendering.
 5. For HyperFrames composition changes, invoke `$hyperframes` and follow its routed CLI, animation, audio, keyframe, and snapshot guidance. Preserve the Campaign storyboard and selected Takes as the source of truth.
 6. Run the project-provided HyperFrames check and inspect snapshots around openings, cuts, captions, safe areas, and the closing frame. Obtain human preview confirmation before expensive final renders.
-7. Render only the explicitly requested variants. Keep platform-native framing in separate 16:9 and 9:16 outputs when one export cannot satisfy both packs.
+7. Render only the explicitly requested variants. Keep platform-native framing in separate 16:9 and 9:16 outputs when one export cannot satisfy both packs. When Xiaohongshu is a target platform and the shared master displays a domain/URL (e.g. browser address bar or end card) or speaks/captions an off-platform CTA (`去官网`, `简介链接`), render a dedicated Xiaohongshu clean variant (different duration/hash) stripping all URLs and off-platform CTAs from frames, subtitles, and voiceover.
 8. Run `node scripts/studio-video.mjs verify --request PATH`. Treat dimensions, duration, required audio, SHA-256, and probe failures as blocking.
 9. Upload verified files through an authorized Drive/COS adapter. Return the upload handoff and a Studio receipt draft; submit a receipt only after uploads succeed and the Campaign revision still matches.
 10. For content binding, use the existing revision-checked master import described in [the master receipt guide](../../../docs/operations/master-receipts.md); a generic audit receipt alone cannot attach the preview. End with human review in Studio. Never approve or publish a platform pack.

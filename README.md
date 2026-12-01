@@ -105,7 +105,7 @@ pnpm build
 
 灵感、旁白与分镜草稿先记录在飞书，采用的制作稿通过「采用制作稿」写入 `.studio/control/` 不可变工作区快照并绑定 Studio 来源版本。知识库层级、每期笔记模板及 skill 交接见[飞书创作笔记工作流](./docs/product/creative-notes.md)，存储职责见[内容架构](./docs/architecture/content-system.md)。制作稿采用、ChatCut 交接、母版导入、审片和复盘的实际能力与验收状态见[制作工作流](./docs/product/production-workflow.md)。
 
-镜头设计、范例复用与返工复盘见[视频制作方法](./docs/product/video-production-playbook.md)及[按需填写模板](./docs/templates/video-production.md)，相关要求已接入现有视频制作与分发 skills。
+镜头设计、范例复用与返工复盘见[视频制作方法](./docs/product/video-production-playbook.md)及[按需填写模板](./docs/templates/video-production.md)，上游口播叙事与传播自检见[叙事与传播自检方法](./docs/product/storytelling-playbook.md)，相关要求已接入现有视频制作与分发 skills。
 
 进入「创作 → 视频风格」查看小云梦工坊的视觉基线、扁平 Q 版 V2／V1 对照、三张静态样张、平常／惊讶／无奈表情与静音动态样片，下载或复制制作交接。页面与 Agent 共用根目录 [DESIGN.md](./DESIGN.md)；DESIGN 1.0 已采用整体方向、经典动画原则、V2 角色、三种表情、静态排版与动态节奏；待文字稿准备后，以实际口播校准声音，DESIGN 按版本继续补充，具体 Campaign 的采用范围仍进入该期 Brief。初始化范围见[视频风格初始化](./docs/product/video-style-initialization.md)。
 

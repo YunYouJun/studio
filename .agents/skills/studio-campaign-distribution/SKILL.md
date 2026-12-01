@@ -27,8 +27,10 @@ When working from online notes, read [creative notes handoff](../../../docs/prod
 
 - Use the author's corrected finalized script (never raw ASR) as the wording source; preserve recorded introductions, closings, and author CTAs instead of replacing them with a generic summary or engagement question.
 - Adapt paragraph breaks, links, and native topics first; rewrite or shorten approved passages only when requested or required by a verified platform limit, and surface changed wording in review. Keep project links, production notes, and credits separate from the personal narrative.
+- When drafting optional channel leads or downstream QQ-group share copy (without overriding adopted script wording, altering author CTAs, or making unverified claims), you may consult [storytelling-playbook.md](../../../docs/product/storytelling-playbook.md#5-send让它值得被转发给朋友) for the one-sentence retellability and positive social-currency check.
 - For caption-only changes, use Studio's edit → save and preview → archive and submit for review flow, reusing existing media IDs and hashes without invoking cover generation, video rendering, or media upload.
 - Saving in Studio never updates a native platform draft or scheduled item; report synchronization status explicitly and never claim a saved caption is published.
+- **Xiaohongshu anti-diversion hard rule**: Never include external URLs, bare domains (e.g. `*.yunle.fun`, `https://...`, `github.com/...`, `testflight.apple.com/...`), QR codes, contact handles/group IDs, external platform logos/watermarks, or off-platform CTAs (`搜官网`/`去官网`/`置顶链接`/`简介链接`/`私信领链接`) in Xiaohongshu titles, body, pinned comments, covers, or video frames/subtitles/voiceover. If the shared video master contains any URL or off-platform VO, require a dedicated Xiaohongshu clean export before uploading; if a note is throttled for external info, never edit in place or blindly appeal—confirm deletion first and republish with fresh-hash clean media. See [native-handoff.md#xiaohongshu](references/native-handoff.md#xiaohongshu).
 
 ## Boundaries and approved automatic publication
 

@@ -150,14 +150,16 @@ function printHumanSummary(payload) {
       process.stdout.write(`[${target}] initialized ${res.dir} (Drive ${res.driveRootId}, manifest: ${res.manifestState})\n`)
     }
     else if (command === 'status') {
+      const ignoredSuffix = res.ignoredInManifest?.length ? ` ignoredInManifest=${res.ignoredInManifest.length}` : ''
       process.stdout.write(
-        `[${target}] unchanged=${res.unchanged.length} new=${res.newLocal.length} modified=${res.modifiedLocal.length} missing=${res.missingLocal.length}\n`,
+        `[${target}] unchanged=${res.unchanged.length} new=${res.newLocal.length} modified=${res.modifiedLocal.length} missing=${res.missingLocal.length}${ignoredSuffix}\n`,
       )
     }
     else if (command === 'push') {
       const prefix = res.dryRun ? '[dry-run] ' : ''
+      const prunedSuffix = res.prunedIgnored?.length ? ` prunedIgnored=${res.prunedIgnored.length}` : ''
       process.stdout.write(
-        `[${target}] ${prefix}uploaded=${res.uploaded.length} updated=${res.updated.length} skipped=${res.skipped.length} missingLocal=${res.missingLocal.length}\n`,
+        `[${target}] ${prefix}uploaded=${res.uploaded.length} updated=${res.updated.length} skipped=${res.skipped.length} missingLocal=${res.missingLocal.length}${prunedSuffix}\n`,
       )
     }
     else if (command === 'pull') {

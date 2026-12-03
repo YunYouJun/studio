@@ -1,3 +1,4 @@
+import { Buffer } from 'node:buffer'
 import { createHash } from 'node:crypto'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -140,5 +141,97 @@ describe('scripts/assets/sync', () => {
     const pullRes = await pullSharedAssets({ dir: dstDir, driveRootId: initRes.driveRootId }, drive.runner)
     expect(pullRes.downloaded).toEqual(['psd/fairy-tale-xiaowu/sample.psd'])
     expect(await readFile(join(dstDir, 'psd/fairy-tale-xiaowu/sample.psd'), 'utf8')).toBe('mock-psd-bytes')
+  })
+
+  it('ignores transient Blender backups and Python caches, prunes legacy manifest entries, and merges configured categories', async () => {
+    const srcDir = join(await makeTempDir(), 'shared-assets-3d')
+    const drive = createMockDrive()
+
+    const initRes = await initSharedAssets({ dir: srcDir }, drive.runner)
+    await mkdir(join(srcDir, '3d/keynote-studio'), { recursive: true })
+    await mkdir(join(srcDir, '3d/xiaoyun-chibi/__pycache__'), { recursive: true })
+    await writeFile(join(srcDir, '3d/keynote-studio/stage.blend'), 'blend-bytes')
+    await writeFile(join(srcDir, '3d/keynote-studio/stage.blend1'), 'backup-bytes')
+    await writeFile(join(srcDir, '3d/xiaoyun-chibi/__pycache__/retarget.cpython-313.pyc'), 'pyc-bytes')
+    await writeFile(join(srcDir, '3d/xiaoyun-chibi/build.py'), 'print("ok")')
+
+    // Simulate a legacy manifest that had categories: ['psd'] and previously synced .blend1 / .pyc files.
+    const legacyBlend1Id = 'legacy-blend1-file'
+    const legacyPycId = 'legacy-pyc-file'
+    drive.items.set(legacyBlend1Id, {
+      id: legacyBlend1Id,
+      name: 'stage.blend1',
+      mimeType: 'application/octet-stream',
+      parents: [initRes.driveRootId],
+    })
+    drive.items.set(legacyPycId, {
+      id: legacyPycId,
+      name: 'retarget.cpython-313.pyc',
+      mimeType: 'application/octet-stream',
+      parents: [initRes.driveRootId],
+    })
+
+    const legacyManifest = {
+      schemaVersion: 1,
+      kind: SHARED_ASSET_MANIFEST_KIND,
+      driveRootName: 'YunYouJun-Videos/_shared/assets',
+      driveRootId: initRes.driveRootId,
+      categories: ['psd'],
+      updatedAt: '2026-12-03T00:00:00.000Z',
+      entries: [
+        {
+          path: '3d/keynote-studio/stage.blend1',
+          category: '3d',
+          driveFileId: legacyBlend1Id,
+          sha256: sha256('backup-bytes'),
+          sizeBytes: 12,
+          updatedAt: '2026-12-03T00:00:00.000Z',
+        },
+        {
+          path: '3d/xiaoyun-chibi/__pycache__/retarget.cpython-313.pyc',
+          category: '3d',
+          driveFileId: legacyPycId,
+          sha256: sha256('pyc-bytes'),
+          sizeBytes: 9,
+          updatedAt: '2026-12-03T00:00:00.000Z',
+        },
+      ],
+    }
+
+    const remoteManifestEntry = [...drive.items.values()].find(item => item.name === MANIFEST_FILENAME)
+    expect(remoteManifestEntry).toBeDefined()
+    drive.contents.set(remoteManifestEntry.id, Buffer.from(`${JSON.stringify(legacyManifest, null, 2)}\n`, 'utf8'))
+    await writeFile(join(srcDir, MANIFEST_FILENAME), `${JSON.stringify(legacyManifest, null, 2)}\n`, 'utf8')
+
+    const statusBefore = await getSharedAssetsStatus({ dir: srcDir })
+    expect(statusBefore.newLocal).toEqual([
+      '3d/keynote-studio/stage.blend',
+      '3d/xiaoyun-chibi/build.py',
+    ])
+    expect(statusBefore.missingLocal).toEqual([])
+    expect(statusBefore.ignoredInManifest).toEqual([
+      '3d/keynote-studio/stage.blend1',
+      '3d/xiaoyun-chibi/__pycache__/retarget.cpython-313.pyc',
+    ])
+
+    const pushRes = await pushSharedAssets({ dir: srcDir }, drive.runner)
+    expect(pushRes.uploaded).toEqual([
+      '3d/keynote-studio/stage.blend',
+      '3d/xiaoyun-chibi/build.py',
+    ])
+    expect(pushRes.prunedIgnored).toEqual([
+      '3d/keynote-studio/stage.blend1',
+      '3d/xiaoyun-chibi/__pycache__/retarget.cpython-313.pyc',
+    ])
+    expect(pushRes.manifestUpdated).toBe(true)
+    expect(drive.items.has(legacyBlend1Id)).toBe(false)
+    expect(drive.items.has(legacyPycId)).toBe(false)
+
+    const updatedManifest = JSON.parse(await readFile(join(srcDir, MANIFEST_FILENAME), 'utf8'))
+    expect(updatedManifest.categories).toEqual(['psd', '3d'])
+    expect(updatedManifest.entries.map(entry => entry.path)).toEqual([
+      '3d/keynote-studio/stage.blend',
+      '3d/xiaoyun-chibi/build.py',
+    ])
   })
 })

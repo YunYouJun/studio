@@ -42,6 +42,13 @@ export function resolveLibraryConfig(options = {}) {
 
 const SHA256_PATTERN = /^[a-f\d]{64}$/iu
 const IGNORED_DIRS = new Set(['.git', 'node_modules'])
+const TRANSIENT_IGNORED_DIRS = new Set(['__pycache__'])
+const TRANSIENT_IGNORED_FILE_PATTERNS = [
+  /\.py[co]$/iu,
+  /\.blend\d+$/iu,
+  /\.blend@$/iu,
+  /^Thumbs\.db$/iu,
+]
 const OPTIONAL_METADATA_KEYS = ['usage', 'sourceUrl', 'timeRange', 'notes']
 
 function assert(condition, message) {
@@ -51,6 +58,28 @@ function assert(condition, message) {
 
 function isIgnoredEntryName(name) {
   return name.startsWith('.') || IGNORED_DIRS.has(name)
+}
+
+export function isTransientIgnoredEntryName(name) {
+  if (TRANSIENT_IGNORED_DIRS.has(name))
+    return true
+  return TRANSIENT_IGNORED_FILE_PATTERNS.some(pattern => pattern.test(name))
+}
+
+export function isTransientIgnoredPath(relativePath) {
+  return relativePath.split('/').some(segment => isTransientIgnoredEntryName(segment))
+}
+
+function mergeCategories(existingCategories = [], configuredCategories = []) {
+  const merged = []
+  for (const item of [...existingCategories, ...configuredCategories]) {
+    if (typeof item !== 'string')
+      continue
+    const trimmed = item.trim()
+    if (trimmed && !merged.includes(trimmed))
+      merged.push(trimmed)
+  }
+  return merged
 }
 
 function parseJsonResponse(stdout, context) {
@@ -245,7 +274,7 @@ function assertInsideRoot(realRoot, realTarget, displayPath) {
     throw new Error(`Symlink escapes reference root (${realRoot}): ${displayPath}`)
 }
 
-/** Scan local reference files under rootDir, ignoring dotfiles/dotdirs, node_modules, and root MANIFEST.json. */
+/** Scan local reference files under rootDir, ignoring dotfiles/dotdirs, node_modules, transient caches/backups, and root MANIFEST.json. */
 export async function scanLocalReferences(rootDir) {
   const resolvedRoot = resolve(rootDir)
   let realRoot
@@ -264,7 +293,7 @@ export async function scanLocalReferences(rootDir) {
     dirEntries.sort((a, b) => a.name.localeCompare(b.name))
 
     for (const dirent of dirEntries) {
-      if (isIgnoredEntryName(dirent.name))
+      if (isIgnoredEntryName(dirent.name) || isTransientIgnoredEntryName(dirent.name))
         continue
       if (!relativeDir && dirent.name === MANIFEST_FILENAME)
         continue
@@ -715,7 +744,12 @@ function findRemoteManifestDivergence(localManifest, remoteManifest) {
 }
 
 function manifestsDiffer(left, right, config = {}) {
-  return JSON.stringify(validateManifest(left, config).entries) !== JSON.stringify(validateManifest(right, config).entries)
+  const normalizedLeft = validateManifest(left, config)
+  const normalizedRight = validateManifest(right, config)
+  return (
+    JSON.stringify(normalizedLeft.entries) !== JSON.stringify(normalizedRight.entries)
+    || JSON.stringify(normalizedLeft.categories) !== JSON.stringify(normalizedRight.categories)
+  )
 }
 
 export async function initReferences(options = {}, runner = createGdriveRunner(options.gdriveBin, { timeoutMs: options.timeoutMs })) {
@@ -805,6 +839,7 @@ export async function getReferencesStatus(options = {}) {
   const newLocal = []
   const modifiedLocal = []
   const missingLocal = []
+  const ignoredInManifest = []
 
   for (const file of localFiles) {
     const existing = manifestByPath.get(file.path)
@@ -819,8 +854,12 @@ export async function getReferencesStatus(options = {}) {
   }
 
   for (const entry of manifest.entries) {
-    if (!localByPath.has(entry.path))
-      missingLocal.push(entry.path)
+    if (!localByPath.has(entry.path)) {
+      if (isTransientIgnoredPath(entry.path))
+        ignoredInManifest.push(entry.path)
+      else
+        missingLocal.push(entry.path)
+    }
   }
 
   return {
@@ -830,6 +869,7 @@ export async function getReferencesStatus(options = {}) {
     newLocal,
     modifiedLocal,
     missingLocal,
+    ignoredInManifest,
   }
 }
 
@@ -838,6 +878,7 @@ export function planPush(localFiles, manifest) {
   const localByPath = new Map(localFiles.map(file => [file.path, file]))
   const operations = []
   const missingLocal = []
+  const prunedIgnored = []
 
   for (const file of localFiles) {
     const existing = manifestByPath.get(file.path)
@@ -852,11 +893,15 @@ export function planPush(localFiles, manifest) {
   }
 
   for (const entry of manifest.entries) {
-    if (!localByPath.has(entry.path))
-      missingLocal.push(entry)
+    if (!localByPath.has(entry.path)) {
+      if (isTransientIgnoredPath(entry.path))
+        prunedIgnored.push(entry)
+      else
+        missingLocal.push(entry)
+    }
   }
 
-  return { operations, missingLocal }
+  return { operations, missingLocal, prunedIgnored }
 }
 
 export async function pushReferences(options = {}, runner = createGdriveRunner(options.gdriveBin, { timeoutMs: options.timeoutMs })) {
@@ -868,7 +913,9 @@ export async function pushReferences(options = {}, runner = createGdriveRunner(o
   const manifestPath = join(dir, MANIFEST_FILENAME)
   const manifest = await readManifestFile(manifestPath, config)
   const localFiles = await scanLocalReferences(dir)
-  const { operations, missingLocal } = planPush(localFiles, manifest)
+  const { operations, missingLocal, prunedIgnored } = planPush(localFiles, manifest)
+  const nextCategories = mergeCategories(manifest.categories, config.categories)
+  const categoriesChanged = JSON.stringify(nextCategories) !== JSON.stringify(manifest.categories)
 
   const summary = {
     dir,
@@ -878,6 +925,7 @@ export async function pushReferences(options = {}, runner = createGdriveRunner(o
     updated: [],
     skipped: [],
     missingLocal: missingLocal.map(entry => entry.path),
+    prunedIgnored: prunedIgnored.map(entry => entry.path),
     manifestUpdated: false,
   }
 
@@ -904,7 +952,13 @@ export async function pushReferences(options = {}, runner = createGdriveRunner(o
       else
         summary.skipped.push(op.file.path)
     }
-    summary.manifestUpdated = summary.uploaded.length > 0 || summary.updated.length > 0 || pendingManifestPublish
+    summary.manifestUpdated = (
+      summary.uploaded.length > 0
+      || summary.updated.length > 0
+      || prunedIgnored.length > 0
+      || categoriesChanged
+      || pendingManifestPublish
+    )
     return summary
   }
 
@@ -971,7 +1025,19 @@ export async function pushReferences(options = {}, runner = createGdriveRunner(o
     for (const missingEntry of missingLocal)
       nextEntries.push(missingEntry)
 
-    if (summary.uploaded.length > 0 || summary.updated.length > 0 || pendingManifestPublish || !remoteManifest) {
+    for (const ignoredEntry of prunedIgnored) {
+      if (ignoredEntry.driveFileId)
+        supersededDriveFileIds.push(ignoredEntry.driveFileId)
+    }
+
+    const hasManifestContentUpdate = (
+      summary.uploaded.length > 0
+      || summary.updated.length > 0
+      || prunedIgnored.length > 0
+      || categoriesChanged
+    )
+
+    if (hasManifestContentUpdate || pendingManifestPublish || !remoteManifest) {
       const latestRemote = await fetchRemoteManifestSnapshot(runner, manifest.driveRootId, new Map(), config)
       const concurrentChange = remoteManifest
         ? (!latestRemote
@@ -983,12 +1049,13 @@ export async function pushReferences(options = {}, runner = createGdriveRunner(o
         throw new Error(`Remote ${MANIFEST_FILENAME} changed concurrently during push. Run "${config.commandName} pull" first.`)
     }
 
-    if (summary.uploaded.length > 0 || summary.updated.length > 0) {
-      const nextManifest = {
+    if (hasManifestContentUpdate) {
+      const nextManifest = validateManifest({
         ...manifest,
+        categories: nextCategories,
         updatedAt: now,
         entries: nextEntries,
-      }
+      }, config)
       const tempManifestDir = join(tmpdir(), `studio-ref-manifest-${randomUUID()}`)
       let tempManifestCreated = false
       try {
@@ -1338,6 +1405,8 @@ function printHumanSummary(command, result, config = {}) {
     process.stdout.write(`- new local: ${result.newLocal.length}${result.newLocal.length ? ` (${result.newLocal.join(', ')})` : ''}\n`)
     process.stdout.write(`- modified local: ${result.modifiedLocal.length}${result.modifiedLocal.length ? ` (${result.modifiedLocal.join(', ')})` : ''}\n`)
     process.stdout.write(`- missing local: ${result.missingLocal.length}${result.missingLocal.length ? ` (${result.missingLocal.join(', ')})` : ''}\n`)
+    if (result.ignoredInManifest?.length > 0)
+      process.stdout.write(`- ignored in manifest (will prune on push): ${result.ignoredInManifest.length} (${result.ignoredInManifest.join(', ')})\n`)
     return
   }
 
@@ -1347,6 +1416,8 @@ function printHumanSummary(command, result, config = {}) {
     process.stdout.write(`- uploaded: ${result.uploaded.length}\n`)
     process.stdout.write(`- updated: ${result.updated.length}\n`)
     process.stdout.write(`- skipped: ${result.skipped.length}\n`)
+    if (result.prunedIgnored?.length > 0)
+      process.stdout.write(`- pruned ignored: ${result.prunedIgnored.length} (${result.prunedIgnored.join(', ')})\n`)
     if (result.missingLocal.length > 0)
       process.stdout.write(`- missing local (kept on Drive): ${result.missingLocal.join(', ')}\n`)
     return

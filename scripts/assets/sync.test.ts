@@ -114,6 +114,7 @@ describe('scripts/assets/sync', () => {
       'YunYouJun-Videos/_shared',
       'YunYouJun-Videos/_shared/assets',
       'YunYouJun-Videos/_shared/assets/psd',
+      'YunYouJun-Videos/_shared/assets/3d',
     ])
 
     await mkdir(join(srcDir, 'psd/fairy-tale-xiaowu'), { recursive: true })

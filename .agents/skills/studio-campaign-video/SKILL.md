@@ -53,7 +53,7 @@ The `HyperFrames project path` below applies to HyperFrames only. For Remotion, 
 
 ## Boundaries
 
-- Studio (`studio_campaign_workspaces` in CloudBase) owns Campaign state, adopted immutable script/storyboard revisions, selected Takes, approvals, publication packs, asset-reference manifests, and durable receipts. For Feishu-authored text, edit its declared master before adopting a new revision; production snapshots are not a second authoring master.
+- Studio (local `.studio/control/`, synced to Google Drive via `pnpm studio:sync`) owns Campaign state, adopted immutable script/storyboard revisions (`campaign-workspace-head` / `campaign-workspace-revision`), selected Takes, approvals, publication packs, asset-reference manifests, and durable receipts. For Feishu-authored text, edit its declared master before adopting a new revision; production snapshots are not a second authoring master.
 - The selected production tool owns composition, animation, audio placement, preview, snapshots, and rendering behavior.
 - Drive/COS owns binary video assets.
 - When archiving verified deliverables and portable project bundles to Google Drive via `gdrive`, follow the `YunYouJun-Videos/<project>/<YYYY-MM-campaign-slug>/01..06` convention in [docs/product/video-production-playbook.md](../../../docs/product/video-production-playbook.md), exclude `node_modules/`, `.hyperframes/`, caches, and secrets, and never set `anyone` sharing unless explicitly requested.

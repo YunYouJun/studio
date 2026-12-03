@@ -17,8 +17,8 @@ YunYouJun/studio (private runtime)
           │
           ├─ Drive / COS: binary media, derived files and immutable archives
           ├─ Feishu wiki: declared creative master and discussions
-          ├─ CloudBase (`studio_campaign_workspaces`): adopted immutable workspace snapshots
-          ├─ Google Drive (`YunYouJun-Videos/`): reference library and video archives
+          ├─ Local Studio (`.studio/control/`): control records and adopted immutable workspace snapshots
+          ├─ Google Drive (`YunYouJun-Videos/`): control backup, shared asset/reference libraries, and video archives
           ├─ GitHub projects: project facts and release context
           ├─ Platform: manual publishing in MVP
           └─ YunYouJun/docs: one-way public knowledge export
@@ -28,16 +28,16 @@ YunYouJun/studio (private runtime)
 
 | System | Owns | Does not own |
 | --- | --- | --- |
-| Studio / CloudBase | campaign identity, immutable workspace snapshots (`studio_campaign_workspaces`), next action, approvals, dispatch, receipts, publication URLs, metrics | media bytes, immutable archive bytes |
+| Local Studio (`.studio/control/`) | campaign identity, immutable workspace snapshots (`campaign-workspace-head` / `campaign-workspace-revision`), next action, approvals, dispatch, receipts, publication URLs, metrics | media bytes, immutable archive bytes |
 | Feishu wiki | declared creative master, inspirations, script/storyboard drafts and discussions | confirmed production revisions, approvals, dispatch, canonical media assets |
 | Drive / COS | originals, recordings, covers, transcoded media, immutable Campaign archive bundles | campaign state, mutable platform copy |
-| Google Drive (`YunYouJun-Videos/`) | cross-device reference library (`_shared/references/`) and categorized video archives (`01..06`) | canonical Studio approval state, public CDN URLs |
+| Google Drive (`YunYouJun-Videos/`) | local control backup (`_shared/control/`), shared assets (`_shared/assets/`), reference library (`_shared/references/`), and categorized video archives (`01..06`) | canonical live approval lock, public CDN URLs |
 | YunYouJun/docs | reusable public methods, final case studies, public postmortems | credentials, drafts, unpublished metrics |
 | Publishing platforms | final published copy and platform analytics | canonical internal workflow |
 
 Studio only stores an `assetId`, immutable SHA-256, provider and metadata for media. A Drive adapter resolves a short-lived download or preview URL when needed.
 
-同一正文只在已声明的主稿中持续编辑（当前以飞书为核心创作主稿，历史遗留未迁移稿件保持原归属）。飞书主稿按采用范围单向整理进入 CloudBase `studio_campaign_workspaces` 不可变工作区快照；固定快照 revision 是某次制作的输入，不成为第二份日常主稿。正文变化先更新主稿再重新采用；批准和当前制作指针仍只由 Studio 维护。见[单一编辑来源](../product/creative-notes.md#单一编辑来源)。
+同一正文只在已声明的主稿中持续编辑（当前以飞书为核心创作主稿，历史遗留未迁移稿件保持原归属）。飞书主稿按采用范围单向整理进入本地 Studio（`.studio/control/`）不可变工作区快照；固定快照 revision 是某次制作的输入，不成为第二份日常主稿。正文变化先更新主稿再重新采用；批准和当前制作指针仍只由 Studio 维护。见[单一编辑来源](../product/creative-notes.md#单一编辑来源)。
 
 知识库入口与每期笔记直达链接分开保存；目前采用 Brief Markdown 链接与主稿入口声明约定，未实现主稿所有权专用字段、编辑锁或正文同步接口。
 
@@ -56,7 +56,7 @@ Project 1 ── * Campaign
 
 ## Campaign content source
 
-Campaign 的工作材料以不可变工作区快照（本地存储在 Nitro `studio`，生产环境存储在 CloudBase `studio_campaign_workspaces`）持久化；UI 读取时与 control 记录组合成 `Campaign` view：
+Campaign 的工作材料以不可变工作区快照持久化在本地 `.studio/control/`（通过 Nitro `fs` 存储，跨设备经 `pnpm studio:sync` 与 Google Drive `_shared/control/` 增量同步）；UI 读取时与 control 记录组合成 `Campaign` view：
 
 ```text
 SOURCE REV N
@@ -68,7 +68,7 @@ SOURCE REV N
   └─ publication packs derived from REV N
 ```
 
-`Campaign.revision` 负责控制面并发，CloudBase `studio_campaign_workspaces` 快照序列与 `treeSha` 负责内容面并发；`content.sourceRevision` 只描述内容血缘。读取、编辑与批准前实时校验最新版本，写冲突通过 optimistic CAS 拒绝，不会 silent last-write-wins。
+`Campaign.revision` 负责控制面并发，不可变工作区快照序列（`campaign-workspace-head` / `campaign-workspace-revision`）与 `treeSha` 负责内容面并发；`content.sourceRevision` 只描述内容血缘。读取、编辑与批准前实时校验最新版本，写冲突通过 optimistic CAS 拒绝，不会 silent last-write-wins。
 
 平台变体不复制母稿。比如抖音 9:16 版本只保存来源预览、复用的 beat IDs、目标时长和安全区／节奏覆盖项；二进制视频仍由 Drive / COS 持有。
 
@@ -107,4 +107,4 @@ GitHub project URL
   -> collect 24h and 7d metrics
 ```
 
-The SSO consumer, personal UID allowlist, persistent campaign database, revision-checked updates and audit receipts are implemented. The live Drive Picker and platform automation remain gated behind their respective control-plane contracts.
+The loopback-only local workbench, local `.studio/control/` persistence with Google Drive sync, revision-checked updates and audit receipts are implemented. CloudBase, EdgeOne Makers, and YunLeFun SSO are retired; live Drive Picker and platform automation remain gated behind their respective control-plane contracts.

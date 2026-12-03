@@ -17,7 +17,7 @@ const workflowSteps: WorkflowStep[] = [
     id: 'source',
     label: '创作源与快照',
     title: '采用内容快照',
-    description: '飞书作为创意主稿，Studio 采用确认后的 Brief、脚本和分镜快照写入 CloudBase，并生成独立工作区版本。',
+    description: '飞书作为创意主稿，Studio 采用确认后的 Brief、脚本和分镜快照写入本地控制库（.studio/control/），并生成独立工作区版本。',
     detail: '多媒体原始文件留在 Drive / COS 与 Google Drive 参考/归档库，Studio 仅保留稳定引用和 SHA-256 校验值；操作均有回执记录。',
     icon: Layers3,
   },

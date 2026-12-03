@@ -6,7 +6,7 @@ Studio can notify a Feishu group when a publication pack becomes ready for revie
 
 1. Add a custom bot to the private creator-operations group.
 2. Enable the bot security options required by the group, then copy its webhook URL.
-3. Add the webhook to the EdgeOne server environment:
+3. Add the webhook to your local server environment (`.env.local` or shell environment before running `pnpm studio`):
 
 ```dotenv
 NUXT_STUDIO_FEISHU_BOT_WEBHOOK_URL=https://open.feishu.cn/open-apis/bot/v2/hook/...

@@ -76,7 +76,7 @@ An automatic X receipt additionally records the attempt ID, approval ID, post UR
 5. For manual channels, publish and then register the canonical platform URL and native content ID. For an adapter-backed X publication, review the exact rendered post and pinned media hash, then use the one final-confirmation action. Studio atomically stores approval plus dispatch state before calling X.
 6. Record operational friction through “记录流程问题”. Treat repeated receipts as product backlog evidence.
 
-Campaign-specific production drafts remain in the private Git content repository, exploratory notes in Feishu, operational receipts in Studio/CloudBase, and media in Drive/COS. Only a sanitized, reusable conclusion should be copied to `YunYouJun/docs`; do not create one documentation file per routine platform post.
+Campaign-specific production snapshots and operational receipts live in local Studio (`.studio/control/`, synced to Google Drive via `pnpm studio:sync`), exploratory notes in Feishu, and media in Drive/COS plus the Google Drive archive library. Only a sanitized, reusable conclusion should be copied to `YunYouJun/docs`; do not create one documentation file per routine platform post.
 
 
 ## Bilibili video browser handoff

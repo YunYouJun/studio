@@ -1,4 +1,0 @@
-interface:
-  display_name: "Studio 产品视频镜头"
-  short_description: "用 Shotcraft 镜头卡设计产品分镜，准备可追溯的制作交接"
-  default_prompt: "使用 $studio-video-shotcraft，为当前产品选择镜头卡并生成分镜与制作交接。"

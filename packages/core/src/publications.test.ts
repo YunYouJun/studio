@@ -1,6 +1,10 @@
 import type { Campaign } from './types'
 import { describe, expect, it } from 'vitest'
 import {
+  PLATFORM_DEFAULT_PUBLISHING_WINDOWS_UTC8,
+  PLATFORM_IDS,
+} from './constants'
+import {
   getMissingPublicationPackFields,
   getPublicationQueueBlockers,
   getPublicationWaveIndex,
@@ -209,5 +213,30 @@ describe('publication approval gate', () => {
       { field: 'ctaText', match: '加微信', reason: 'contact_or_qr' },
       { field: 'tags', match: 'app.yunle.fun', reason: 'bare_domain' },
     ]))
+  })
+
+  it('masks email addresses so they do not emit duplicate bare_domain hits and scans ctaUrl when requested', () => {
+    expect(getXiaohongshuAntiDiversionViolations({
+      body: '联系 hello@example.com',
+      ctaUrl: 'https://yunyoujun.cn/studio',
+    })).toEqual([
+      { field: 'body', match: 'hello@example.com', reason: 'contact_or_qr' },
+    ])
+
+    expect(getXiaohongshuAntiDiversionViolations({
+      ctaUrl: 'https://yunyoujun.cn/studio',
+    }, { includeCtaUrl: true })).toEqual([
+      { field: 'ctaUrl', match: 'https://yunyoujun.cn/studio', reason: 'external_url' },
+    ])
+  })
+
+  it('defines default UTC+8 publishing windows for every PlatformId', () => {
+    for (const platform of PLATFORM_IDS) {
+      const window = PLATFORM_DEFAULT_PUBLISHING_WINDOWS_UTC8[platform]
+      expect(window.startMinute).toBeGreaterThanOrEqual(0)
+      expect(window.endMinute).toBeGreaterThan(window.startMinute)
+      expect(window.endMinute).toBeLessThanOrEqual(24 * 60)
+    }
+    expect(PLATFORM_DEFAULT_PUBLISHING_WINDOWS_UTC8.x.daysOfWeek).toEqual([2, 3, 4])
   })
 })

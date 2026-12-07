@@ -177,4 +177,22 @@ describe('repository policy guardrails', () => {
     const leakingFiles = srcFiles.filter(file => /from\s+['"][^'"]*preview\//u.test(readRepoFile(file)))
     expect(leakingFiles).toEqual([])
   })
+
+  it('keeps tokens.css semantic color and spacing primitives defined', () => {
+    const tokensCss = readRepoFile('apps/web/app/assets/tokens.css')
+    for (const token of ['--paper', '--surface', '--ink', '--line', '--interactive', '--space-1', '--space-2', '--space-3', '--space-4', '--radius-panel', '--text-base'])
+      expect(tokensCss, `tokens.css must define ${token}`).toContain(`${token}:`)
+  })
+
+  it('keeps active agent instructions free of retired CloudBase, EdgeOne, and studio-content instructions', () => {
+    const retiredPattern = /\b(?:cloudbase|edgeone|studio-content)\b/iu
+    const agentFiles = [
+      'AGENTS.md',
+      'CLAUDE.md',
+      ...trackedFiles.filter(file => file.startsWith('.agents/skills/') && file.endsWith('.md')),
+    ].filter(file => existsSync(join(repoRoot, file)))
+
+    const staleFiles = agentFiles.filter(file => retiredPattern.test(readRepoFile(file)))
+    expect(staleFiles).toEqual([])
+  })
 })

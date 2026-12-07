@@ -24,6 +24,7 @@ export {
   CAMPAIGN_PLANNING_QUEUE_SOFT_LIMIT,
   CAMPAIGN_STAGE_LABELS,
   CAMPAIGN_STAGES,
+  PLATFORM_DEFAULT_PUBLISHING_WINDOWS_UTC8,
   PLATFORM_IDS,
   PLATFORM_LABELS,
   PUBLICATION_FORMATS,
@@ -31,6 +32,7 @@ export {
   RECEIPT_ARTIFACT_KINDS,
   RECEIPT_STATUSES,
 } from './constants'
+export type { PlatformPublishingWindowUtc8 } from './constants'
 export {
   getCampaignSourceRevision,
   hasAlignedCampaignContent,
@@ -54,6 +56,7 @@ export {
 export type {
   RequiredPlatformPackField,
   XiaohongshuAntiDiversionField,
+  XiaohongshuAntiDiversionOptions,
   XiaohongshuAntiDiversionReason,
   XiaohongshuAntiDiversionViolation,
 } from './publications'

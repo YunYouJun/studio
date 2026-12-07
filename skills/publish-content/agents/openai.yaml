@@ -1,4 +1,0 @@
-interface:
-  display_name: Publish Content
-  short_description: Prepare reviewed multi-platform creator publish packs
-  default_prompt: Use $publish-content to prepare a reviewable multi-platform publish pack and Studio receipt.

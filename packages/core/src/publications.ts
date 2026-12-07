@@ -5,6 +5,7 @@ export type RequiredPlatformPackField = 'assetIds' | 'coverText' | 'ctaText' | '
 export {
   getXiaohongshuAntiDiversionViolations,
   type XiaohongshuAntiDiversionField,
+  type XiaohongshuAntiDiversionOptions,
   type XiaohongshuAntiDiversionReason,
   type XiaohongshuAntiDiversionViolation,
 } from './xiaohongshu-anti-diversion'

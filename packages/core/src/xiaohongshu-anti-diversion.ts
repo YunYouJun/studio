@@ -7,24 +7,33 @@ export interface XiaohongshuAntiDiversionViolation {
   reason: XiaohongshuAntiDiversionReason
 }
 
+export interface XiaohongshuAntiDiversionOptions {
+  includeCtaUrl?: boolean
+}
+
 const XHS_EXTERNAL_URL_PATTERN = /https?:\/\/[^\s\u4E00-\u9FFF"'`<>()[\]{}]+/giu
+const XHS_EMAIL_PATTERN = /\b[\w.%+-]+@[a-z0-9.-]+\.[a-z]{2,}\b/giu
 const XHS_BARE_DOMAIN_PATTERN = /\b(?:[a-z0-9-]+\.)+(?:com|cn|net|org|io|dev|app|fun|me|ai|co|xyz|top|cc|tv|gg)(?:\/[^\s\u4E00-\u9FFF"'`<>()[\]{}]*)?/giu
 const XHS_OFF_PLATFORM_CTA_PATTERN = /搜官网|去官网|看官网|官网(?:链接|地址|下载|查看)|置顶(?:评论)?[找看领]?链接|简介[里中]?[找看有]?链接|私信[领发拿]?链接|主页有?链接|点击(?:下方|简介)?链接|评论区(?:置顶)?链接/gu
 const XHS_CONTACT_OR_QR_PATTERN = /二维码|扫码(?:加|领|下载|进入)?|加微信|微信号|微信(?:联系|私聊|群)|QQ群|加群|vx[:：\s]|wx[:：\s]/giu
 
-export function getXiaohongshuAntiDiversionViolations(pack: {
-  body?: string
-  coverText?: string
-  ctaText?: string
-  ctaUrl?: string
-  tags?: readonly string[]
-  title?: string
-}): XiaohongshuAntiDiversionViolation[] {
-  const fields: Array<[Exclude<XiaohongshuAntiDiversionField, 'ctaUrl' | 'tags'>, string | undefined]> = [
+export function getXiaohongshuAntiDiversionViolations(
+  pack: {
+    body?: string
+    coverText?: string
+    ctaText?: string
+    ctaUrl?: string
+    tags?: readonly string[]
+    title?: string
+  },
+  options: XiaohongshuAntiDiversionOptions = {},
+): XiaohongshuAntiDiversionViolation[] {
+  const fields: Array<[Exclude<XiaohongshuAntiDiversionField, 'tags'>, string | undefined]> = [
     ['title', pack.title],
     ['body', pack.body],
     ['coverText', pack.coverText],
     ['ctaText', pack.ctaText],
+    ...(options.includeCtaUrl ? [['ctaUrl', pack.ctaUrl] as ['ctaUrl', string | undefined]] : []),
   ]
 
   const violations: XiaohongshuAntiDiversionViolation[] = []
@@ -38,8 +47,15 @@ export function getXiaohongshuAntiDiversionViolations(pack: {
     for (const match of urlMatches)
       violations.push({ field, match, reason: 'external_url' })
 
-    const withoutUrls = text.replace(XHS_EXTERNAL_URL_PATTERN, ' ')
-    const domainMatches = withoutUrls.match(XHS_BARE_DOMAIN_PATTERN) ?? []
+    const emailMatches = text.match(XHS_EMAIL_PATTERN) ?? []
+    for (const match of emailMatches)
+      violations.push({ field, match, reason: 'contact_or_qr' })
+
+    // Strip full URLs and email addresses first so they do not trigger duplicate bare_domain matches.
+    const withoutUrlsOrEmails = text
+      .replace(XHS_EXTERNAL_URL_PATTERN, ' ')
+      .replace(XHS_EMAIL_PATTERN, ' ')
+    const domainMatches = withoutUrlsOrEmails.match(XHS_BARE_DOMAIN_PATTERN) ?? []
     for (const match of domainMatches)
       violations.push({ field, match, reason: 'bare_domain' })
 

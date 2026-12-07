@@ -1,4 +1,4 @@
-import type { CampaignStage, PublicationStatus } from './types'
+import type { CampaignStage, PlatformId, PublicationStatus } from './types'
 
 export const CAMPAIGN_STAGES: CampaignStage[] = [
   'candidate',
@@ -72,4 +72,24 @@ export const PUBLICATION_STATUS_LABELS: Record<PublicationStatus, string> = {
   published: '已登记',
   publishing: '发布中',
   ready: '待审批',
+}
+
+export interface PlatformPublishingWindowUtc8 {
+  daysOfWeek?: readonly number[]
+  endMinute: number
+  startMinute: number
+}
+
+export const PLATFORM_DEFAULT_PUBLISHING_WINDOWS_UTC8: Record<PlatformId, PlatformPublishingWindowUtc8> = {
+  bilibili: { endMinute: 18 * 60 + 30, startMinute: 17 * 60 + 30 },
+  douyin: { endMinute: 20 * 60, startMinute: 18 * 60 },
+  github_release: { endMinute: 22 * 60, startMinute: 9 * 60 },
+  juejin: { endMinute: 22 * 60, startMinute: 9 * 60 },
+  qzone: { endMinute: 22 * 60, startMinute: 9 * 60 },
+  v2ex: { endMinute: 22 * 60, startMinute: 9 * 60 },
+  wechat_moments: { endMinute: 22 * 60, startMinute: 9 * 60 },
+  wechat_official: { endMinute: 22 * 60, startMinute: 9 * 60 },
+  weibo: { endMinute: 22 * 60, startMinute: 9 * 60 },
+  x: { daysOfWeek: [2, 3, 4], endMinute: 22 * 60, startMinute: 20 * 60 },
+  xiaohongshu: { endMinute: 21 * 60 + 30, startMinute: 20 * 60 },
 }

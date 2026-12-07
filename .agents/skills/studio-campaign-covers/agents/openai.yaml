@@ -1,4 +1,0 @@
-interface:
-  display_name: "Studio 多平台封面"
-  short_description: "从 Campaign 发布包生成多平台封面并返回可审计回执"
-  default_prompt: "使用 $studio-campaign-covers 为当前 Studio Campaign 生成各平台封面并准备导入回执。"

@@ -57,4 +57,12 @@ export default antfu({
       }],
     }],
   },
+}, {
+  files: ['apps/web/app/**/*.{ts,vue}'],
+  rules: {
+    'no-restricted-globals': ['error', {
+      name: '$fetch',
+      message: 'Import \'$fetch\' explicitly from \'ofetch\' instead of relying on Nuxt globals.',
+    }],
+  },
 })

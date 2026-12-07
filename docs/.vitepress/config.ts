@@ -39,7 +39,6 @@ export default defineConfig(withYunlefun({
       { text: '工作流总览', link: '/product/production-workflow' },
       { text: '配音与录音', link: '/product/voiceover-workflow' },
       { text: '视频制作 SOP', link: '/product/video-production-playbook' },
-      { text: '系统架构', link: '/architecture/repository-strategy' },
     ],
     sidebar: [
       {
@@ -73,20 +72,6 @@ export default defineConfig(withYunlefun({
           { text: '视觉风格初始化记录', link: '/product/video-style-initialization' },
           { text: '2.5D 静止系资产规范', link: '/product/still-motion-asset-spec' },
           { text: '语义色板约定', link: '/product/design-system/semantic-colors' },
-        ],
-      },
-      {
-        text: '架构与设计',
-        items: [
-          { text: '仓库策略', link: '/architecture/repository-strategy' },
-          { text: '内容与快照系统', link: '/architecture/content-system' },
-          { text: '云端同步与备份', link: '/architecture/cloud-sync' },
-          { text: 'Skill 契约边界', link: '/architecture/skill-contract' },
-          { text: '自动发布与审批边界', link: '/architecture/automatic-publication' },
-          { text: '认证与媒体资产', link: '/architecture/auth-and-assets' },
-          { text: 'Drive 直传流程', link: '/architecture/drive-direct-upload' },
-          { text: '企划归档规范', link: '/architecture/campaign-archives' },
-          { text: '工作台设计系统', link: '/architecture/design-system' },
         ],
       },
     ],

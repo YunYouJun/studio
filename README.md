@@ -10,9 +10,7 @@
 - `packages/core`：与界面和存储无关的 Project、Campaign、发布平台与 skill receipt 领域模型
 - `tools/voiceover`：`studio-voiceover` 本地离线 MLX 配音、强制对齐与自动化质量门禁子工具（MIT）
 - `docs`：基于 VitePress（`vitepress-theme-yunlefun`）的公开工作流、SOP 与系统架构文档站
-- `.agents/skills/studio-campaign-planning`：通过受限 API 管理候选池与全局近期队列
-- `skills/publish-content`：从项目事实生成多平台发布包并输出可回写回执
-- `docs/architecture`：系统边界、决策与后续集成设计
+- `.agents/skills/studio-campaign-distribution`：多平台发布波次、`UTC+8` 排期窗口与渠道包规范
 - `docs/product`：MVP 范围、视频制作 SOP、配音工作流与[设计系统规范](./docs/product/design-system/semantic-colors.md)
 
 Studio 采用本地优先（local-first）架构：Campaign 的控制记录、不可变工作区快照和审计回执存储在本地 `.studio/control/`，通过 `pnpm studio:sync`（或 `pnpm control:sync` / `assets:sync` / `references:sync`）与 Google Drive `YunYouJun-Videos/_shared/` 增量备份同步；飞书为主稿创作端，Studio 通过采纳工作流导入对应快照版本。视频、封面与参考素材等二进制仍由 Drive/COS 或 Google Drive 归档库持有。CloudBase、EdgeOne Makers、云乐坊 SSO 与旧 `studio-content` Git 仓库已全部退役。
@@ -105,7 +103,7 @@ pnpm build
               -> 生成平台发布包 -> 人工确认发布 -> 记录链接 -> 24h / 7d 复盘
 ```
 
-灵感、旁白与分镜草稿先记录在飞书，采用的制作稿通过「采用制作稿」写入 `.studio/control/` 不可变工作区快照并绑定 Studio 来源版本。知识库层级、每期笔记模板及 skill 交接见[飞书创作笔记工作流](./docs/product/creative-notes.md)，存储职责见[内容架构](./docs/architecture/content-system.md)。制作稿采用、ChatCut 交接、母版导入、审片和复盘的实际能力与验收状态见[制作工作流](./docs/product/production-workflow.md)。
+灵感、旁白与分镜草稿先记录在飞书，采用的制作稿通过「采用制作稿」写入 `.studio/control/` 不可变工作区快照并绑定 Studio 来源版本。知识库层级、每期笔记模板及 skill 交接见[飞书创作笔记工作流](./docs/product/creative-notes.md)。制作稿采用、ChatCut 交接、母版导入、审片和复盘的实际能力与验收状态见[制作工作流](./docs/product/production-workflow.md)。
 
 镜头设计、范例复用与返工复盘见[视频制作方法](./docs/product/video-production-playbook.md)及[按需填写模板](./docs/templates/video-production.md)，上游口播叙事与传播自检见[叙事与传播自检方法](./docs/product/storytelling-playbook.md)，相关要求已接入现有视频制作与分发 skills。
 
@@ -113,6 +111,6 @@ pnpm build
 
 ## Local runtime & Google Drive sync
 
-日常运行通过本机 `pnpm studio` 提供网页操作台、本地 Codex 调度、录音/降噪及视频工作流服务，完整边界与多端同步协议见 [`docs/architecture/content-system.md`](./docs/architecture/content-system.md)、[`docs/architecture/cloud-sync.md`](./docs/architecture/cloud-sync.md) 与 [`docs/architecture/auth-and-assets.md`](./docs/architecture/auth-and-assets.md)。
+日常运行通过本机 `pnpm studio` 提供网页操作台、本地 Codex 调度、录音/降噪及视频工作流服务，通过 `.studio/control/`、回环 Origin 检查与 `pnpm studio:sync` 管理控制状态与多端同步。
 
 需要在发布包准备完成时发送飞书审批卡片，可额外配置服务端变量 `NUXT_STUDIO_FEISHU_BOT_WEBHOOK_URL`。卡片只跳转到 Studio，人工批准仍由本地 Studio 操作台完成；配置与安全边界见 [`docs/operations/feishu-bot.md`](./docs/operations/feishu-bot.md)。

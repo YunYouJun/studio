@@ -1,4 +1,0 @@
-interface:
-  display_name: "Studio Campaign Planning"
-  short_description: "Manage Studio campaign candidates and planning queue"
-  default_prompt: "Use $studio-campaign-planning to review or update the Studio campaign candidate pool and planning queue."

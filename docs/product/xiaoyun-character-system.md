@@ -4,9 +4,9 @@
 
 小云的人物设定与可公开复用的基础素材由 [`YunYouJun/yun`](https://github.com/YunYouJun/yun) 维护。Studio 不复制这些二进制资源，只保存来源版本、资产标识和项目派生素材的引用。
 
-- 角色设定：`/Users/yunyou/repos/github.com/YunYouJun/yun/set.md`
-- 基础立绘：`/Users/yunyou/repos/github.com/YunYouJun/yun/images/yun-alpha.png`
-- 无发卡参考：`/Users/yunyou/repos/github.com/YunYouJun/yun/images/yun-no-hairpin.png`
+- 角色设定：`YunYouJun/yun/set.md`
+- 基础立绘：`YunYouJun/yun/images/yun-alpha.png`
+- 无发卡参考：`YunYouJun/yun/images/yun-no-hairpin.png`
 - 授权：CC BY-NC-SA 4.0；公开使用时遵循来源仓库的署名与非商业约束
 
 ## 扁平 Q 版动画资产与 Codex 调整

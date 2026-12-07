@@ -11,6 +11,9 @@
     "build": "pnpm -r --if-present run build",
     "craft-hub:register": "tsx packages/craft-hub-plugin-studio/src/register-host-extension.ts",
     "dev": "pnpm --filter @yunyoujun/studio-web run dev",
+    "docs:dev": "pnpm --filter @yunyoujun/studio-docs run docs:dev",
+    "docs:build": "pnpm --filter @yunyoujun/studio-docs run docs:build",
+    "docs:preview": "pnpm --filter @yunyoujun/studio-docs run docs:preview",
     "studio": "node scripts/start-studio.mjs",
     "generate": "pnpm --filter @yunyoujun/studio-web run generate",
     "lint": "eslint . --cache --concurrency=auto",
@@ -29,6 +32,7 @@
     "video:remotion:init": "node scripts/video/init-remotion.mjs",
     "video:stillness": "node scripts/video/stillness.mjs",
     "voiceover:generate": "node scripts/voiceover/generate.mjs",
+    "voiceover:mlx": "python3 tools/voiceover/run.py",
     "xiaoyun:motion": "pnpm --filter @yunyoujun/studio-xiaoyun-motion cli",
     "still:motion": "pnpm --filter @yunyoujun/studio-still-motion cli"
   },
@@ -46,6 +50,7 @@
     "vitest": "catalog:testing"
   },
   "simple-git-hooks": {
+    "commit-msg": "node scripts/check-commit-msg.mjs $1",
     "pre-commit": "pnpm lint-staged"
   },
   "lint-staged": {

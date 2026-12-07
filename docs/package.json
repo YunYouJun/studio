@@ -1,0 +1,16 @@
+{
+  "name": "@yunyoujun/studio-docs",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "docs:dev": "vitepress dev",
+    "docs:build": "vitepress build",
+    "docs:preview": "vitepress preview"
+  },
+  "devDependencies": {
+    "vitepress": "catalog:build",
+    "vitepress-theme-yunlefun": "catalog:build",
+    "vue": "catalog:frontend"
+  }
+}

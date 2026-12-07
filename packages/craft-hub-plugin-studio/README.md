@@ -28,7 +28,7 @@ pnpm craft-hub:register
 Or launch `craft-hub` directly with `--host-plugin`:
 
 ```bash
-craft-hub --host-plugin /Users/yunyou/repos/github.com/YunYouJun/studio/packages/craft-hub-plugin-studio/dist/index.js
+craft-hub --host-plugin ./packages/craft-hub-plugin-studio/dist/index.js
 ```
 
 ## Environment Variables

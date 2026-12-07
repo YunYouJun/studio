@@ -1,0 +1,131 @@
+{
+  "version": 1,
+  "output": {
+    "outDir": "build/audio",
+    "rawDir": "build/raw",
+    "manifest": "build/voice-manifest.json",
+    "srt": "build/voiceover.srt"
+  },
+  "models": {
+    "offline": true,
+    "language": "Chinese"
+  },
+  "ttsParams": {
+    "cfgScale": 3.8,
+    "temperature": 0.78,
+    "topP": 0.92,
+    "topK": 40,
+    "baseSeed": 45,
+    "maxTokens": 700
+  },
+  "pause": {
+    "thresh": 0.0035,
+    "maxPause": 0.28,
+    "keepLeft": 0.18,
+    "keepRight": 0.08,
+    "xfadeSec": 0.02,
+    "defaultSegmentGap": 0.26,
+    "tailPadSec": 0.22
+  },
+  "audio": {
+    "tempo": 1.06,
+    "sampleRate": 48000,
+    "highpassHz": 85,
+    "eqWarmFreq": 280,
+    "eqWarmGain": 1.2,
+    "eqDeessFreq": 4800,
+    "eqDeessGain": -1.5,
+    "targetLufs": -16.0,
+    "truePeak": -1.5,
+    "lra": 8.0,
+    "lipSyncFps": 30
+  },
+  "gates": {
+    "minTailMargin": 0.16,
+    "minEmdashGap": 0.16,
+    "minPunctGap": 0.12
+  },
+  "voiceAnchor": "年轻清甜有活力的少女普通话，吐字清晰干脆，句间轻松换气不拖音。",
+  "presets": {
+    "keynote": "模仿科技发布会主讲人的明快语调，节奏紧凑、带着一本正经搞笑吐槽的反差感。",
+    "warm": "卸下端着的架子，轻松自然又元气满满，像和朋友面对面安利一个好玩的小作品。"
+  },
+  "forbiddenTerms": [
+    "全网首发",
+    "史诗级"
+  ],
+  "clips": [
+    {
+      "id": "vo-01-hook",
+      "scene": "s01-hook",
+      "preset": "keynote",
+      "segments": [
+        "先别划走！你现在听到的配音，其实连着跑过好几道单元测试。",
+        "为了不让破折号把尾音吞掉，作者写了非对称裁静音。"
+      ],
+      "segmentGaps": [
+        0.28
+      ],
+      "ttsText": "先别划走！你现在听到的配音，其实连着跑过好几道单元测试——为了不让破折号把尾音吞掉，作者写了非对称裁静音。",
+      "captionPairs": [
+        [
+          "先别划走！你现在听到的配音，其实连着跑过好几道单元测试——",
+          "先别划走！你听到的配音，其实跑过好几道「单元测试」——"
+        ],
+        [
+          "为了不让破折号把尾音吞掉，作者写了非对称裁静音。",
+          "为了不吞掉尾音，给静音做了非对称裁剪。"
+        ]
+      ],
+      "instruct": "开场抛出反差，破折号后干净利落。",
+      "seeds": [
+        45,
+        47
+      ]
+    },
+    {
+      "id": "vo-02-pronounce",
+      "scene": "s02-pronounce",
+      "preset": "keynote",
+      "segments": [
+        "今天正式开源通用配音杰森规范。",
+        "让你在二点五D画面里，一口气对齐逐字字幕和嘴型。"
+      ],
+      "segmentGaps": [
+        0.26
+      ],
+      "ttsText": "今天正式开源通用配音杰森规范——让你在二点五D画面里，一口气对齐逐字字幕和嘴型。",
+      "captionPairs": [
+        [
+          "今天正式开源通用配音杰森规范——",
+          "今天开源通用配音 JSON 规范——"
+        ],
+        [
+          "让你在二点五D画面里，一口气对齐逐字字幕和嘴型。",
+          "在 2.5D 画面里，一键对齐逐字字幕与嘴型。"
+        ]
+      ],
+      "instruct": "「杰森规范」读得一本正经，结尾轻快收住。",
+      "seed": 45
+    },
+    {
+      "id": "vo-03-closing",
+      "scene": "s03-closing",
+      "preset": "warm",
+      "ttsText": "哈哈，好啦，模板和参数都放在仓库里，欢迎随时来试一试！",
+      "displayText": "好啦，模板和参数都放在仓库里，欢迎随时来试一试！",
+      "captionPairs": [
+        [
+          "哈哈，好啦，模板和参数都放在仓库里，",
+          "好啦，模板和参数都放在仓库里，"
+        ],
+        [
+          "欢迎随时来试一试！",
+          "欢迎随时来试一试！"
+        ]
+      ],
+      "instruct": "开头轻轻笑一声带出「哈哈，好啦」，温暖自然收尾。",
+      "seed": 49
+    }
+  ]
+}

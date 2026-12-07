@@ -118,7 +118,7 @@ Every platform draft must make the following reviewable:
 - body, caption, or thread outline;
 - cover/first-frame copy;
 - suggested tags;
-- public CTA link;
+- public CTA link (or in-platform search/interaction CTA on zero-URL platforms: Xiaohongshu, Douyin, and WeChat Channels; on Bilibili keep URLs in the video description and default to a zero-URL pinned comment);
 - stable Drive asset IDs, never expiring signed URLs;
 - claims or fields still requiring user confirmation;
 - final manual publish checklist.

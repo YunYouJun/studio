@@ -2,9 +2,9 @@
 
 ## Source of truth
 
-Every project update is one campaign. Platform copy is a variant of that campaign, not a separate document tree. Feishu holds exploratory creative notes; the private Git content repository holds adopted production text, and Studio stores its exact revision pointers and operational state. Reusable public methods and sanitized retrospectives are exported to `YunYouJun/docs` only after review.
+Every project update is one campaign. Platform copy is a variant of that campaign, not a separate document tree. Feishu holds exploratory creative notes; local Studio (`.studio/control/`, synced to Google Drive via `pnpm control:sync`) holds adopted production snapshots, revision pointers, and operational state. Reusable public methods and sanitized retrospectives are exported to `YunYouJun/docs` only after review.
 
-Before production, follow [飞书创作笔记与 Studio 交接](./creative-notes.md): link the episode note in the Campaign Brief, adopt the selected script/storyboard into Git, and bind the resulting source revision before invoking production skills. Later Feishu edits remain proposals until adopted into a new production revision.
+Before production, follow [飞书创作笔记与 Studio 交接](./creative-notes.md): link the episode note in the Campaign Brief, adopt the selected script/storyboard into local Studio, and bind the resulting source revision before invoking production skills. Later Feishu edits remain proposals until adopted into a new production revision.
 
 ## Per-platform lifecycle
 
@@ -32,10 +32,11 @@ The supported platform set is GitHub Release, X, V2EX, Weibo, WeChat Official Ac
 | V2EX | authentic builder retrospective, current technical proof, direct links and specific feedback questions |
 | Weibo | self-contained Chinese short post, approved visual or short Demo, direct link and limited topics |
 | WeChat Official Account | full Chinese narrative, share summary, responsibility boundary, Agent Skill guide and project links |
-| Xiaohongshu | durable `note` or `video-note` format, natural search title, first-image copy, ordered media plan, scannable body, topics and in-platform interaction CTA; copy, comments, covers, and video frames/audio must remain strictly free of external URLs, bare domains, contact info, and off-platform CTAs |
+| Xiaohongshu | durable `note` or `video-note` format, natural search title, first-image copy, ordered media plan, scannable body, topics and in-platform interaction CTA; copy, comments, covers, and video frames/audio must remain strictly free of external URLs, bare domains, QR codes, contact info, and off-platform CTAs |
 | Juejin | problem-led technical article with commands, integration paths, build results and visual verification; optional until evidence is complete |
-| Douyin | immediate hook, short spoken or shot structure, concise caption, first-frame copy |
-| Bilibili | durable `dynamic` or `video` format; a dynamic stores ordered image references, while video keeps its cover, description and chapter cues |
+| Douyin | immediate hook, short spoken or shot structure, concise caption, first-frame copy; keep captions, comments, and replies free of external URLs, bare domains, QR codes, contact handles, and off-platform redirect wording, and reuse the clean video export when available |
+| Bilibili | durable `dynamic` or `video` format; a dynamic stores ordered image references, while video keeps its cover, description (where full GitHub/docs URLs belong) and chapter cues, defaulting to a zero-URL pinned comment to avoid Avalon shadow-hiding |
+| WeChat Channels (optional) | short title, clean caption, series collection, and optional same-entity Official Account `扩展链接`; reuse the clean video export when available and keep captions/comments free of external URLs, QR codes, contact handles, and incentivized-engagement wording |
 
 ## Studio interface
 

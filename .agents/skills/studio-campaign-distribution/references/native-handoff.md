@@ -21,7 +21,7 @@ Example local evidence for a scheduled or pending item:
 ### Bilibili
 
 - **Covers & tags**: Upload and verify independent 4:3 recommendation and 16:9 profile covers per the [native cover procedure](../../studio-campaign-covers/references/contract.md#bilibili-native-upload-covers). Prune irrelevant auto-added tags, and wait for each tag chip's validation before adding the next (rapid Enter drops tags).
-- **Links & pinned comments**: Keep GitHub / personal open-source docs links and install commands in the video description (`简介`), avoiding short-link redirects, contact handles, or group IDs. Because multiple `https://` URLs in comments can trigger silent comment-hiding (self-visible only), default to a **zero-URL pinned comment** directing readers to the description plus a concrete discussion prompt; if a direct link is pinned, keep it to one canonical URL and verify public visibility in a logged-out window.
+- **Links & pinned comments**: Community experience (including `biliSendCommAntifraud` / Avalon shadowban observations) and our own releases indicate that full GitHub / personal open-source docs URLs and CLI install commands belong in the **video description (`简介`)** (avoiding short-link redirects, contact handles, and group IDs). Posting external URLs in comments—especially alongside trigger words like `源码`, `下载`, `自取`, `群`, or `点击链接`—frequently triggers silent Avalon shadow-hiding (`仅自己可见` / `吞评`). Default to a **zero-URL pinned comment** pointing viewers to the description (or a plain search cue such as `GitHub 搜 YunYouJun/<repo>`) plus a concrete discussion prompt; whenever a pinned comment contains a URL or sensitive trigger wording, verify public visibility in a logged-out / incognito window immediately after posting.
 - **Native scheduling**: Prefer creator-center native scheduling (typically `2h` to `15d` ahead) targeting `17:30–18:30 UTC+8`.
 - **Studio endpoints & canonical URL**:
   - Issue lease: `POST /api/campaigns/:id/publications/bilibili/lease`
@@ -31,9 +31,15 @@ Example local evidence for a scheduled or pending item:
 
 ### Douyin
 
-- **Anti-diversion & links**: Douyin treats external URLs and bare domains in captions or comments as non-clickable off-platform diversion (frequently shadow-hiding comments or throttling reach). Never paste `http(s)://` URLs, bare domains, QR codes, or contact handles in Douyin captions or comments; refer naturally to the product/open-source name and end with an in-platform engagement prompt.
+- **Anti-diversion & links**: Official Douyin off-platform diversion rules strictly prohibit external URLs (`http(s)://`, bare domains), QR codes, contact handles/group IDs (including homophones), and off-platform redirect wording (`看主页领`, `私信发链接`) in captions, comments, and replies—violating items risk shadow-hiding, reach throttling, or account strikes, and links are non-clickable anyway. Refer naturally to the product or open-source name and end with an in-platform engagement prompt.
+- **Video-frame OCR risk**: Douyin's visual/OCR moderation also scans video frames (especially closing CTA cards and QR codes) during initial review and breakout re-checks. Even though a casual screen-recorded browser bar may pass initial review, **prefer reusing the Xiaohongshu clean export on Douyin** whenever a clean variant is already rendered (or ensure Douyin masters omit QR codes and prominent end-card bare URLs).
 - **Image posts (`发布图文`)**: Observed creator-form constraints (2026-10-03; recheck live UI): separate title ≤ 20 characters, ≤ 5 native topics, `3:4` or `4:3` images recommended; verify both first image and listing cover separately while preserving approved caption meaning if topics are trimmed.
 - **Native scheduling**: Creator center supports native scheduling for video and image posts (typically `2h` to `14d` ahead); target `18:00–20:00 UTC+8`.
+
+### WeChat Channels (`视频号`)
+
+- **Anti-diversion & official links**: Never paste external URLs, bare domains, QR codes, contact handles, third-party redirect tricks, or incentivized-engagement prompts (`点赞抽奖`/`评论送资料`) in captions or comments. The only compliant deep-reading link slot is the official same-entity Official Account `扩展链接`, which must directly match the video topic and must not cut the video short to coerce clicks.
+- **Covers & scheduling**: Supply independent `3:4` profile card and `4:3` share card covers when available, set truthful AI content declaration and collection membership (`小云梦工坊`), and schedule for `20:00–22:00 UTC+8`.
 
 ### Xiaohongshu
 

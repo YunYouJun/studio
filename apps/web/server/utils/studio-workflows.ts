@@ -19,6 +19,7 @@ import {
   getCampaignSourceRevision,
   getMissingPublicationPackFields,
   getPublicationQueueBlockers,
+  getXiaohongshuAntiDiversionViolations,
   invalidatePublicationApprovals,
   isPublicationApprovedForPublish,
   isPublicationPackCurrent,
@@ -120,6 +121,17 @@ function assertPlatformPackRequirements(campaign: Campaign, platform: PlatformId
       message: `${PLATFORM_LABELS[platform]} publication pack is missing or invalid: ${missingFields.join(', ')}`,
       statusCode: 400,
     })
+  }
+
+  if (platform === 'xiaohongshu') {
+    const violations = getXiaohongshuAntiDiversionViolations(input)
+    if (violations.length > 0) {
+      const summary = violations.map(item => `${item.field}(${item.reason}: ${item.match})`).join(', ')
+      throw createError({
+        message: `${PLATFORM_LABELS[platform]} publication pack violates anti-diversion rules: ${summary}`,
+        statusCode: 400,
+      })
+    }
   }
 
   if ((platform !== 'bilibili' && !isSocialDynamicPlatform(platform)) || !input.format)

@@ -2,6 +2,12 @@ import type { Campaign, PlatformId, Publication } from './types'
 import { isPublicationPackCurrent } from './content'
 
 export type RequiredPlatformPackField = 'assetIds' | 'coverText' | 'ctaText' | 'format' | 'tags'
+export {
+  getXiaohongshuAntiDiversionViolations,
+  type XiaohongshuAntiDiversionField,
+  type XiaohongshuAntiDiversionReason,
+  type XiaohongshuAntiDiversionViolation,
+} from './xiaohongshu-anti-diversion'
 
 export function isSocialDynamicPlatform(platform: PlatformId): boolean {
   return platform === 'qzone' || platform === 'wechat_moments'

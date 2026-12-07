@@ -116,4 +116,21 @@ describe('publish-content receipt builder', () => {
       warnings: ['The project source could not be verified.'],
     })
   })
+
+  it('rejects Xiaohongshu outputs containing anti-diversion violations', async () => {
+    const paths = await createFixture({
+      outputs: [{
+        body: '点击 https://dao.yunle.fun 或搜官网',
+        label: 'Xiaohongshu publish pack',
+        platform: 'xiaohongshu',
+        value: '.studio/publish/xiaohongshu-launch/2026-08-07/xiaohongshu.md',
+      }],
+      status: 'requires_action',
+      summary: 'Prepared a Xiaohongshu note pack',
+    })
+
+    await expect(execFileAsync(process.execPath, [scriptPath.pathname, '--campaign', paths.campaignPath, '--pack', paths.packPath, '--output', paths.outputPath]))
+      .rejects
+      .toMatchObject({ stderr: expect.stringContaining('violates Xiaohongshu anti-diversion rules') })
+  })
 })

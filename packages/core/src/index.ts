@@ -45,12 +45,18 @@ export {
   getMissingPublicationPackFields,
   getPublicationQueueBlockers,
   getPublicationWaveIndex,
+  getXiaohongshuAntiDiversionViolations,
   invalidatePublicationApprovals,
   isPublicationApprovedForPublish,
   isPublicationQueueUnlocked,
   isSocialDynamicPlatform,
 } from './publications'
-export type { RequiredPlatformPackField } from './publications'
+export type {
+  RequiredPlatformPackField,
+  XiaohongshuAntiDiversionField,
+  XiaohongshuAntiDiversionReason,
+  XiaohongshuAntiDiversionViolation,
+} from './publications'
 export {
   defaultContentSeries,
   getNextSeriesEpisodeNumber,

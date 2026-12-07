@@ -257,6 +257,15 @@ describe('studio publication workflow', () => {
     })).toThrow('已发布的平台记录已锁定')
   })
 
+  it('rejects Xiaohongshu packs containing external URLs, bare domains, or off-platform CTAs', () => {
+    const campaign = createPreparedXiaohongshuCampaign()
+    const pack = campaign.publications[0]!.pack!
+    expect(() => prepareCampaignPublication(campaign, 4, 'xiaohongshu', {
+      ...pack,
+      body: '完整版去官网 dao.yunle.fun 下载',
+    })).toThrow('violates anti-diversion rules')
+  })
+
   it('prepares an immutable pack from attached assets', () => {
     const update = prepareCampaignPublication(createCampaign(), 3, 'x', {
       artifactRef: 'drive://ak-ui/x-pack.json',

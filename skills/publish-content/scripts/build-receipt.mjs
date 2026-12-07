@@ -8,6 +8,7 @@ import {
   RECEIPT_ARTIFACT_KINDS,
   RECEIPT_STATUSES,
 } from '../../../packages/core/src/constants.ts'
+import { getXiaohongshuAntiDiversionViolations } from '../../../packages/core/src/xiaohongshu-anti-diversion.ts'
 
 const allowedStatuses = new Set(RECEIPT_STATUSES)
 const allowedPlatforms = new Set(PLATFORM_IDS)
@@ -121,6 +122,19 @@ function validatePack(pack, targetPlatforms = []) {
       const parsedUrl = new URL(output.url)
       if (!['http:', 'https:'].includes(parsedUrl.protocol))
         throw new Error(`pack.outputs[${index}].url must use HTTP or HTTPS`)
+    }
+    if (output.platform === 'xiaohongshu') {
+      const violations = getXiaohongshuAntiDiversionViolations({
+        body: output.body ?? (typeof output.value === 'string' && !output.value.startsWith('.') && !output.value.includes('/') ? output.value : undefined),
+        coverText: output.coverText,
+        ctaText: output.ctaText,
+        tags: Array.isArray(output.tags) ? output.tags : undefined,
+        title: output.title,
+      })
+      if (violations.length > 0) {
+        const summary = violations.map(item => `${item.field}(${item.reason}: ${item.match})`).join(', ')
+        throw new Error(`pack.outputs[${index}] violates Xiaohongshu anti-diversion rules: ${summary}`)
+      }
     }
   }
 

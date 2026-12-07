@@ -4,6 +4,7 @@ import {
   getMissingPublicationPackFields,
   getPublicationQueueBlockers,
   getPublicationWaveIndex,
+  getXiaohongshuAntiDiversionViolations,
   invalidatePublicationApprovals,
   isPublicationApprovedForPublish,
   isPublicationQueueUnlocked,
@@ -180,5 +181,33 @@ describe('publication approval gate', () => {
     campaign.publications[1]!.status = 'published'
     campaign.publications[2]!.status = 'published'
     expect(isPublicationQueueUnlocked(campaign, 'douyin')).toBe(true)
+  })
+
+  it('detects Xiaohongshu anti-diversion violations across copy fields', () => {
+    expect(getXiaohongshuAntiDiversionViolations({
+      title: '今天做了个小工具',
+      body: '记录一下创作过程，欢迎在评论区聊聊想法。',
+      coverText: '创作工作台实录',
+      ctaText: '你平时最卡哪一步？',
+      ctaUrl: 'https://yunyoujun.cn/studio',
+      tags: ['独立开发', '创作工具'],
+    })).toEqual([])
+
+    const violations = getXiaohongshuAntiDiversionViolations({
+      title: '访问 https://dao.yunle.fun 看源码',
+      body: '详情去官网，或者看 github.com/YunYouJun/studio',
+      coverText: '私信领链接',
+      ctaText: '加微信进群',
+      tags: ['app.yunle.fun'],
+    })
+
+    expect(violations).toEqual(expect.arrayContaining([
+      { field: 'title', match: 'https://dao.yunle.fun', reason: 'external_url' },
+      { field: 'body', match: '去官网', reason: 'off_platform_cta' },
+      { field: 'body', match: 'github.com/YunYouJun/studio', reason: 'bare_domain' },
+      { field: 'coverText', match: '私信领链接', reason: 'off_platform_cta' },
+      { field: 'ctaText', match: '加微信', reason: 'contact_or_qr' },
+      { field: 'tags', match: 'app.yunle.fun', reason: 'bare_domain' },
+    ]))
   })
 })

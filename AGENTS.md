@@ -2,7 +2,7 @@
 
 ## Project overview
 
-YunYouJun Studio is a private creator operations workbench.
+YunYouJun Studio is a local-first creator operations workbench.
 
 - Architecture: pnpm workspace with one Nuxt 4 app and small internal domain packages
 - Web app: `apps/web`

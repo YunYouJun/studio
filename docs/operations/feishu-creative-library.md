@@ -18,17 +18,17 @@ Studio 新增 `/creative` 创作库入口，功能开关默认关闭。代码提
 
 ## 专用 Base 与字段
 
-2026-09-17 用户确认后，已以「云游君」用户身份创建[小云梦工坊 · 创作数据](https://yunlefun.feishu.cn/base/UFucbCCddaqf3Msj2Bpc8Oh3nNb)，没有修改愿望分镜试填表或迁移旧数据。
+2026-09-17 已创建专用飞书多维表格「小云梦工坊 · 创作数据」（实际 URL 与坐标保存在本地 `.env` 与私有工作区，不提交至公开仓库），未修改其他试填表或迁移旧数据。
 
-- Base：`UFucbCCddaqf3Msj2Bpc8Oh3nNb`
-- 项目表：`tbllrlpf8ATlhnGW`
-- 选题表：`tblPyvomIUZbLCZT`
-- 选题「创作看板」：`vewYTUIWzn`，按创作阶段分组；默认表格视图仍保留完整字段。
+- Base：`<飞书多维表格 Base Token>`
+- 项目表：`<项目表 Table ID>`
+- 选题表：`<选题表 Table ID>`
+- 选题「创作看板」：`<创作看板 View ID>`，按创作阶段分组；默认表格视图仍保留完整字段。
 - 首次回读：两表均为 8 个约定字段，业务记录尚未导入。新建过程由 CLI 替换了平台自动生成的空白默认表，不涉及原有用户数据。
 
-**应用授权与 CLI 真实读写已通过（2026-09-17）：** 用户完成 `docs:permission.member:retrieve` / `docs:permission.member:create` 增量授权后，仅将应用 `cli_aa2279ebcd385be0`（云游君的飞书 CLI）加入这张 Base 为编辑协作者，回读成员列表确认 `appid + edit`。没有修改公共访问权限或其他文档协作者。此前新增的 `91403` 资源权限阻塞已解决。
+**应用授权与 CLI 真实读写已通过（2026-09-17）：** 用户完成 `docs:permission.member:retrieve` / `docs:permission.member:create` 增量授权后，仅将飞书自建应用（`<飞书自建应用 App ID>`）加入这张 Base 为编辑协作者，回读成员列表确认 `appid + edit`。没有修改公共访问权限或其他文档协作者。此前新增的 `91403` 资源权限阻塞已解决。
 
-bot 身份已成功新增、更新并回读选题验收记录 `recvvpq2qQVKr3`，业务ID `75cc307f-b6d3-4c01-a928-a1a9b53da417`，名称「[接入验收] Studio 飞书读写测试」，阶段「已归档」，初次 CLI 回读 revision 5。记录保留作为接入证据，不是正式选题，不触发制作或发布；没有删除或迁移原有数据。
+bot 身份已成功新增、更新并回读一条测试验收选题记录，名称「[接入验收] Studio 飞书读写测试」，阶段「已归档」，初次 CLI 回读 revision 5。记录保留作为接入证据，不是正式选题，不触发制作或发布；没有删除或迁移原有数据。
 
 Studio 适配器现已对齐已授权的 `base/v3`：矩阵响应、offset 分页、单选数组、`batch_get`、直接字段映射 POST/PATCH 与写后回读。旧 `bitable/v1` 所需额外 scope 无需申请。用户明确授权后，已从登录中的飞书开发者后台读取当前应用 App Secret，直接写入 Git 忽略的 `apps/web/.env`，没有在终端或对话中输出；同时填入应用 ID、Base/表坐标及从现有唯一允许用户与自动化用户交叉确认的所有者 UID。凭据经飞书鉴权接口验证，文件权限为 `0600`，创作库开关已启用。浏览器剪贴板中的临时密钥随后已清空。
 
@@ -57,16 +57,16 @@ Studio 适配器现已对齐已授权的 `base/v3`：矩阵响应、offset 分�
 
 1. 使用飞书企业自建应用，开通读取、新增、更新多维表格记录所需权限，并完成适用的应用发布/管理员授权。
 2. 将应用作为专用 Base 的协作者，授予所需编辑权限；API 权限与文档资源授权缺一不可。桌面 `lark-cli` 的用户登录不等于 Studio 服务端已授权。
-3. 本地开发在 `apps/web/.env` 中配置下列变量；部署时使用服务端环境变量或秘密管理。已知非敏感坐标如下，只需自行填写 App Secret 与 Studio 所有者 UID。UID 指 Studio 登录会话的用户 ID，不是飞书 open_id。不要提交凭据，不要在前端 `public` runtimeConfig 中传递凭据；不要通过聊天发送密钥，也不从 CLI 的安全存储导出密钥。
+3. 本地开发在 `apps/web/.env` 中配置下列变量；部署时使用服务端环境变量或秘密管理。请自行填写应用 ID、App Secret、Base/表坐标与 Studio 所有者 UID。UID 指 Studio 登录会话的用户 ID，不是飞书 open_id。不要提交凭据，不要在前端 `public` runtimeConfig 中传递凭据；不要通过聊天发送密钥，也不从 CLI 的安全存储导出密钥。
 
 ```dotenv
 NUXT_STUDIO_CREATIVE_DRIVER=feishu
 NUXT_STUDIO_CREATIVE_OWNER_UID=<当前 Studio 登录用户 UID>
-NUXT_STUDIO_FEISHU_APP_ID=cli_aa2279ebcd385be0
+NUXT_STUDIO_FEISHU_APP_ID=<飞书自建应用 App ID>
 NUXT_STUDIO_FEISHU_APP_SECRET=<自建应用密钥>
-NUXT_STUDIO_FEISHU_BASE_TOKEN=UFucbCCddaqf3Msj2Bpc8Oh3nNb
-NUXT_STUDIO_FEISHU_PROJECTS_TABLE_ID=tbllrlpf8ATlhnGW
-NUXT_STUDIO_FEISHU_TOPICS_TABLE_ID=tblPyvomIUZbLCZT
+NUXT_STUDIO_FEISHU_BASE_TOKEN=<飞书多维表格 Base Token>
+NUXT_STUDIO_FEISHU_PROJECTS_TABLE_ID=<项目表 Table ID>
+NUXT_STUDIO_FEISHU_TOPICS_TABLE_ID=<选题表 Table ID>
 ```
 
 4. 重启服务并登录指定所有者。配置关闭返回“未启用”；不完整配置返回错误，不能显示假成功空看板。非所有者不可访问，保存需同源会话；`NUXT_STUDIO_READ_ONLY=true` 时暂停编辑但可读取与导出。

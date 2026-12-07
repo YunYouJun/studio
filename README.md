@@ -1,17 +1,19 @@
 # YunYouJun Studio
 
-云游君的私有创作运营工作台。它管理内容项目、下一步动作、发布记录和效果复盘，并把适合自动化的单步流程交给 skills 执行。
+云游君的开源本地优先（local-first）创作运营工作台（MIT 协议）。它管理内容项目、下一步动作、发布记录和效果复盘，沉淀了本地 MLX 配音流水线与可复现视频工程能力，并把适合自动化的单步流程交给 skills 执行。
 
-> This repository is private by design. 可公开复用的运营方法、发布复盘与使用说明应整理后同步到 `YunYouJun/docs`，而不是直接公开本仓库的运行数据。
+> 本仓库开源代码与公开工作流文档（`.studio/` 个人运行时控制数据、飞书私有创作笔记、`.env*` 凭据以及 Drive/COS 二进制媒体资产均保留在本地或私有存储，永不提交至 Git）。
 
 ## Scope
 
 - `apps/web`：Nuxt 4 本地工作台（运行于回环地址 `http://localhost:3000`）
 - `packages/core`：与界面和存储无关的 Project、Campaign、发布平台与 skill receipt 领域模型
+- `tools/voiceover`：`studio-voiceover` 本地离线 MLX 配音、强制对齐与自动化质量门禁子工具（MIT）
+- `docs`：基于 VitePress（`vitepress-theme-yunlefun`）的公开工作流、SOP 与系统架构文档站
 - `.agents/skills/studio-campaign-planning`：通过受限 API 管理候选池与全局近期队列
 - `skills/publish-content`：从项目事实生成多平台发布包并输出可回写回执
 - `docs/architecture`：系统边界、决策与后续集成设计
-- `docs/product`：MVP 范围、路线图与[设计系统规范](./docs/product/design-system/semantic-colors.md)
+- `docs/product`：MVP 范围、视频制作 SOP、配音工作流与[设计系统规范](./docs/product/design-system/semantic-colors.md)
 
 Studio 采用本地优先（local-first）架构：Campaign 的控制记录、不可变工作区快照和审计回执存储在本地 `.studio/control/`，通过 `pnpm studio:sync`（或 `pnpm control:sync` / `assets:sync` / `references:sync`）与 Google Drive `YunYouJun-Videos/_shared/` 增量备份同步；飞书为主稿创作端，Studio 通过采纳工作流导入对应快照版本。视频、封面与参考素材等二进制仍由 Drive/COS 或 Google Drive 归档库持有。CloudBase、EdgeOne Makers、云乐坊 SSO 与旧 `studio-content` Git 仓库已全部退役。
 

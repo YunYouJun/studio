@@ -43,8 +43,8 @@ Keep one approved factual narrative (dates, project identity, Agent Skill comman
 | WeChat Official Account | Complete Chinese narrative | Title, share summary, chronological body, boundary, Agent Skill guide, links | Retain full context for relationship-based sharing. |
 | Xiaohongshu | Visual story & search | Searchable title, first-image copy, ordered media, scannable body, topics, CTA | Pin first asset hash; check cover crop and native scheduling; verify title, body, cover, video frames/subtitles/VO, and comments contain zero external URLs, domains, contact info, or off-platform CTAs. See [native handoff](native-handoff.md#xiaohongshu). |
 | Juejin | Optional technical long tail | Problem-led title, architecture/integration paths, commands/code, build & visual verification | Rewrite WeChat article as tutorial; keep optional until integration evidence exists. |
-| Douyin | Visual series or vertical proof | Image post (`发布图文`) or 9:16 video with 1s hook, shot plan, short caption, first-frame copy, safe zones | Reframe 9:16 rather than shrinking 16:9; show Skill/paths in 8–10s when relevant. See [native handoff](native-handoff.md#douyin). |
-| Bilibili | Visual launch or full explanation | `dynamic` (ordered pinned images) or `video` (title, full description, chapters/Demo cues, 4:3+16:9 covers, pinned comment) | Reuse 16:9 master; keep source links/install command in description or pinned comment. See [native handoff](native-handoff.md#bilibili). |
+| Douyin | Visual series or vertical proof | Image post (`发布图文`) or 9:16 video with 1s hook, shot plan, short caption, first-frame copy, safe zones | Reframe 9:16 rather than shrinking 16:9; show Skill/paths in 8–10s when relevant; never put external URLs, bare domains, QR codes, or contact handles in captions or comments. See [native handoff](native-handoff.md#douyin). |
+| Bilibili | Visual launch or full explanation | `dynamic` (ordered pinned images) or `video` (title, full description, chapters/Demo cues, 4:3+16:9 covers, pinned comment) | Reuse 16:9 master; keep source links/install commands in description, and default to a zero-URL pinned comment pointing to the description (or verify incognito visibility if pinning a single canonical URL). See [native handoff](native-handoff.md#bilibili). |
 
 ## 小云梦工坊 series
 
@@ -60,11 +60,11 @@ QQ-group promotion is a downstream handoff, never a `PlatformId`, `targetPlatfor
 
 ## Pre-approval checklist
 
-1. Verify dates, links, commands, scope, trademark relationship, and claims against `sourceRevision`.
+1. Verify dates, links, commands, upstream npm/GitHub/store release versions, scope, trademark relationship, and claims against `sourceRevision`.
 2. Confirm title, opening, body, CTA, tags, media plan, and recommended `scheduledAt` (`UTC+8`) fit each target platform.
 3. Confirm every referenced asset exists in Drive/COS with matching SHA-256.
 4. Inspect Studio's simulated preview for title length, first-screen density, tags, CTA, and media order (composition check only, not proof of native rendering).
 5. Confirm later waves stay blocked until earlier-wave canonical URLs are recorded.
 6. Confirm Studio holds final approval and receipts; indeterminate external responses stop the queue and forbid blind retries.
-7. For Xiaohongshu, verify anti-off-platform-diversion compliance across title, body, pinned comments, cover image, and video frames/subtitles/audio (zero URLs, bare domains, QR codes, contact info, or off-platform CTAs).
+7. Verify anti-diversion compliance: Xiaohongshu zero URLs/domains/QR codes/contact info/off-platform CTAs across every surface (including video frames/subtitles/audio); Douyin zero external URLs/bare domains/QR codes in captions and comments; Bilibili links placed in description with a zero-URL (or single-URL incognito-verified) pinned comment.
 8. For QQ-group handoffs, confirm a canonical URL, self-contained intro, and exclusion from queue completion.

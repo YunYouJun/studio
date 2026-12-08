@@ -67,7 +67,7 @@ class GateConfig:
     min_tail_margin: float = 0.16
     min_emdash_gap: float = 0.16
     min_punct_gap: float = 0.12
-    max_tail_rms: float = 0.035
+    max_tail_rms: float = 0.025
     max_tokens: int = 700
     min_cps: float | None = None
     max_cps: float | None = None
@@ -277,7 +277,7 @@ def load_project_spec(spec_path: Path) -> ProjectSpec:
         min_tail_margin=float(gates_raw.get("minTailMargin", 0.16)),
         min_emdash_gap=float(gates_raw.get("minEmdashGap", 0.16)),
         min_punct_gap=float(gates_raw.get("minPunctGap", 0.12)),
-        max_tail_rms=float(gates_raw.get("maxTailRms", 0.035)),
+        max_tail_rms=float(gates_raw.get("maxTailRms", 0.025)),
         max_tokens=int(gates_raw.get("maxTokens", max_tokens)),
         min_cps=float(gates_raw["minCps"]) if gates_raw.get("minCps") is not None else None,
         max_cps=float(gates_raw["maxCps"]) if gates_raw.get("maxCps") is not None else None,

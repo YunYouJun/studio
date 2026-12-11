@@ -9,7 +9,7 @@ from pathlib import Path
 import re
 from typing import Any
 
-from .gates import check_unsupported_tags
+from .gates import check_unsupported_tags, find_tag_aware_substring, has_spoken_narration
 
 _ENV_VAR_RE = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
 
@@ -71,6 +71,7 @@ class GateConfig:
     max_tokens: int = 700
     min_cps: float | None = None
     max_cps: float | None = None
+    allowed_tags: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -273,6 +274,16 @@ def load_project_spec(spec_path: Path) -> ProjectSpec:
     )
 
     gates_raw = raw.get("gates") or {}
+    raw_allowed_tags = gates_raw.get("allowedTags")
+    if raw_allowed_tags is None:
+        allowed_tags: list[str] = []
+    elif not isinstance(raw_allowed_tags, list) or any(
+        not isinstance(item, str) for item in raw_allowed_tags
+    ):
+        raise ValueError("gates.allowedTags must be a list of strings")
+    else:
+        allowed_tags = [item.strip() for item in raw_allowed_tags if item.strip()]
+
     gates = GateConfig(
         min_tail_margin=float(gates_raw.get("minTailMargin", 0.16)),
         min_emdash_gap=float(gates_raw.get("minEmdashGap", 0.16)),
@@ -281,6 +292,7 @@ def load_project_spec(spec_path: Path) -> ProjectSpec:
         max_tokens=int(gates_raw.get("maxTokens", max_tokens)),
         min_cps=float(gates_raw["minCps"]) if gates_raw.get("minCps") is not None else None,
         max_cps=float(gates_raw["maxCps"]) if gates_raw.get("maxCps") is not None else None,
+        allowed_tags=allowed_tags,
     )
 
     output_raw = raw.get("output") or {}
@@ -395,12 +407,6 @@ def validate_spec(spec: ProjectSpec) -> list[ValidationError]:
         errors.append(ValidationError(clip_id=None, field="clips", message="must contain at least one clip"))
         return errors
 
-    special_tokens_path = (
-        Path(spec.models.tts_model) / "special_tokens_map.json"
-        if spec.models.tts_model
-        else None
-    )
-
     seen_ids: set[str] = set()
     for idx, clip in enumerate(spec.clips):
         if not clip.id:
@@ -412,6 +418,32 @@ def validate_spec(spec: ProjectSpec) -> list[ValidationError]:
 
         if not clip.tts_text:
             errors.append(ValidationError(clip_id=clip.id, field="ttsText", message="ttsText must not be empty"))
+        elif not has_spoken_narration(clip.tts_text):
+            errors.append(
+                ValidationError(
+                    clip_id=clip.id,
+                    field="ttsText",
+                    message="ttsText must contain spoken narration beyond inline [...] tags",
+                )
+            )
+
+        for s_idx, seg in enumerate(clip.segments):
+            if not seg.tts_text:
+                errors.append(
+                    ValidationError(
+                        clip_id=clip.id,
+                        field=f"segments[{s_idx}]",
+                        message="segment ttsText must not be empty",
+                    )
+                )
+            elif not has_spoken_narration(seg.tts_text):
+                errors.append(
+                    ValidationError(
+                        clip_id=clip.id,
+                        field=f"segments[{s_idx}]",
+                        message="segment must contain spoken narration beyond inline [...] tags",
+                    )
+                )
 
         if clip.preset and clip.preset not in spec.presets:
             errors.append(
@@ -461,11 +493,22 @@ def validate_spec(spec: ProjectSpec) -> list[ValidationError]:
                         )
                     )
 
-        # Sequential captionPairs alignment substring check
+        # Sequential captionPairs alignment substring check (tag-aware so cues never anchor inside [...])
         cursor = 0
-        for c_idx, (align_sub, _) in enumerate(clip.caption_pairs):
-            pos = clip.tts_text.find(align_sub, cursor)
-            if pos < 0:
+        for c_idx, (align_sub, display_sub) in enumerate(clip.caption_pairs):
+            if display_sub.strip() and not has_spoken_narration(align_sub):
+                errors.append(
+                    ValidationError(
+                        clip_id=clip.id,
+                        field=f"captionPairs[{c_idx}]",
+                        message=(
+                            f"align substring {align_sub!r} for visible caption must include "
+                            "spoken narration beyond [...] tags"
+                        ),
+                    )
+                )
+            span = find_tag_aware_substring(clip.tts_text, align_sub, cursor)
+            if span is None:
                 errors.append(
                     ValidationError(
                         clip_id=clip.id,
@@ -474,14 +517,18 @@ def validate_spec(spec: ProjectSpec) -> list[ValidationError]:
                     )
                 )
             else:
-                cursor = pos + len(align_sub)
+                cursor = span[1]
 
         # Inline control tag check across ttsText and each segment
         texts_to_check = [("ttsText", clip.tts_text)] + [
             (f"segments[{s_idx}]", seg.tts_text) for s_idx, seg in enumerate(clip.segments)
         ]
         for field_name, txt in texts_to_check:
-            for violation in check_unsupported_tags(clip.id, txt, special_tokens_path=special_tokens_path):
+            for violation in check_unsupported_tags(
+                clip.id,
+                txt,
+                allowed_tags=spec.gates.allowed_tags,
+            ):
                 errors.append(ValidationError(clip_id=clip.id, field=field_name, message=violation.message))
 
     return errors

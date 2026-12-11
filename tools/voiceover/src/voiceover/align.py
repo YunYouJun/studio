@@ -10,6 +10,7 @@ from typing import Any, Protocol
 import numpy as np
 import soundfile as sf
 
+from .gates import find_tag_aware_substring, strip_inline_tags_with_map
 from .schema import ModelsConfig
 
 _PUNCT_OR_SPACE_RE = re.compile(r"[\s——。！？；，、：,.!?;:\"'“”‘’（）()《》【】\[\]…·*]+")
@@ -41,11 +42,15 @@ class Qwen3ForcedAlignerBackend:
     def align(self, wav_path: Path, text: str, language: str = "Chinese") -> list[dict[str, Any]]:
         if self._model is None:
             raise RuntimeError("Qwen3ForcedAlignerBackend has already been closed.")
-        clean_text = re.sub(r"\[[^\]]+\]\s*", "", text)
+        clean_text, index_map = strip_inline_tags_with_map(text)
+        if not clean_text:
+            return []
         result = self._model.generate(audio=str(wav_path), text=clean_text, language=language)
         units: list[dict[str, Any]] = []
         cursor = 0
         for item in result:
+            if not item.text:
+                continue
             pos = clean_text.find(item.text, cursor)
             if pos < 0:
                 pos = clean_text.find(item.text)
@@ -58,8 +63,8 @@ class Qwen3ForcedAlignerBackend:
             units.append(
                 {
                     "token": item.text,
-                    "start": pos,
-                    "end": end,
+                    "start": index_map[pos],
+                    "end": index_map[end - 1] + 1,
                     "startTime": round(float(item.start_time), 3),
                     "endTime": round(float(item.end_time), 3),
                 }
@@ -116,7 +121,7 @@ class MockAlignerBackend:
     """Energy-aware forced alignment mock that tracks actual WAV active speech spans."""
 
     def align(self, wav_path: Path, text: str, language: str = "Chinese") -> list[dict[str, Any]]:  # noqa: ARG002
-        clean_text = re.sub(r"\[[^\]]+\]\s*", "", text)
+        clean_text, index_map = strip_inline_tags_with_map(text)
         tokens = [
             (m.group(0), m.start(), m.end())
             for m in _SPAN_TOKEN_RE.finditer(clean_text)
@@ -149,8 +154,8 @@ class MockAlignerBackend:
                     units.append(
                         {
                             "token": tok_text,
-                            "start": pos,
-                            "end": end,
+                            "start": index_map[pos],
+                            "end": index_map[end - 1] + 1,
                             "startTime": round(u_st, 3),
                             "endTime": round(u_et, 3),
                         }
@@ -166,8 +171,8 @@ class MockAlignerBackend:
             units.append(
                 {
                     "token": tok_text,
-                    "start": pos,
-                    "end": end,
+                    "start": index_map[pos],
+                    "end": index_map[end - 1] + 1,
                     "startTime": round(_map_active_time(spans, t0_rel), 3),
                     "endTime": round(_map_active_time(spans, t1_rel), 3),
                 }
@@ -198,12 +203,12 @@ def compute_caption_cues(
     cues: list[dict[str, Any]] = []
     cursor = 0
     for idx, (align_sub, display_sub) in enumerate(caption_pairs):
-        pos = align_text.find(align_sub, cursor)
-        if pos < 0:
-            pos = align_text.find(align_sub)
-        if pos < 0:
+        span = find_tag_aware_substring(align_text, align_sub, cursor)
+        if span is None:
+            span = find_tag_aware_substring(align_text, align_sub, 0)
+        if span is None:
             raise ValueError(f"Caption align substring not found: {align_sub!r} in {align_text!r}")
-        end_pos = pos + len(align_sub)
+        pos, end_pos = span
         cursor = end_pos
         matched = [u for u in units if int(u["end"]) > pos and int(u["start"]) < end_pos]
         if matched:

@@ -21,6 +21,7 @@ class AudioDSPTests(unittest.TestCase):
     def test_count_spoken_units(self) -> None:
         self.assertEqual(count_spoken_units("你好世界"), 4)
         self.assertEqual(count_spoken_units("[S0]你好 JSON"), 2 + round(1 * 1.5))
+        self.assertEqual(count_spoken_units("hello[笑]world"), count_spoken_units("hello world"))
 
     def test_trim_silence_preserves_soft_vowel_tails(self) -> None:
         sr = 24000

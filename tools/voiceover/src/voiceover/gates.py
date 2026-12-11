@@ -2,14 +2,105 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass, field
-import json
-from pathlib import Path
 import re
 from typing import Any
+import unicodedata
 
 _DEFAULT_CONTROL_TAG_RE = re.compile(r"\[([^\]]+)\]")
-_BUILTIN_ALLOWED_TAGS = {f"[S{i}]" for i in range(10)}
+_BUILTIN_SPEAKER_SLOTS = frozenset(f"[S{i}]" for i in range(10))
+
+
+def _is_cjk_or_kana(ch: str) -> bool:
+    code = ord(ch)
+    return (
+        0x3040 <= code <= 0x30FF
+        or 0x3400 <= code <= 0x4DBF
+        or 0x4E00 <= code <= 0x9FFF
+        or 0xF900 <= code <= 0xFAFF
+        or 0x20000 <= code <= 0x2CEAF
+    )
+
+
+def _is_space_separated_word_char(ch: str) -> bool:
+    if not ch:
+        return False
+    cat = unicodedata.category(ch)
+    return cat[0] in ("L", "N", "M") and not _is_cjk_or_kana(ch)
+
+
+def has_spoken_narration(text: str) -> bool:
+    """Return True when text contains at least one letter/number outside [...] tags."""
+    clean, _ = strip_inline_tags_with_map(text)
+    return any(unicodedata.category(ch)[0] in ("L", "N") for ch in clean)
+
+
+def strip_inline_tags_with_map(text: str) -> tuple[str, list[int]]:
+    """Strip [...] inline tags while preserving word boundaries, normalizing boundary spaces, and mapping source indices."""
+    chars: list[str] = []
+    index_map: list[int] = []
+    cursor = 0
+    for match in _DEFAULT_CONTROL_TAG_RE.finditer(text):
+        for idx in range(cursor, match.start()):
+            chars.append(text[idx])
+            index_map.append(idx)
+        next_pos = match.end()
+        if chars and chars[-1].isspace():
+            while next_pos < len(text) and text[next_pos].isspace():
+                next_pos += 1
+        else:
+            prev_char = chars[-1] if chars else ""
+            next_char = text[next_pos] if next_pos < len(text) else ""
+            if _is_space_separated_word_char(prev_char) and _is_space_separated_word_char(next_char):
+                chars.append(" ")
+                index_map.append(match.start())
+        cursor = next_pos
+    for idx in range(cursor, len(text)):
+        chars.append(text[idx])
+        index_map.append(idx)
+    return "".join(chars), index_map
+
+
+def find_tag_aware_substring(text: str, sub: str, start: int = 0) -> tuple[int, int] | None:
+    """Find sub in text from start, ignoring characters inside [...] tags unless sub contains complete tags."""
+    if sub == "":
+        return (start, start) if 0 <= start <= len(text) else None
+    if "[" in sub or "]" in sub:
+        rem = _DEFAULT_CONTROL_TAG_RE.sub("", sub)
+        if "[" in rem or "]" in rem:
+            return None
+        tag_spans = [(m.start(), m.end()) for m in _DEFAULT_CONTROL_TAG_RE.finditer(text)]
+        search_from = start
+        while True:
+            pos = text.find(sub, search_from)
+            if pos < 0:
+                return None
+            end = pos + len(sub)
+            # Reject partial overlaps with [...] spans in text.
+            overlaps_partial = any(
+                (ts < pos < te) or (ts < end < te)
+                for ts, te in tag_spans
+            )
+            if not overlaps_partial:
+                return pos, end
+            search_from = pos + 1
+
+    clean_text, index_map = strip_inline_tags_with_map(text)
+    if not clean_text:
+        return None
+    clean_start: int | None = None
+    for idx, orig_idx in enumerate(index_map):
+        if orig_idx >= start:
+            clean_start = idx
+            break
+    if clean_start is None:
+        return None
+    clean_pos = clean_text.find(sub, clean_start)
+    if clean_pos < 0:
+        return None
+    clean_end = clean_pos + len(sub)
+    return index_map[clean_pos], index_map[clean_end - 1] + 1
 
 
 @dataclass
@@ -78,9 +169,10 @@ def check_inter_clause(
         u0 = units[idx]
         u1 = units[idx + 1]
         between = align_text[int(u0["end"]) : int(u1["start"])]
+        between_clean = _DEFAULT_CONTROL_TAG_RE.sub("", between)
         gap = round(float(u1["startTime"]) - float(u0["endTime"]), 3)
 
-        if "——" in between:
+        if "——" in between_clean:
             if gap < min_emdash_gap:
                 violations.append(
                     GateViolation(
@@ -100,7 +192,7 @@ def check_inter_clause(
                         },
                     )
                 )
-        elif any(p in between for p in ("。", "！", "？", "；")):
+        elif any(p in between_clean for p in ("。", "！", "？", "；")):
             if gap < min_punct_gap:
                 violations.append(
                     GateViolation(
@@ -109,7 +201,7 @@ def check_inter_clause(
                         severity="error",
                         message=(
                             f"gap={gap:.3f}s < {min_punct_gap:.3f}s at punctuation "
-                            f"({u0['token']} {between.strip()} {u1['token']})"
+                            f"({u0['token']} {between_clean.strip()} {u1['token']})"
                         ),
                         details={
                             "between": between,
@@ -154,36 +246,27 @@ def check_rate_bounds(
     return violations
 
 
-def _load_allowed_special_tokens(special_tokens_path: Path | None) -> set[str]:
-    allowed = set(_BUILTIN_ALLOWED_TAGS)
-    if special_tokens_path is None or not special_tokens_path.exists():
-        return allowed
-    try:
-        data = json.loads(special_tokens_path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return allowed
-
-    for val in data.values():
-        if isinstance(val, str) and val.startswith("[") and val.endswith("]"):
-            allowed.add(val)
-        elif isinstance(val, list):
-            for item in val:
-                if isinstance(item, str) and item.startswith("[") and item.endswith("]"):
-                    allowed.add(item)
-                elif isinstance(item, dict):
-                    content = item.get("content")
-                    if isinstance(content, str) and content.startswith("[") and content.endswith("]"):
-                        allowed.add(content)
-    return allowed
+def _normalize_inline_tag(tag: str) -> str:
+    stripped = tag.strip()
+    if not stripped:
+        return ""
+    if stripped.startswith("[") and stripped.endswith("]"):
+        return stripped
+    return f"[{stripped}]"
 
 
 def check_unsupported_tags(
     clip_id: str,
     text: str,
-    special_tokens_path: Path | None = None,
+    allowed_tags: Iterable[str] | None = None,
 ) -> list[GateViolation]:
-    """Detect hallucinated inline control tags such as [laugh] or [sigh]."""
-    allowed = _load_allowed_special_tokens(special_tokens_path)
+    """Detect inline [...] tags not in built-in speaker slots or project gates.allowedTags."""
+    allowed = set(_BUILTIN_SPEAKER_SLOTS)
+    for raw_tag in allowed_tags or ():
+        normalized = _normalize_inline_tag(raw_tag)
+        if normalized:
+            allowed.add(normalized)
+
     violations: list[GateViolation] = []
     for match in _DEFAULT_CONTROL_TAG_RE.finditer(text):
         tag = match.group(0)
@@ -194,8 +277,9 @@ def check_unsupported_tags(
                     clip_id=clip_id,
                     severity="error",
                     message=(
-                        f"unsupported inline control tag {tag!r}; "
-                        "Breeze-TTS-2 only supports [S0]..[S9] and <instruction> cues"
+                        f"disallowed inline bracket tag {tag!r}; only speaker slots [S0]..[S9] "
+                        "and tags explicitly listed in gates.allowedTags are allowed "
+                        "(Breeze-TTS-2 treats [...] vocal events as free-form text with variable stability)"
                     ),
                     details={"tag": tag, "allowed": sorted(allowed)},
                 )

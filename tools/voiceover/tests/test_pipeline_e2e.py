@@ -160,6 +160,50 @@ class PipelineEndToEndTests(unittest.TestCase):
                         output_override=out_dir,
                     )
 
+    def test_allowlisted_inline_tag_preserves_alignment_and_cues(self) -> None:
+        raw = json.loads(DEMO_SPEC.read_text(encoding="utf-8"))
+        raw["gates"]["allowedTags"] = ["[笑]"]
+        raw["clips"] = [
+            {
+                "id": "vo-01-tag",
+                "scene": "s01-tag",
+                "preset": "warm",
+                "segments": ["[笑] 先别划走", "[笑] 我们现在开始。"],
+                "segmentGaps": [0.28],
+                "ttsText": "[笑] 先别划走——[笑] 我们现在开始。",
+                "captionPairs": [
+                    ["先别划走——", "先别划走——"],
+                    ["我们现在开始。", "我们现在开始。"],
+                ],
+                "seed": 45,
+            }
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            spec_path = Path(tmp) / "script.json"
+            out_dir = Path(tmp) / "out"
+            spec_path.write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
+            manifest = build_project(
+                spec_path,
+                backend="mock",
+                output_override=out_dir,
+            )
+            self.assertEqual(check_manifest(out_dir / "voice-manifest.json"), [])
+            clip = manifest["clips"][0]
+            self.assertEqual([u["token"] for u in clip["units"]], list("先别划走我们现在开始"))
+            for unit in clip["units"]:
+                self.assertEqual(
+                    clip["ttsText"][unit["start"] : unit["end"]],
+                    unit["token"],
+                )
+            cues = clip["captionCues"]
+            self.assertEqual(len(cues), 2)
+            self.assertEqual(cues[0]["text"], "先别划走——")
+            self.assertEqual(cues[1]["text"], "我们现在开始。")
+            self.assertLessEqual(cues[0]["startOffset"], cues[0]["endOffset"])
+            self.assertLessEqual(cues[0]["endOffset"], cues[1]["startOffset"])
+            self.assertLessEqual(cues[1]["startOffset"], cues[1]["endOffset"])
+            self.assertGreater(cues[1]["startOffset"], float(clip["units"][3]["endTime"]))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -11,12 +11,13 @@ from typing import Any
 import numpy as np
 import soundfile as sf
 
+from .gates import strip_inline_tags_with_map
 from .schema import AudioConfig
 
 
 def count_spoken_units(text: str) -> int:
     """Estimate spoken Chinese character equivalents for pacing metrics."""
-    clean = re.sub(r"\[[^\]]+\]", "", text)
+    clean, _ = strip_inline_tags_with_map(text)
     cjk = len(re.findall(r"[\u4e00-\u9fff]", clean))
     eng_words = len(re.findall(r"[A-Za-z0-9]+", clean))
     return cjk + round(eng_words * 1.5)

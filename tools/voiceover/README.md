@@ -17,7 +17,7 @@ Most TTS pipelines for video fail on three subtle details:
 - **Dual-track copy**: keep `ttsText` (how it sounds) decoupled from `captionPairs` (what viewers read).
 - **Asymmetric pause capping**: preserve `0.18s` on the left of an internal silence for vowel decay while trimming the right side down to `0.08s`, plus `20ms` crossfades.
 - **Automated quality gates**:
-  - `[TAG-CHECK]`: catches hallucinated inline tags like `[laugh]` before spending GPU time.
+  - `[TAG-CHECK]`: blocks unallowlisted `[...]` inline tags before spending GPU time (allows speaker slots `[S0]..[S9]` plus any project-vetted tags in `gates.allowedTags`).
   - `[SEG-TAIL-CHECK]`: checks raw per-segment tail energy (`<= 0.025`); automatically retries with a trailing `……` tail cushion when autoregressive TTS cuts off sentence-final `。` before the vowel decays, and fails the build if a tail still clips.
   - `[TAIL-CHECK]`: guarantees trailing silence margin `>= 0.16s` (auto-heals if short).
   - `[INTER-CLAUSE-CHECK]`: verifies `>= 0.16s` breathing room across `——` and `>= 0.12s` across major punctuation (auto-heals with clean crossfaded breath if squeezed).
@@ -82,10 +82,10 @@ See [`examples/demo/script.json`](./examples/demo/script.json) for a complete wo
 
 | Field | Purpose |
 | --- | --- |
-| `voiceAnchor` / `presets` | Shared persona + per-section acting cues (`<instruction>`). |
+| `voiceAnchor` / `presets` | Shared persona + per-section acting cues (passed to the TTS `instruct` prompt). |
 | `forbiddenTerms` | Banned words asserted during `validate` before any TTS runs. |
 | `clips[].segments` | Split long em-dash (`——`) turns into clean segments with explicit `segmentGaps`. |
-| `clips[].ttsText` | Exact text fed to the forced aligner (phonetic spellings like `"杰森"` / `"二点五D"`). |
+| `clips[].ttsText` | Source text for synthesis and forced alignment (phonetic spellings like `"杰森"` / `"二点五D"`; `[...]` inline tags are stripped before alignment). |
 | `clips[].captionPairs` | `[alignSubstring, displayText]` pairs mapping spoken segments to clean captions. |
 | `clips[].seeds` | Candidate seeds; picks the shortest clean take below `maxTokens`. |
 
@@ -122,7 +122,7 @@ These practical defaults come directly from multi-episode creator production:
 - **Why AI sounds robotic (and how the defaults fix it)**:
   - Conservative sampling (`temperature=0.62`) sounds like reading a teleprompter; `cfgScale=3.8, temperature=0.78, topP=0.92, topK=40` restores natural inflection.
   - Target **4.8–5.4 chars/sec** for energetic segments (`4.0–4.5` for warm endings); step `atempo` no higher than `1.08` (default `1.06`) to avoid metallic timbre drift.
-  - Never invent bracketed tags like `[laugh]` unless verified in `special_tokens_map.json`; use real spoken connectors (`哈哈，好啦`) in `ttsText` and hide them in `captionPairs` if needed.
+  - Prefer real spoken connectors (`哈哈，好啦`) in `ttsText` (hidden in `captionPairs` if needed) plus `instruct` over ad-hoc bracketed tags. Note that `special_tokens_map.json` only defines tokenizer protocol tokens (core sequence tokens plus `additional_special_tokens`: `[S0]..[S9]` speaker slots and `<ins_bos>`/`<ins_eos>` instruction boundaries), whereas `Breeze-TTS-2` vocal events (Chinese `[...]` such as `[笑]`/`[叹气]`, English `(...)` such as `(laugh)`/`(sigh)`) encode as ordinary text tokens whose delivery varies by wording, `cfgScale`, reference audio, and seed. `[TAG-CHECK]` rejects unallowlisted `[...]` tags by default and lets projects explicitly opt into vetted Chinese tags via `gates.allowedTags` (note that English `(...)` events are not gated or stripped by the aligner and would be treated as spoken words in `ttsText`).
 
 ## Running Tests
 

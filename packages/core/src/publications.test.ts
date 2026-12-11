@@ -228,6 +228,16 @@ describe('publication approval gate', () => {
     }, { includeCtaUrl: true })).toEqual([
       { field: 'ctaUrl', match: 'https://yunyoujun.cn/studio', reason: 'external_url' },
     ])
+
+    expect(getXiaohongshuAntiDiversionViolations({
+      title: '小云梦工坊交流群聊天记录',
+      body: '欢迎大家在群聊里交流，别提粉丝群或进群。',
+    })).toEqual([
+      { field: 'title', match: '交流群', reason: 'contact_or_qr' },
+      { field: 'body', match: '群聊', reason: 'contact_or_qr' },
+      { field: 'body', match: '粉丝群', reason: 'contact_or_qr' },
+      { field: 'body', match: '进群', reason: 'contact_or_qr' },
+    ])
   })
 
   it('defines default UTC+8 publishing windows for every PlatformId', () => {

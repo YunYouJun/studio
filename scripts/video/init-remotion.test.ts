@@ -23,7 +23,7 @@ describe('init-remotion', () => {
     const tokens = parseDesignTokensFromMarkdown(markdown)
 
     expect(tokens.name).toBe('小云梦工坊')
-    expect(tokens.revision).toBe('1.0.2')
+    expect(tokens.revision).toBe('1.2.0')
     expect(tokens.canvas).toEqual({ width: 1920, height: 1080 })
     expect(tokens.colors.primary).toBe('#2578B8')
     expect(tokens.colors.canvas).toBe('#F7FBFF')
@@ -46,7 +46,7 @@ describe('init-remotion', () => {
     expect(result.compositionIds).toEqual(['demo-launch-16x9', 'demo-launch-9x16'])
     expect(result.fps).toBe(60)
     expect(result.durationInFrames).toBe(720)
-    expect(result.designRevision).toBe('1.0.2')
+    expect(result.designRevision).toBe('1.2.0')
 
     const pkg = JSON.parse(await readFile(join(outDir, 'package.json'), 'utf8'))
     expect(pkg.dependencies.remotion).toBe('4.0.547')
@@ -57,12 +57,16 @@ describe('init-remotion', () => {
     expect(tsconfig.compilerOptions.jsx).toBe('react-jsx')
     expect(tsconfig.compilerOptions.strict).toBe(true)
 
-    const [repoMotionKit, copiedMotionKit, motionKitDts, tokensTs, rootTsx] = await Promise.all([
+    const [repoMotionKit, copiedMotionKit, motionKitDts, tokensTs, rootTsx, remotionConfig, safeAreaTs, safeAreaOverlayTsx, starterTsx] = await Promise.all([
       readFile(join(REPO_ROOT, 'scripts/video/motion-kit.mjs'), 'utf8'),
       readFile(join(outDir, 'src/lib/motion-kit.mjs'), 'utf8'),
       readFile(join(outDir, 'src/lib/motion-kit.d.ts'), 'utf8'),
       readFile(join(outDir, 'src/design-tokens.ts'), 'utf8'),
       readFile(join(outDir, 'src/Root.tsx'), 'utf8'),
+      readFile(join(outDir, 'remotion.config.ts'), 'utf8'),
+      readFile(join(outDir, 'src/lib/safe-area.ts'), 'utf8'),
+      readFile(join(outDir, 'src/components/SafeAreaOverlay.tsx'), 'utf8'),
+      readFile(join(outDir, 'src/compositions/StudioStarter.tsx'), 'utf8'),
     ])
 
     expect(copiedMotionKit).toBe(repoMotionKit)
@@ -70,6 +74,15 @@ describe('init-remotion', () => {
     expect(rootTsx).toContain('demo-launch-16x9')
     expect(rootTsx).toContain('demo-launch-9x16')
     expect(rootTsx).toContain('durationInFrames={720}')
+    expect(remotionConfig).toContain('setVideoImageFormat(\'png\')')
+    expect(remotionConfig).toContain('setCrf(16)')
+    expect(remotionConfig).toContain('setColorSpace(\'bt709\')')
+    expect(remotionConfig).toContain('setPixelFormat(\'yuv420p\')')
+    expect(safeAreaTs).toContain('PORTRAIT_SAFE_AREA')
+    expect(safeAreaTs).toContain('getPortraitStagePadding')
+    expect(safeAreaOverlayTsx).toContain('SafeAreaOverlay')
+    expect(starterTsx).toContain('PORTRAIT_SAFE_AREA')
+    expect(starterTsx).toContain('SafeAreaOverlay')
 
     const exportedNames = [...repoMotionKit.matchAll(/^export (?:const|function) (\w+)/gmu)].map(m => m[1])
     expect(exportedNames.length).toBeGreaterThan(10)

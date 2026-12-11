@@ -15,7 +15,7 @@ const XHS_EXTERNAL_URL_PATTERN = /https?:\/\/[^\s\u4E00-\u9FFF"'`<>()[\]{}]+/giu
 const XHS_EMAIL_PATTERN = /\b[\w.%+-]+@[a-z0-9.-]+\.[a-z]{2,}\b/giu
 const XHS_BARE_DOMAIN_PATTERN = /\b(?:[a-z0-9-]+\.)+(?:com|cn|net|org|io|dev|app|fun|me|ai|co|xyz|top|cc|tv|gg)(?:\/[^\s\u4E00-\u9FFF"'`<>()[\]{}]*)?/giu
 const XHS_OFF_PLATFORM_CTA_PATTERN = /搜官网|去官网|看官网|官网(?:链接|地址|下载|查看)|置顶(?:评论)?[找看领]?链接|简介[里中]?[找看有]?链接|私信[领发拿]?链接|主页有?链接|点击(?:下方|简介)?链接|评论区(?:置顶)?链接/gu
-const XHS_CONTACT_OR_QR_PATTERN = /二维码|扫码(?:加|领|下载|进入)?|加微信|微信号|微信(?:联系|私聊|群)|QQ群|加群|vx[:：\s]|wx[:：\s]/giu
+const XHS_CONTACT_OR_QR_PATTERN = /二维码|扫码(?:加|领|下载|进入)?|加微信|微信号|微信(?:联系|私聊|群)|QQ群|交流群|粉丝群|进群|拉群|加群|群聊|vx[:：\s]|wx[:：\s]/giu
 
 export function getXiaohongshuAntiDiversionViolations(
   pack: {

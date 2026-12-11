@@ -93,4 +93,4 @@ pnpm video:stillness --video .studio/videos/<project>/renders/preview.mp4 --out 
 pnpm video:remotion:init --out .studio/videos/<project> [--title "标题"] [--id <compositionId>] [--fps 30] [--duration 9]
 ```
 
-脚手架会自动从根目录读取 `DESIGN.md`（生成 `src/design-tokens.ts`）并同步拷贝 `scripts/video/motion-kit.mjs` 及其完整 TypeScript 类型声明（`src/lib/motion-kit.d.ts`），预设 `16:9`（1920×1080）与 `9:16`（1080×1920）双画幅入口。之后进入生成目录执行 `pnpm install`、`pnpm studio` 与 `pnpm render:16x9` / `pnpm render:9x16`，成片统一回接上方的 `pnpm video:stillness` 与 `pnpm video:receipt verify/master`。
+脚手架会自动从根目录读取 `DESIGN.md`（生成 `src/design-tokens.ts`）并同步拷贝 `scripts/video/motion-kit.mjs` 及其完整 TypeScript 类型声明（`src/lib/motion-kit.d.ts`），同时生成 `src/lib/safe-area.ts`、`src/components/SafeAreaOverlay.tsx` 与高清编码配置（`remotion.config.ts` 默认 PNG 无损帧、H.264 `yuv420p`、CRF 16 与 `bt709` 色彩空间），预设 `16:9`（1920×1080）与 `9:16`（1080×1920）双画幅入口。之后进入生成目录执行 `pnpm install`、`pnpm studio` 与 `pnpm render:16x9` / `pnpm render:9x16`，成片统一回接上方的 `pnpm video:stillness` 与 `pnpm video:receipt verify/master`。

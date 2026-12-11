@@ -10,6 +10,22 @@ const REACT_VERSION = '19.2.7'
 const DEFAULT_FPS = 30
 const DEFAULT_DURATION_SECONDS = 9
 
+export const PORTRAIT_SAFE_AREA = {
+  width: 1080,
+  height: 1920,
+  top: 260,
+  left: 96,
+  rightUpper: 96,
+  rightLower: 190,
+  lowerZoneStartY: 760,
+  bottom: 420,
+  captionBottom: 430,
+  minBodyFontSize: 24,
+  minLabelFontSize: 20,
+  maxZoom: 1.02,
+  aspectFillCropX: 72,
+}
+
 function assert(condition, message) {
   if (!condition)
     throw new Error(message)
@@ -196,18 +212,147 @@ export function RemotionRoot() {
 `
 }
 
+function buildSafeAreaTs() {
+  return `export const PORTRAIT_SAFE_AREA = ${JSON.stringify(PORTRAIT_SAFE_AREA, null, 2)} as const
+
+export interface PortraitStagePaddingOptions {
+  avoidRightRail?: boolean
+}
+
+/** Return CSS padding for 1080x1920 portrait stages clearing Douyin/Xiaohongshu UI overlays. */
+export function getPortraitStagePadding(options: PortraitStagePaddingOptions = {}): string {
+  const { avoidRightRail = true } = options
+  const right = avoidRightRail ? PORTRAIT_SAFE_AREA.rightLower : PORTRAIT_SAFE_AREA.rightUpper
+  return \`\${PORTRAIT_SAFE_AREA.top}px \${right}px \${PORTRAIT_SAFE_AREA.bottom}px \${PORTRAIT_SAFE_AREA.left}px\`
+}
+`
+}
+
+function buildSafeAreaOverlayTsx() {
+  return `import { AbsoluteFill, useVideoConfig } from 'remotion'
+import { PORTRAIT_SAFE_AREA } from '../lib/safe-area'
+
+export interface SafeAreaOverlayProps {
+  visible?: boolean
+}
+
+/** Visual pre-render overlay marking Douyin/Xiaohongshu 9:16 crop and UI occlusion zones. */
+export function SafeAreaOverlay({ visible = false }: SafeAreaOverlayProps) {
+  const { width, height } = useVideoConfig()
+  if (!visible || height <= width)
+    return null
+
+  const { top, left, rightUpper, rightLower, lowerZoneStartY, bottom, aspectFillCropX } = PORTRAIT_SAFE_AREA
+
+  return (
+    <AbsoluteFill style={{ pointerEvents: 'none', zIndex: 999 }}>
+      {/* Top status bar / Dynamic Island + platform nav bar */}
+      <div
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          height: top,
+          backgroundColor: 'rgba(239, 68, 68, 0.16)',
+          borderBottom: '2px dashed rgba(239, 68, 68, 0.72)',
+        }}
+      />
+      {/* Left tall-phone aspect-fill crop zone */}
+      <div
+        style={{
+          position: 'absolute',
+          top,
+          left: 0,
+          width: aspectFillCropX,
+          bottom,
+          backgroundColor: 'rgba(245, 158, 11, 0.18)',
+          borderRight: '1.5px dashed rgba(245, 158, 11, 0.75)',
+        }}
+      />
+      {/* Right upper tall-phone aspect-fill crop zone */}
+      <div
+        style={{
+          position: 'absolute',
+          top,
+          right: 0,
+          width: aspectFillCropX,
+          height: Math.max(0, lowerZoneStartY - top),
+          backgroundColor: 'rgba(245, 158, 11, 0.18)',
+          borderLeft: '1.5px dashed rgba(245, 158, 11, 0.75)',
+        }}
+      />
+      {/* Right lower action rail (avatar, like, comment, favorite, share) */}
+      <div
+        style={{
+          position: 'absolute',
+          top: lowerZoneStartY,
+          right: 0,
+          width: rightLower,
+          bottom,
+          backgroundColor: 'rgba(239, 68, 68, 0.16)',
+          borderLeft: '2px dashed rgba(239, 68, 68, 0.72)',
+        }}
+      />
+      {/* Bottom caption / AI declaration / progress bar zone */}
+      <div
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: bottom,
+          backgroundColor: 'rgba(239, 68, 68, 0.16)',
+          borderTop: '2px dashed rgba(239, 68, 68, 0.72)',
+        }}
+      />
+      {/* Union safe area guide box */}
+      <div
+        style={{
+          position: 'absolute',
+          top,
+          left,
+          right: rightLower,
+          bottom,
+          border: '2px dashed rgba(16, 185, 129, 0.85)',
+        }}
+      />
+      <div
+        style={{
+          position: 'absolute',
+          top: top + 8,
+          right: rightUpper + 8,
+          padding: '4px 10px',
+          borderRadius: 999,
+          backgroundColor: 'rgba(15, 23, 42, 0.72)',
+          color: '#A7F3D0',
+          fontSize: 16,
+          fontWeight: 700,
+        }}
+      >
+        9:16 Safe Zone
+      </div>
+    </AbsoluteFill>
+  )
+}
+`
+}
+
 function buildStarterComponentTsx() {
   return `import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion'
+import { SafeAreaOverlay } from '../components/SafeAreaOverlay'
 import { DESIGN_TOKENS } from '../design-tokens'
 import { actionEnvelope, ease, seg } from '../lib/motion-kit.mjs'
+import { getPortraitStagePadding, PORTRAIT_SAFE_AREA } from '../lib/safe-area'
 
 export interface StudioStarterProps {
   eyebrow: string
   title: string
   subtitle: string
+  showSafeArea?: boolean
 }
 
-export function StudioStarter({ eyebrow, title, subtitle }: StudioStarterProps) {
+export function StudioStarter({ eyebrow, title, subtitle, showSafeArea = false }: StudioStarterProps) {
   const frame = useCurrentFrame()
   const { fps, width, height } = useVideoConfig()
   const t = frame / fps
@@ -226,7 +371,7 @@ export function StudioStarter({ eyebrow, title, subtitle }: StudioStarterProps) 
         backgroundColor: DESIGN_TOKENS.colors.canvas,
         color: DESIGN_TOKENS.colors.ink,
         fontFamily: DESIGN_TOKENS.typography.fontFamily,
-        padding: isVertical ? '140px 72px 220px' : '96px 128px',
+        padding: isVertical ? getPortraitStagePadding({ avoidRightRail: true }) : '96px 128px',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -235,11 +380,11 @@ export function StudioStarter({ eyebrow, title, subtitle }: StudioStarterProps) 
       <div
         style={{
           width: '100%',
-          maxWidth: isVertical ? 936 : 1440,
+          maxWidth: isVertical ? PORTRAIT_SAFE_AREA.width - PORTRAIT_SAFE_AREA.left - PORTRAIT_SAFE_AREA.rightLower : 1440,
           backgroundColor: DESIGN_TOKENS.colors.surface,
           border: \`2px solid \${DESIGN_TOKENS.colors.line}\`,
           borderRadius: 32,
-          padding: isVertical ? '72px 56px' : '84px 96px',
+          padding: isVertical ? '52px 44px' : '84px 96px',
           boxShadow: '0 24px 60px rgba(23, 43, 67, 0.08)',
           opacity: cardEnter,
           transform: \`translateY(\${(1 - cardEnter) * 32}px) scale(\${scaleX}, \${scaleY})\`,
@@ -253,10 +398,10 @@ export function StudioStarter({ eyebrow, title, subtitle }: StudioStarterProps) 
             borderRadius: 999,
             backgroundColor: '#EAF4FC',
             color: DESIGN_TOKENS.colors.primary,
-            fontSize: isVertical ? 28 : 24,
+            fontSize: isVertical ? 26 : 24,
             fontWeight: 600,
             letterSpacing: '0.02em',
-            marginBottom: 32,
+            marginBottom: 28,
           }}
         >
           {eyebrow}
@@ -264,7 +409,7 @@ export function StudioStarter({ eyebrow, title, subtitle }: StudioStarterProps) 
         <h1
           style={{
             margin: 0,
-            fontSize: isVertical ? 76 : 84,
+            fontSize: isVertical ? 64 : 84,
             lineHeight: 1.18,
             fontWeight: 700,
             color: DESIGN_TOKENS.colors.ink,
@@ -276,8 +421,8 @@ export function StudioStarter({ eyebrow, title, subtitle }: StudioStarterProps) 
         </h1>
         <p
           style={{
-            margin: '28px 0 0',
-            fontSize: isVertical ? 36 : 34,
+            margin: '24px 0 0',
+            fontSize: isVertical ? 30 : 34,
             lineHeight: 1.5,
             color: DESIGN_TOKENS.colors.muted,
             opacity: textEnter,
@@ -286,6 +431,7 @@ export function StudioStarter({ eyebrow, title, subtitle }: StudioStarterProps) 
           {subtitle}
         </p>
       </div>
+      <SafeAreaOverlay visible={showSafeArea} />
     </AbsoluteFill>
   )
 }
@@ -299,7 +445,8 @@ function buildProjectReadme({ title, compositionId, fps, durationSeconds }) {
 
 - Composition IDs: \`${compositionId}-16x9\` (1920x1080), \`${compositionId}-9x16\` (1080x1920)
 - 默认帧率 / 时长: ${fps} fps / ${durationSeconds} s
-- 已同步: \`DESIGN.md\` 视觉 token (\`src/design-tokens.ts\`) 与 \`scripts/video/motion-kit.mjs\` (\`src/lib/motion-kit.mjs\`)
+- 已同步: \`DESIGN.md\` 视觉 token (\`src/design-tokens.ts\`)、\`scripts/video/motion-kit.mjs\` (\`src/lib/motion-kit.mjs\`) 与抖音/小红书 9:16 联合安全区 (\`src/lib/safe-area.ts\`、\`src/components/SafeAreaOverlay.tsx\`)
+- 高清防糊导出预设 (\`remotion.config.ts\`): 无损 PNG 捕获帧 + H.264 \`yuv420p\` + CRF 16 + \`bt709\` 色彩空间
 
 ## 常用命令（在当前独立目录内执行）
 
@@ -397,7 +544,11 @@ export async function scaffoldRemotionProject(options) {
 
   const remotionConfigTs = `import { Config } from '@remotion/cli/config'
 
-Config.setVideoImageFormat('jpeg')
+Config.setVideoImageFormat('png')
+Config.setCodec('h264')
+Config.setPixelFormat('yuv420p')
+Config.setCrf(16)
+Config.setColorSpace('bt709')
 Config.setOverwriteOutput(true)
 `
 
@@ -411,10 +562,13 @@ Config.setOverwriteOutput(true)
     'src/design-tokens.ts': buildDesignTokensTs(tokens),
     'src/lib/motion-kit.mjs': motionKitSource,
     'src/lib/motion-kit.d.ts': buildMotionKitDeclarations(),
+    'src/lib/safe-area.ts': buildSafeAreaTs(),
+    'src/components/SafeAreaOverlay.tsx': buildSafeAreaOverlayTsx(),
     'src/Root.tsx': buildRootTsx({ title, compositionId, fps, durationInFrames, description: tokens.description }),
     'src/compositions/StudioStarter.tsx': buildStarterComponentTsx(),
   }
 
+  await mkdir(join(targetDir, 'src/components'), { recursive: true })
   await mkdir(join(targetDir, 'src/compositions'), { recursive: true })
   await mkdir(join(targetDir, 'src/lib'), { recursive: true })
   await Promise.all(

@@ -17,7 +17,7 @@ See `PLATFORM_DEFAULT_PUBLISHING_WINDOWS_UTC8` in `packages/core/src/constants.t
 
 ## Cross-platform media and copy reuse
 
-- **Video masters**: Reuse 16:9 for Bilibili, GitHub, and article embeds; reframe 9:16 for Douyin and Xiaohongshu. Strip all URLs, bare domains, and off-platform CTA overlays/VO in a dedicated clean export for Xiaohongshu.
+- **Video masters**: Reuse 16:9 for Bilibili, GitHub, and article embeds; reframe 9:16 for Douyin and Xiaohongshu within the `1080×1920` safe area (`top >= 260px`, `left >= 96px`, `rightUpper >= 96px`, `rightLower >= 190px` at `y >= 760`, `bottom >= 420px`). Strip all URLs, bare domains, explicit group names/member counts (mosaic-blur group titles while preserving factual `群友` anecdotes), `交流群`/`粉丝群`/`群聊` labels, and off-platform CTA overlays/VO in a dedicated clean export for Xiaohongshu. Prefer `3:4` carousels or `30–60s` vertical highlights on Xiaohongshu instead of raw `3–7min` Bilibili long-form ports; never delete a throttled Xiaohongshu note directly (switch to `仅自己可见` before republishing a reworked cut).
 - **Copy adaptation**: Reuse the WeChat narrative for Xiaohongshu/Juejin only after rewriting for scanning or technical proof; reuse X hook for Weibo; reuse Bilibili dynamic frames for QQ Zone and WeChat Moments with brief personal captions.
 
 ## Channel matrix
@@ -31,7 +31,7 @@ See `PLATFORM_DEFAULT_PUBLISHING_WINDOWS_UTC8` in `packages/core/src/constants.t
 | `qzone` | Personal-feed update | `dynamic` pack: self-contained Chinese post, ordered media, direct link | Reuse Bilibili dynamic frames |
 | `wechat_moments` | Relationship-feed update | `dynamic` pack: brief personal caption, ordered media | Reuse dynamic first image; avoid article structure |
 | `wechat_official` | Complete Chinese narrative | Title, summary, chronological body, links | Full context; canonical Chinese article |
-| `xiaohongshu` | Visual story & search | `note` or `video-note`, searchable title, `coverText`, ordered media, `tags`, in-platform `ctaText` | Zero external URLs, bare domains, QR/contact, or off-platform CTAs |
+| `xiaohongshu` | Visual story & search | `note` (`3:4` carousel) or `video-note` (`30–60s` highlight), searchable title, `coverText`, ordered media, `tags` (bind via native `# 话题` picker, never plain-text `#...`; verify `a.tiptap-topic` nodes before submitting), in-platform `ctaText` | Zero external URLs, bare domains, QR/contact, explicit group names/`交流群`/`群聊` labels (mosaic-blur group names while keeping factual `群友` context), or off-platform CTAs; switch throttled notes to `仅自己可见` instead of deleting |
 | `juejin` | Optional technical long tail | Problem-led tutorial, architecture/code, links | Rewrite WeChat article as tutorial; optional |
 | `douyin` | Vertical proof / image post | `发布图文` or 9:16 video with 1s hook, short caption, cover copy | Reframe 9:16 rather than shrinking 16:9; zero URLs, domains, QR codes, or contacts in captions/comments; reuse clean export |
 | `bilibili` | Visual launch or explanation | `dynamic` or `video` (title, description, chapters, 4:3+16:9 covers, pinned comment) | Keep source/release links in description; default to a zero-URL pinned comment |

@@ -231,13 +231,20 @@ describe('publication approval gate', () => {
 
     expect(getXiaohongshuAntiDiversionViolations({
       title: '小云梦工坊交流群聊天记录',
-      body: '欢迎大家在群聊里交流，别提粉丝群或进群。',
+      body: '欢迎大家在群聊里交流，别提粉丝群或进群，也不要写 foo.site 或 💬 小云工坊群 (128)。但可以说群友误会。',
     })).toEqual([
       { field: 'title', match: '交流群', reason: 'contact_or_qr' },
+      { field: 'body', match: 'foo.site', reason: 'bare_domain' },
       { field: 'body', match: '群聊', reason: 'contact_or_qr' },
       { field: 'body', match: '粉丝群', reason: 'contact_or_qr' },
       { field: 'body', match: '进群', reason: 'contact_or_qr' },
+      { field: 'body', match: '小云工坊群 (128)', reason: 'contact_or_qr' },
     ])
+
+    expect(getXiaohongshuAntiDiversionViolations({
+      title: '群友以为是真人配音',
+      body: '参数温度 (0.62) 实测记录 (2026)',
+    })).toEqual([])
   })
 
   it('defines default UTC+8 publishing windows for every PlatformId', () => {

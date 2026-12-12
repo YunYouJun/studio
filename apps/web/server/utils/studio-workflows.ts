@@ -124,7 +124,7 @@ function assertPlatformPackRequirements(campaign: Campaign, platform: PlatformId
   }
 
   if (platform === 'xiaohongshu') {
-    const violations = getXiaohongshuAntiDiversionViolations(input)
+    const violations = getXiaohongshuAntiDiversionViolations(input, { includeCtaUrl: true })
     if (violations.length > 0) {
       const summary = violations.map(item => `${item.field}(${item.reason}: ${item.match})`).join(', ')
       throw createError({

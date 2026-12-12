@@ -38,6 +38,8 @@ The supported platform set is GitHub Release, X, V2EX, Weibo, WeChat Official Ac
 | Bilibili | durable `dynamic` or `video` format; a dynamic stores ordered image references, while video keeps its cover, description (where full GitHub/docs URLs belong) and chapter cues, defaulting to a zero-URL pinned comment to avoid Avalon shadow-hiding |
 | WeChat Channels (optional) | short title, clean caption, series collection, and optional same-entity Official Account `扩展链接`; reuse the clean video export when available and keep captions/comments free of external URLs, QR codes, contact handles, and incentivized-engagement wording |
 
+针对抖音与小红书的 9:16 三层安全区坐标、防糊编码参数、防静默降权细则以及 `/portrait-preview` 可视化目检工具，详见[抖音与小红书竖屏适配与防限流指南](./portrait-platform-adaptation.md)。
+
 ## Studio interface
 
 - `Brief / 脚本 / 真人提词 / 分镜 / 视频预览 / 平台包` share one Campaign content source. The `复盘` tab records publication metrics in Campaign control state.

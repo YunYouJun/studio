@@ -1,18 +1,5 @@
-/* Published YunLeFun components follow Studio's existing semantic theme, including portals. */
+/* Studio derives its palette from @yunlefun/ui. Only map recording status colors back. */
 :root {
-  --ylf-font-body: var(--font-sans);
-  --ylf-c-bg: var(--paper);
-  --ylf-c-bg-soft: var(--surface-subtle);
-  --ylf-c-bg-mute: var(--surface-muted);
-  --ylf-c-surface: var(--surface);
-  --ylf-c-text: var(--ink);
-  --ylf-c-text-2: var(--ink-soft);
-  --ylf-c-text-3: var(--ink-faint);
-  --ylf-c-border: var(--line);
-  --ylf-c-border-strong: var(--line-strong);
-  --ylf-c-brand: var(--interactive);
-  --ylf-c-brand-hover: var(--interactive-hover);
-  --ylf-c-brand-soft: var(--selection-background);
   --ylf-status-danger-text: var(--danger);
   --ylf-status-success-text: var(--success);
   --ylf-status-warning-text: var(--warning);

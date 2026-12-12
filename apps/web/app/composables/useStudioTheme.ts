@@ -35,7 +35,12 @@ export function useStudioTheme() {
 
   function applyTheme(nextTheme: StudioTheme, persist = true): void {
     theme.value = nextTheme
-    document.documentElement.dataset.theme = nextTheme
+    const root = document.documentElement
+    const isDark = nextTheme === 'dark'
+    root.dataset.theme = nextTheme
+    root.classList.toggle('dark', isDark)
+    root.classList.toggle('ylf-theme-dark', isDark)
+    root.classList.toggle('ylf-theme-light', !isDark)
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', STUDIO_THEME_COLORS[nextTheme])
 
     if (persist)

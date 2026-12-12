@@ -15,7 +15,7 @@ const studioRuntime = resolveStudioRuntimeDefaults({
   appOrigin: process.env.NUXT_PUBLIC_APP_ORIGIN,
   nodeEnvironment: process.env.NODE_ENV,
 })
-const studioThemeInitScript = `(() => { try { const stored = localStorage.getItem('${STUDIO_THEME_STORAGE_KEY}'); const theme = stored === 'light' || stored === 'dark' ? stored : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; document.documentElement.dataset.theme = theme; document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '${STUDIO_THEME_COLORS.dark}' : '${STUDIO_THEME_COLORS.light}'); } catch {} })()`
+const studioThemeInitScript = `(() => { try { const stored = localStorage.getItem('${STUDIO_THEME_STORAGE_KEY}'); const theme = stored === 'light' || stored === 'dark' ? stored : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; const root = document.documentElement; const isDark = theme === 'dark'; root.dataset.theme = theme; root.classList.toggle('dark', isDark); root.classList.toggle('ylf-theme-dark', isDark); root.classList.toggle('ylf-theme-light', !isDark); document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark ? '${STUDIO_THEME_COLORS.dark}' : '${STUDIO_THEME_COLORS.light}'); } catch {} })()`
 
 export default defineNuxtConfig({
   modules: [
@@ -41,9 +41,12 @@ export default defineNuxtConfig({
         lang: 'zh-CN',
       },
       titleTemplate: '%s · YunYouJun Studio',
+      link: [
+        { rel: 'icon', type: 'image/svg+xml', href: '/icon.svg' },
+      ],
       meta: [
         { name: 'theme-color', content: STUDIO_THEME_COLORS.light },
-        { name: 'description', content: '云游君的私有创作运营工作台' },
+        { name: 'description', content: 'YunYouJun Studio 本地优先创作运营工作台' },
       ],
       script: [
         { innerHTML: studioThemeInitScript },

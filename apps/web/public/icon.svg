@@ -1,6 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="YunYouJun Studio">
-  <rect width="128" height="128" rx="30" fill="#eef1ff"/>
-  <circle cx="64" cy="64" r="33" fill="none" stroke="#5969ff" stroke-width="5"/>
-  <ellipse cx="64" cy="64" rx="48" ry="16" fill="none" stroke="#5969ff" stroke-width="4" transform="rotate(-19 64 64)"/>
-  <circle cx="76" cy="52" r="8" fill="#ff735c"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="YunYouJun Studio">
+  <style>
+    :root { color: #2563eb; }
+    @media (prefers-color-scheme: dark) { :root { color: #60a5fa; } }
+  </style>
+  <g color="inherit" transform="translate(2 6.2) scale(0.28)">
+    <g fill="currentColor">
+      <path d="m44 35-16.5 9.526V25.474zm30 0a9 9 0 11-18 0 9 9 0 0118 0" />
+      <path fill-rule="evenodd" d="M85 0H15v15H0v40h15v15h70V55h15V15H85zm0 15H15v40h70z" clip-rule="evenodd" />
+    </g>
+  </g>
 </svg>

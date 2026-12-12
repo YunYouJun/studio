@@ -1,63 +1,79 @@
-/* Studio design tokens. Theme pairs live together; components consume semantic names. */
+/* Studio Variant design tokens: grounded in @yunlefun/ui (--ylf-*) sunny-sky / moonlit-night surfaces,
+ * extended with Studio workbench density, glass chrome, and 7-state workflow semantics. */
 :root {
   color-scheme: light dark;
-  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  --font-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  --font-sans: var(--ylf-font-body, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif);
+  --font-heading: var(--ylf-font-heading, ui-rounded, 'PingFang SC', 'Microsoft YaHei', sans-serif);
+  --font-mono: var(--ylf-font-mono, 'SFMono-Regular', Consolas, 'Liberation Mono', monospace);
   --text-xs: 0.75rem;
   --text-sm: 0.8125rem;
   --text-base: 0.875rem;
-  --radius-sm: 6px;
-  --radius-control: 8px;
-  --radius-panel: 12px;
-  --radius-dialog: 16px;
+  --radius-sm: 8px;
+  --radius-control: var(--ylf-radius-sm, 10px);
+  --radius-panel: var(--ylf-radius, 14px);
+  --radius-dialog: var(--ylf-radius-lg, 20px);
   --control-height: 36px;
   --control-height-sm: 30px;
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-6: 24px;
-  --motion-fast: 150ms;
-  --paper: light-dark(#f5f5f7, #18181b);
-  --paper-deep: light-dark(#ededf0, #141416);
-  --surface: light-dark(#ffffff, #202023);
-  --surface-raised: light-dark(#ffffff, #27272a);
-  --surface-muted: light-dark(#f0f0f3, #1c1c1f);
-  --surface-subtle: light-dark(#f7f7f9, #242427);
-  --panel-background: light-dark(#ffffff, #202023);
-  --control-background: light-dark(#ffffff, #29292d);
-  --control-hover: light-dark(#ededf1, #343438);
-  --selection-background: light-dark(#eaf1ff, #23314b);
-  --topbar-background: light-dark(#fafafa, #202023);
-  --input-background: light-dark(#ffffff, #18181b);
-  --media-background: light-dark(#17171a, #101012);
-  --overlay-background: light-dark(rgb(24 24 27 / 0.38), rgb(0 0 0 / 0.62));
-  --ink: light-dark(#1d1d1f, #f4f4f5);
-  --ink-soft: light-dark(#606068, #b4b4be);
-  --ink-faint: light-dark(#6b6b74, #a1a1aa);
-  --line: light-dark(#e2e2e7, #36363c);
-  --line-strong: light-dark(#cbcbd2, #484850);
-  --interactive: #2563eb;
-  --interactive-strong: light-dark(#1d4ed8, #93b4ff);
-  --interactive-hover: #1d4ed8;
-  --success: light-dark(#23804c, #70c995);
-  --success-strong: light-dark(#19613a, #8bd8aa);
-  --warning: light-dark(#956112, #e3b562);
-  --danger: light-dark(#c13545, #f28b96);
-  --info: light-dark(#2563eb, #8aafff);
-  --draft: light-dark(#7452b7, #b8a0e5);
-  --accent-foreground: #ffffff;
-  --danger-foreground: light-dark(#ffffff, #24090d);
+  --space-1: var(--ylf-space-1, 4px);
+  --space-2: var(--ylf-space-2, 8px);
+  --space-3: var(--ylf-space-3, 12px);
+  --space-4: var(--ylf-space-4, 16px);
+  --space-6: var(--ylf-space-6, 24px);
+  --motion-fast: var(--ylf-duration-fast, 160ms);
+
+  /* Surfaces mapped to @yunlefun/ui sky / night foundation */
+  --paper: var(--ylf-c-bg, light-dark(#f8fafc, #0b111c));
+  --paper-deep: var(--ylf-c-bg-soft);
+  --surface: var(--ylf-c-surface);
+  --surface-raised: var(--ylf-c-surface-raised);
+  --surface-muted: var(--ylf-c-bg-soft);
+  --surface-subtle: var(--ylf-c-surface-inset);
+  --panel-background: var(--ylf-c-panel);
+  --control-background: var(--ylf-c-surface);
+  --control-hover: var(--ylf-c-bg-soft);
+  --selection-background: var(--ylf-c-brand-soft);
+  --topbar-background: var(--ylf-glass-bg);
+  --input-background: var(--ylf-c-surface);
+  --media-background: var(--ylf-c-stage, light-dark(#0f172a, #060a12));
+  --overlay-background: var(--ylf-c-overlay);
+
+  /* Ink & borders mapped to @yunlefun/ui */
+  --ink: var(--ylf-c-text);
+  --ink-soft: var(--ylf-c-text-2);
+  --ink-faint: var(--ylf-c-text-3);
+  --line: var(--ylf-c-border);
+  --line-strong: var(--ylf-c-border-strong);
+
+  /* Brand & 7-state Studio workflow semantics */
+  --interactive: var(--ylf-c-brand);
+  --interactive-strong: var(--ylf-c-brand-hover);
+  --interactive-hover: var(--ylf-c-brand-hover);
+  --success: var(--ylf-c-success);
+  --success-strong: light-dark(#14532d, #bbf7d0);
+  --warning: var(--ylf-c-warning);
+  --danger: light-dark(#be123c, #fb7185);
+  --info: var(--ylf-c-info);
+  --draft: var(--ylf-c-draft, light-dark(#5b37e8, #c4b5fd));
+  --accent-foreground: var(--ylf-c-text-on-accent);
+  --danger-foreground: var(--ylf-status-danger-on, light-dark(#ffffff, #24090d));
   --warning-foreground: light-dark(#ffffff, #211807);
+
+  /* RGB triples for translucent tint badges and focus rings */
   --interactive-rgb: 37 99 235;
-  --success-rgb: 47 150 90;
-  --warning-rgb: 178 124 37;
-  --danger-rgb: 211 70 85;
-  --info-rgb: 59 130 246;
-  --draft-rgb: 140 107 197;
-  --shadow-control: 0 1px 2px rgb(0 0 0 / 0.05);
-  --dialog-shadow: 0 24px 80px rgb(0 0 0 / 0.24), 0 0 0 1px rgb(0 0 0 / 0.04);
-  --brand-gradient: linear-gradient(115deg, var(--interactive), var(--interactive));
+  --success-rgb: 34 197 94;
+  --warning-rgb: 217 119 6;
+  --danger-rgb: 190 18 60;
+  --info-rgb: 6 182 212;
+  --draft-rgb: 109 74 255;
+
+  /* Studio Variant depth & specular glass chrome */
+  --studio-specular-bevel: var(--ylf-glass-highlight, inset 0 1px 0 var(--ylf-c-highlight));
+  --studio-topbar-blur: var(--ylf-glass-blur, saturate(160%) blur(16px));
+  --shadow-control: var(--ylf-shadow-control);
+  --dialog-shadow: var(--ylf-shadow-panel);
+  --brand-gradient: var(--ylf-hero-background);
+
+  /* Compatibility aliases consumed by workbench components */
   --signal: var(--interactive);
   --signal-deep: var(--interactive-strong);
   --workspace-accent: var(--interactive-strong);
@@ -74,10 +90,22 @@
   --coral: var(--warning);
   --mint: var(--success);
   --yellow: var(--warning);
+
   font-family: var(--font-sans);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 }
 
-:root[data-theme='light'] { color-scheme: light; }
-:root[data-theme='dark'] { color-scheme: dark; }
+:root[data-theme='light'],
+:root.ylf-theme-light {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'],
+:root.dark,
+:root.ylf-theme-dark {
+  color-scheme: dark;
+  --interactive-rgb: 96 165 250;
+  --danger-rgb: 251 113 133;
+  --draft-rgb: 184 160 255;
+}

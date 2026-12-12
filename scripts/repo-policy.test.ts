@@ -165,7 +165,7 @@ describe('repository policy guardrails', () => {
 
   it('keeps STUDIO_THEME_COLORS synchronized with --paper in tokens.css', () => {
     const tokensCss = readRepoFile('apps/web/app/assets/tokens.css')
-    const paperMatch = tokensCss.match(/--paper:\s*light-dark\(\s*(#[0-9a-fA-F]{6})\s*,\s*(#[0-9a-fA-F]{6})\s*\)/u)
+    const paperMatch = tokensCss.match(/--paper:\s*(?:var\(--ylf-c-bg,\s*)?light-dark\(\s*(#[0-9a-fA-F]{6})\s*,\s*(#[0-9a-fA-F]{6})\s*\)/u)
     expect(paperMatch).not.toBeNull()
     expect(STUDIO_THEME_COLORS.light.toLowerCase()).toBe(paperMatch![1]!.toLowerCase())
     expect(STUDIO_THEME_COLORS.dark.toLowerCase()).toBe(paperMatch![2]!.toLowerCase())

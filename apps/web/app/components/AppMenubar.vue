@@ -56,7 +56,12 @@ async function goTo(path: string): Promise<void> {
 <template>
   <header class="studio-topbar">
     <NuxtLink class="studio-brand topbar-brand" to="/" aria-label="返回 Studio 控制台">
-      <span class="brand-mark" aria-hidden="true"><span /></span>
+      <span class="brand-mark brand-mark--studio" aria-hidden="true">
+        <svg viewBox="0 0 100 70" width="18" height="13" fill="currentColor">
+          <path d="m44 35-16.5 9.526V25.474zm30 0a9 9 0 11-18 0 9 9 0 0118 0" />
+          <path fill-rule="evenodd" d="M85 0H15v15H0v40h15v15h70V55h15V15H85zm0 15H15v40h70z" clip-rule="evenodd" />
+        </svg>
+      </span>
       <div class="brand-meta">
         <p class="utility-label">
           YunYouJun

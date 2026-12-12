@@ -1644,7 +1644,8 @@ button.nav-link {
   border-bottom: 1px solid var(--chrome-edge);
   color: var(--chrome-ink);
   background: var(--chrome-background);
-  box-shadow: inset 0 -1px 0 rgb(255 255 255 / 0.055);
+  backdrop-filter: var(--studio-topbar-blur);
+  box-shadow: var(--studio-specular-bevel);
 }
 
 .topbar-brand {
@@ -1671,12 +1672,13 @@ button.nav-link {
 }
 
 .topbar-brand .brand-mark {
-  width: 23px;
-  height: 23px;
+  width: 26px;
+  height: 24px;
   border: 0;
   border-radius: var(--radius-sm);
-  background: var(--paper-deep);
-  box-shadow: inset 0 0 0 1px var(--chrome-line);
+  color: var(--interactive);
+  background: var(--selection-background);
+  box-shadow: inset 0 0 0 1px rgb(var(--interactive-rgb) / 0.18), var(--studio-specular-bevel);
   transform: none;
 }
 
@@ -1684,12 +1686,8 @@ button.nav-link {
   display: none;
 }
 
-.topbar-brand .brand-mark span {
-  width: 6px;
-  height: 6px;
-  border-radius: 0;
-  background: var(--chrome-online);
-  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35);
+.topbar-brand .brand-mark svg {
+  display: block;
 }
 
 .topbar-brand .brand-meta {

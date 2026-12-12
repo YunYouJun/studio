@@ -1,6 +1,0 @@
-/* Studio derives its palette from @yunlefun/ui. Only map recording status colors back. */
-:root {
-  --ylf-status-danger-text: var(--danger);
-  --ylf-status-success-text: var(--success);
-  --ylf-status-warning-text: var(--warning);
-}

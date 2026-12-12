@@ -272,7 +272,10 @@ onUnmounted(() => {
   gap: var(--space-2);
   padding: 12px 54px 12px 14px;
   border-bottom: 1px solid var(--line);
-  background: var(--surface);
+}
+
+.palette-search:focus-within {
+  border-color: var(--interactive);
 }
 
 .palette-search-icon {
@@ -291,7 +294,7 @@ onUnmounted(() => {
 }
 
 .palette-input::placeholder {
-  color: var(--ink-faint);
+  color: var(--ink-soft);
 }
 
 .palette-kbd {
@@ -461,5 +464,15 @@ onUnmounted(() => {
 
 .palette-link-btn:hover {
   background: var(--control-hover);
+}
+
+@media (max-width: 380px) {
+  .palette-hints {
+    display: none;
+  }
+
+  .palette-footer {
+    justify-content: flex-end;
+  }
 }
 </style>

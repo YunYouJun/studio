@@ -28,13 +28,13 @@
   --surface-raised: var(--ylf-c-surface-raised);
   --surface-muted: var(--ylf-c-bg-soft);
   --surface-subtle: var(--ylf-c-surface-inset);
-  --panel-background: var(--ylf-c-panel);
+  --panel-background: var(--ylf-c-surface);
   --control-background: var(--ylf-c-surface);
   --control-hover: var(--ylf-c-bg-soft);
   --selection-background: var(--ylf-c-brand-soft);
-  --topbar-background: var(--ylf-glass-bg);
+  --topbar-background: var(--ylf-glass-chrome-bg);
   --input-background: var(--ylf-c-surface);
-  --media-background: var(--ylf-c-stage, light-dark(#0f172a, #060a12));
+  --media-background: var(--ylf-c-stage);
   --overlay-background: var(--ylf-c-overlay);
 
   /* Ink & borders mapped to @yunlefun/ui */
@@ -48,12 +48,12 @@
   --interactive: var(--ylf-c-brand);
   --interactive-strong: var(--ylf-c-brand-hover);
   --interactive-hover: var(--ylf-c-brand-hover);
-  --success: var(--ylf-c-success);
+  --success: var(--ylf-status-success-text);
   --success-strong: light-dark(#14532d, #bbf7d0);
-  --warning: var(--ylf-c-warning);
-  --danger: var(--ylf-c-danger);
-  --info: var(--ylf-c-info);
-  --draft: var(--ylf-c-draft, light-dark(#5b37e8, #c4b5fd));
+  --warning: var(--ylf-status-warning-text);
+  --danger: var(--ylf-status-danger-text);
+  --info: var(--ylf-status-info-text);
+  --draft: var(--ylf-status-draft-text);
   --accent-foreground: var(--ylf-c-text-on-accent);
   --danger-foreground: var(--ylf-status-danger-on, light-dark(#ffffff, #24090d));
   --warning-foreground: light-dark(#ffffff, #211807);
@@ -67,8 +67,8 @@
   --draft-rgb: 109 74 255;
 
   /* Studio Variant depth & specular glass chrome */
-  --studio-specular-bevel: var(--ylf-glass-highlight, inset 0 1px 0 var(--ylf-c-highlight));
-  --studio-topbar-blur: var(--ylf-glass-blur, saturate(160%) blur(16px));
+  --studio-specular-bevel: var(--ylf-glass-highlight);
+  --studio-topbar-blur: var(--ylf-glass-chrome-blur);
   --shadow-control: var(--ylf-shadow-control);
   --dialog-shadow: var(--ylf-shadow-panel);
   --brand-gradient: var(--ylf-hero-background);

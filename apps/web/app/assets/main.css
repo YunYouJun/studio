@@ -1,6 +1,5 @@
 @import '@yunlefun/ui/css';
 @import './tokens.css';
-@import './recording-design.css';
 @import './primitives.css';
 
 * {
@@ -54,8 +53,7 @@ button {
   flex-direction: column;
   padding: 30px 24px 22px;
   border-right: 1px solid var(--line);
-  background: var(--topbar-background);
-  backdrop-filter: blur(18px);
+  background: var(--panel-background);
 }
 
 .studio-brand {
@@ -1644,6 +1642,7 @@ button.nav-link {
   border-bottom: 1px solid var(--chrome-edge);
   color: var(--chrome-ink);
   background: var(--chrome-background);
+  -webkit-backdrop-filter: var(--studio-topbar-blur);
   backdrop-filter: var(--studio-topbar-blur);
   box-shadow: var(--studio-specular-bevel);
 }
@@ -1767,7 +1766,16 @@ button.nav-link {
 .ui-menubar-trigger:focus-visible {
   color: var(--chrome-ink);
   background: var(--chrome-surface-active);
-  outline: none;
+  outline: 2px solid var(--interactive);
+  outline-offset: -2px;
+}
+
+.ui-menubar-content,
+.ui-dialog-content.palette-dialog {
+  background: var(--ylf-glass-popover-bg);
+  -webkit-backdrop-filter: var(--ylf-glass-popover-blur);
+  backdrop-filter: var(--ylf-glass-popover-blur);
+  box-shadow: var(--ylf-glass-shadow);
 }
 
 .ui-menubar-content {
@@ -1778,8 +1786,6 @@ button.nav-link {
   border: 1px solid var(--chrome-edge);
   border-radius: var(--radius-panel);
   color: var(--chrome-ink);
-  background: var(--surface-raised);
-  box-shadow: var(--dialog-shadow);
   transform-origin: var(--reka-menubar-content-transform-origin);
   animation: menubar-enter 90ms ease-out;
 }
@@ -1955,8 +1961,6 @@ button.nav-link {
 .studio-sidebar {
   padding: 25px 18px 18px;
   border-color: var(--line);
-  background: var(--panel-background);
-  backdrop-filter: blur(12px);
 }
 
 .brand-mark {
@@ -3767,6 +3771,9 @@ button.nav-link {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ui-menubar-content,
+  .ui-dialog-overlay,
+  .ui-dialog-content,
   .signal-dot,
   .control-loading span {
     animation: none;

@@ -63,6 +63,7 @@ const config = defineConfig(withYunlefun({
     search: { provider: 'local' },
     nav: [
       { text: '快速开始', link: '/guide/getting-started' },
+      { text: '作品展示', link: '/showcase' },
       { text: '视频工程', link: '/guide/video-engineering' },
       { text: '配音与录音', link: '/product/voiceover-workflow' },
       { text: '制作 SOP', link: '/product/video-production-playbook' },

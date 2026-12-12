@@ -184,6 +184,17 @@ describe('repository policy guardrails', () => {
       expect(tokensCss, `tokens.css must define ${token}`).toContain(`${token}:`)
   })
 
+  it('keeps Studio status aliases one-way so CSS variables resolve in both themes', () => {
+    const tokens = readRepoFile('apps/web/app/assets/tokens.css')
+    const assets = join(repoRoot, 'apps/web/app/assets')
+    for (const status of ['success', 'warning', 'danger', 'info', 'draft']) {
+      expect(tokens).toContain(`--${status}: var(--ylf-status-${status}-text)`)
+    }
+    for (const file of readdirSync(assets).filter(name => name.endsWith('.css'))) {
+      expect(readFileSync(join(assets, file), 'utf8'), file).not.toMatch(/--ylf-status-[\w-]+-text\s*:\s*var\(--(?:success|warning|danger|info|draft)\)/u)
+    }
+  })
+
   it('keeps active agent instructions free of retired CloudBase, EdgeOne, and studio-content instructions', () => {
     const retiredPattern = /\b(?:cloudbase|edgeone|studio-content)\b/iu
     const agentFiles = [

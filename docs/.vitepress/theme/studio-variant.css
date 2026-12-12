@@ -1,22 +1,4 @@
-/*
- * Studio Variant — built directly on @yunlefun/ui (--ylf-*) sunny-sky / moonlit-night surfaces.
- * Never overrides --ylf-c-bg*, --ylf-c-surface, --ylf-c-text*, or --vp-c-brand-*.
- * Consumes upstream --ylf-status-draft-* / --ylf-c-stage / --ylf-glass-highlight with fallbacks.
- */
-:root {
-  --studio-draft: var(--ylf-status-draft-text, #5b37e8);
-  --studio-draft-soft: var(--ylf-status-draft-soft, #f3f0ff);
-  --studio-danger: var(--ylf-status-danger-text, #b91c1c);
-  --studio-danger-soft: var(--ylf-status-danger-soft, #fef2f2);
-  --studio-stage-bg: var(--ylf-c-stage, #0f172a);
-  --studio-specular-bevel: var(--ylf-glass-highlight, inset 0 1px 0 var(--ylf-c-highlight));
-}
-
-.dark {
-  --studio-draft: var(--ylf-status-draft-text, #c4b5fd);
-  --studio-draft-soft: var(--ylf-status-draft-soft, #231b42);
-  --studio-danger: var(--ylf-status-danger-text, #fca5a5);
-  --studio-danger-soft: var(--ylf-status-danger-soft, #3b151a);
-  --studio-stage-bg: var(--ylf-c-stage, #060a12);
-  --studio-specular-bevel: var(--ylf-glass-highlight, inset 0 1px 0 var(--ylf-c-highlight));
+/* The terminal prompt sits on a dark media stage in both themes. */
+.studio-landing .ylf-workbench-stage .studio-terminal__prompt {
+  color: var(--ylf-glass-hud-text);
 }

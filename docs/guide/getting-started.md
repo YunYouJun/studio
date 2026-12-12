@@ -101,6 +101,14 @@ Studio 明确区分「公开工程方法」与「个人创作控制状态」：
 - **媒体与代码分离**：原始视频、录音、封面等二进制资产保留在本地或 Drive / COS，控制层只登记 `assetId` 与 64 位 `sha256` 哈希。
 - **人工门禁不可绕过**：工作台内的 Codex 与 CLI 脚本只做整理、渲染与质检，不会自动 `commit`、`push`、批准或对外发布。
 
+### 展示 Google Drive 视频
+
+[作品展示](/showcase)提供「预览视频」和「在 Google Drive 打开」。点击预览才会加载 Google Drive 播放器，访客也可以在 Drive 新标签页观看。
+
+1. 单独上传已批准公开的成片，将该文件的访问权限设为「知道链接的任何人」可查看。
+2. 从 `https://drive.google.com/file/d/文件ID/view` 取出文件 ID。用未登录浏览器打开仅包含文件 ID 的链接，确认视频已经处理完成并能播放。
+3. 将文件 ID 写入 `docs/showcase-assets.json` 的 `assetId`，再填写成片的 64 位十六进制 `sha256` 和展示标题 `title`。简短说明可填写在 `description`。
+
 ## 下一步
 
 - 了解可复现渲染、运动体检与音画质检：[视频工程与质检指南](/guide/video-engineering)

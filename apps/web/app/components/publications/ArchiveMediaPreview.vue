@@ -52,12 +52,23 @@ onBeforeUnmount(() => {
 .archive-media audio { width: min(90%, 480px); }
 .media-play { position: relative; display: grid; place-items: center; width: 100%; height: 100%; padding: 0; border: 0; color: white; background: transparent; cursor: pointer; }
 .media-play > img { position: absolute; width: 100%; height: 100%; object-fit: contain; }
-.media-play::after { content: ''; position: absolute; inset: 0; background: rgb(0 0 0 / 48%); }
-.play-label { z-index: 1; display: grid; justify-items: center; gap: 9px; }
+.play-label {
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 12px 18px;
+  border-radius: var(--radius-panel);
+  color: var(--ylf-glass-hud-text);
+  background: var(--ylf-glass-hud-bg);
+  -webkit-backdrop-filter: var(--ylf-glass-hud-blur);
+  backdrop-filter: var(--ylf-glass-hud-blur);
+  box-shadow: var(--ylf-glass-shadow);
+}
 .play-label strong { font-size: 16px; }
 .play-label small { font-size: 12px; color: rgb(255 255 255 / 85%); }
 .play-icon { display: grid; place-items: center; width: 52px; height: 52px; border: 1px solid rgb(255 255 255 / 65%); border-radius: 50%; background: rgb(255 255 255 / 15%); }
-.media-play:hover .play-icon { background: var(--interactive); }
+.media-play:is(:hover, :focus-visible) .play-icon { color: var(--accent-foreground); background: var(--interactive); }
 .media-play:focus-visible { outline: 3px solid var(--interactive); outline-offset: -3px; }
 .media-fallback { display: grid; justify-items: center; gap: 12px; padding: 20px; color: #fff; font-size: 14px; }
 .media-fallback p { margin: 0; }

@@ -7,7 +7,7 @@ YunYouJun Studio 采用**「一套云乐坊基座 + 一层 Studio Variant 扩展
 | 层级 | 权威来源 | 适用范围 | 职责边界 |
 | --- | --- | --- | --- |
 | **Layer 0 · 云乐坊基座** | `@yunlefun/ui`（`--ylf-*`）+ `vitepress-theme-yunlefun` | `docs/`、`apps/web`、`packages/*-motion/preview` | 晴空（Light `#f8fafc`）/ 夜空（Dark `#0b111c`）表面、文字阶梯、边框、镜面玻璃高光（`--ylf-glass-highlight`）、深色舞台（`--ylf-c-stage`）与晴空蓝主品牌（`#006aeb` / `#38acff`） |
-| **Layer 1 · Studio Variant** | `apps/web/app/assets/tokens.css`、`docs/.vitepress/theme/studio-variant.css` | 工作台界面与文档落地页 | 玻璃高光顶栏（`--ylf-glass-bg` + specular bevel）、紧凑控制台字号与行高、审片深色舞台底、7 维工作流业务语义色 |
+| **Layer 1 · Studio Variant** | `apps/web/app/assets/tokens.css`、`docs/.vitepress/theme/studio-variant.css` | 工作台界面与文档落地页 | 玻璃高光顶栏（`--ylf-glass-chrome-bg` + `--ylf-glass-highlight`）、紧凑控制台字号与行高、审片深色舞台底、7 维工作流业务语义色 |
 | **Layer 2 · 视频画面基线** | 根目录 [`DESIGN.md`](../../../DESIGN.md) | 小云梦工坊视频成片、Remotion / HyperFrames | 角色神态、Apple Liquid Glass 视频包装、9:16 抖音/小红书真机安全区；**不反向接管 Studio App UI** |
 
 ## 权威代码入口
@@ -34,22 +34,36 @@ YunYouJun Studio 采用**「一套云乐坊基座 + 一层 Studio Variant 扩展
 | 次级画布 | `--paper-deep` | `--ylf-c-bg-soft` | `#f1f5f9` | `#101826` |
 | 主卡片表面 | `--surface` | `--ylf-c-surface` | `#ffffff` | `#141d2b` |
 | 抬升表面 | `--surface-raised` | `--ylf-c-surface-raised` | `#f6f9ff` | `#1b2638` |
-| 玻璃顶栏 | `--topbar-background` | `--ylf-glass-bg` | `rgba(255,255,255,0.82)` | `rgba(20,29,43,0.90)` |
-| 审片舞台底 | `--media-background` | Studio 扩展 | `#0f172a` | `#060a12` |
+| 玻璃顶栏 | `--topbar-background` | `--ylf-glass-chrome-bg` | `rgba(255,255,255,0.82)` | `rgba(20,29,43,0.90)` |
+| 审片舞台底 | `--media-background` | `--ylf-c-stage` | `#0f172a` | `#060a12` |
 | 正文主色 | `--ink` | `--ylf-c-text` | `#0f172a` | `#e7eef8` |
 | 次要文字 | `--ink-soft` | `--ylf-c-text-2` | `#475569` | `#b9c6d9` |
 | 边框 | `--line` | `--ylf-c-border` | `#e2e8f0` | `#24324a` |
+
+## 悬浮控件的材质
+
+Studio 使用 `@yunlefun/ui` 的三组背景与滤镜变量。每个容器只处理一次背景，子按钮用填色和焦点环反馈。正文、表单、命令结果列表和时间轴保留实底。
+
+| 场景 | 背景 | 滤镜 |
+| --- | --- | --- |
+| 工作台顶栏和文档导航 | `--ylf-glass-chrome-bg` | `--ylf-glass-chrome-blur` |
+| 菜单、命令面板外层和文档桌面搜索框 | `--ylf-glass-popover-bg` | `--ylf-glass-popover-blur` |
+| 送审视频播放提示和动效预览标签 | `--ylf-glass-hud-bg` | `--ylf-glass-hud-blur` |
+
+媒体提示用 `--ylf-glass-hud-text` 浅色前景。用户选择减少透明度、增强对比度或浏览器不支持背景模糊时，导航和菜单改用实底，媒体提示改用深色舞台底。强制颜色模式下关闭模糊，前景和背景遵循系统配色。
+
+文档示意窗复用 `vitepress-theme-yunlefun/workbench.css`。文档搜索框在视口宽度小于 `48rem` 时铺满屏幕并保持实底。成片和平台模拟画面保持独立。
 
 ## 7 维业务语义色 Token
 
 | 语义 | CSS Token | 基座 / 扩展 | Light | Dark | 主要用途 |
 | --- | --- | --- | --- | --- | --- |
 | **Signal** | `--signal` / `--interactive` | `--ylf-c-brand` | `#006aeb` | `#38acff` | 主品牌交互、当前执行、已批准、已录制 |
-| **Draft** | `--draft` | `--ylf-c-draft` | `#5b37e8` | `#c4b5fd` | 候选池、草稿、尚未进入排期队列 |
-| **Warning** | `--warning` | `--ylf-c-warning` | `#854d0e` | `#fde047` | 已排队、待审批、测量中、可恢复阻塞 |
-| **Info** | `--info` | `--ylf-c-info` | `#155e75` | `#67e8f9` | 已准备、发布中、过程信息 |
-| **Success** | `--success` | `--ylf-c-success` | `#166534` | `#86efac` | 已发布、已完成、校验通过 |
-| **Danger** | `--danger` | `--ylf-c-danger` | `#b91c1c` | `#fca5a5` | 失败、不可继续的错误（与 Warning 琥珀色清晰区分） |
+| **Draft** | `--draft` | `--ylf-status-draft-text` | `#5b37e8` | `#c4b5fd` | 候选池、草稿、尚未进入排期队列 |
+| **Warning** | `--warning` | `--ylf-status-warning-text` | `#854d0e` | `#fde047` | 已排队、待审批、测量中、可恢复阻塞 |
+| **Info** | `--info` | `--ylf-status-info-text` | `#155e75` | `#67e8f9` | 已准备、发布中、过程信息 |
+| **Success** | `--success` | `--ylf-status-success-text` | `#166534` | `#86efac` | 已发布、已完成、校验通过 |
+| **Danger** | `--danger` | `--ylf-status-danger-text` | `#b91c1c` | `#fca5a5` | 失败、不可继续的错误（与 Warning 琥珀色清晰区分） |
 | **Muted** | `--ink-faint` | `--ylf-c-text-3` | `#5a697e` | `#8d9db4` | 已归档、次要或非活跃状态 |
 
 ## 状态映射

@@ -85,7 +85,7 @@ defineExpose({ renderAt })
   margin: 0 auto;
   border-radius: var(--ylf-radius-md) var(--ylf-radius-md) 0 0;
   overflow: hidden;
-  background: #04070f;
+  background: var(--ylf-c-stage);
 }
 canvas {
   width: 100%;
@@ -98,8 +98,8 @@ canvas {
   inset: 0;
   display: grid;
   place-items: center;
-  background: rgba(4, 7, 15, 0.72);
-  color: #e2e8f0;
+  background: var(--ylf-c-stage);
+  color: var(--ylf-glass-hud-text);
   font-size: 13px;
 }
 </style>

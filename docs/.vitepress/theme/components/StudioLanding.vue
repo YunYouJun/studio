@@ -4,16 +4,17 @@ import { computed, ref } from 'vue'
 interface WorkbenchTab {
   id: 'planning' | 'production' | 'qc'
   label: string
+  shortLabel: string
   route: string
   badge: string
-  badgeTone: 'draft' | 'warning' | 'info' | 'signal' | 'success'
+  badgeTone: 'draft' | 'warning' | 'info' | 'brand' | 'success'
   headline: string
   summary: string
   rows: Array<{
     title: string
     meta: string
     status: string
-    tone: 'draft' | 'warning' | 'info' | 'signal' | 'success'
+    tone: 'draft' | 'warning' | 'info' | 'brand' | 'success'
   }>
   receipt: {
     command: string
@@ -25,13 +26,14 @@ const workbenchTabs: WorkbenchTab[] = [
   {
     id: 'planning',
     label: '企划与排期',
+    shortLabel: '企划',
     route: '/campaigns/xiaoyun-02',
     badge: 'queued · 近期队列',
     badgeTone: 'warning',
     headline: '飞书主稿采纳 → 不可变工作区快照',
     summary: '每个 Campaign 绑定显式 sourceRevision 与 contentHash，正文返修先改主稿再采纳预览，防止隐式覆盖。',
     rows: [
-      { title: '小云梦工坊 #02 · 本地配音工作流', meta: 'sourceRev #3 · B站 16:9 / 抖音 9:16', status: 'recorded', tone: 'signal' },
+      { title: '小云梦工坊 #02 · 本地配音工作流', meta: 'sourceRev #3 · B站 16:9 / 抖音 9:16', status: 'recorded', tone: 'brand' },
       { title: '开源视频工程质检闭环拆解', meta: 'sourceRev #1 · 待录屏与配音 Take', status: 'prepared', tone: 'info' },
       { title: '2.5D 静止系角色驱动开源发布', meta: '候选池 · 等待确认钩子与演示路径', status: 'draft', tone: 'draft' },
     ],
@@ -47,14 +49,15 @@ const workbenchTabs: WorkbenchTab[] = [
   {
     id: 'production',
     label: '配音与 2.5D 动效',
+    shortLabel: '制作',
     route: '/recordings · /style',
     badge: 'recorded · 已录制',
-    badgeTone: 'signal',
+    badgeTone: 'brand',
     headline: '真人提词录音 / 离线 MLX 配音 + 词级时间轴',
     summary: '在 Apple Silicon 上离线完成 Breeze-TTS-2 合成与 Qwen3-ForcedAligner 词级对齐，直连 Remotion、HyperFrames 与 WebGL2 2.5D 驱动。',
     rows: [
       { title: 'seg-01 · 开场钩子（00:00.0 – 00:04.2）', meta: 'Breeze-TTS-2 · 吞尾门禁 PASS · 词级对齐 100%', status: 'published', tone: 'success' },
-      { title: '小云 V2 立绘 · 平常 / 惊讶 / 无奈三表情', meta: 'DESIGN.md v1.2.1 · 7.6s 柔顺待机置换', status: 'recorded', tone: 'signal' },
+      { title: '小云 V2 立绘 · 平常 / 惊讶 / 无奈三表情', meta: 'DESIGN.md v1.2.1 · 7.6s 柔顺待机置换', status: 'recorded', tone: 'brand' },
       { title: 'Apple Liquid Glass 亮/暗场终端窗', meta: '对比度 ≥ 9:1 · 禁玻璃套玻璃', status: 'prepared', tone: 'info' },
     ],
     receipt: {
@@ -69,6 +72,7 @@ const workbenchTabs: WorkbenchTab[] = [
   {
     id: 'qc',
     label: '质检与母版回执',
+    shortLabel: '质检',
     route: '/portrait-preview · /publications',
     badge: 'published · 人工审批',
     badgeTone: 'success',
@@ -76,7 +80,7 @@ const workbenchTabs: WorkbenchTab[] = [
     summary: '渲染后用 stillness、portrait-sim 与 video:receipt --qc 拦截黑屏、削波、假静态与互动栏压字，再由创作者人工确认发布。',
     rows: [
       { title: 'stillness 像素与换场体检', meta: '静止占比 1.4% · 构图停滞 0 处 · 异常硬切 0', status: 'published', tone: 'success' },
-      { title: '抖音 / 小红书 9:16 真机安全区', meta: '20:9 横裁避让 · 底部字幕线 y ≤ 1330', status: 'recorded', tone: 'signal' },
+      { title: '抖音 / 小红书 9:16 真机安全区', meta: '20:9 横裁避让 · 底部字幕线 y ≤ 1330', status: 'recorded', tone: 'brand' },
       { title: '母版回执与 3×2 Contact Sheet', meta: 'mean -15.4 dB · max -1.2 dB · 黑屏 0', status: 'prepared', tone: 'info' },
     ],
     receipt: {
@@ -92,6 +96,21 @@ const workbenchTabs: WorkbenchTab[] = [
 
 const activeTabId = ref<WorkbenchTab['id']>('planning')
 const activeTab = computed(() => workbenchTabs.find(tab => tab.id === activeTabId.value) ?? workbenchTabs[0])
+
+function navigateTabs(event: KeyboardEvent, index: number) {
+  const count = workbenchTabs.length
+  const next = new Map([
+    ['ArrowLeft', (index + count - 1) % count],
+    ['ArrowRight', (index + 1) % count],
+    ['Home', 0],
+    ['End', count - 1],
+  ]).get(event.key)
+  if (next === undefined || !workbenchTabs[next])
+    return
+  event.preventDefault()
+  activeTabId.value = workbenchTabs[next].id
+  document.getElementById(`studio-tab-${activeTabId.value}`)?.focus()
+}
 
 const pipelineSteps = [
   {
@@ -195,19 +214,16 @@ const principles = [
   <div class="studio-landing">
     <section class="studio-section studio-section--first" aria-labelledby="studio-workbench-title">
       <div class="studio-section__header">
-        <p class="studio-eyebrow">
-          UNIFIED WORKBENCH PREVIEW
-        </p>
         <h2 id="studio-workbench-title" class="studio-section__title">
-          一套设计语言，贯通官网文档与本地工作台
+          从企划到质检，预览 Studio 工作台
         </h2>
         <p class="studio-section__desc">
-          官网落地页与本机 Nuxt 4 工作台共享同一套 @yunlefun/ui 晴空 / 夜空基座与 7 维工作流状态色。切换下方视角，直观查看 Studio 的实际运作方式。
+          切换制作阶段，查看每一步的任务状态、常用命令和示例回执。
         </p>
       </div>
 
-      <div class="studio-window" role="region" aria-label="Studio 工作台交互示意">
-        <div class="studio-window__bar">
+      <div class="ylf-workbench ylf-workbench-window" role="region" aria-label="Studio 工作台交互示意">
+        <div class="ylf-workbench-bar">
           <div class="studio-window__brand">
             <span class="studio-window__mark" aria-hidden="true">
               <svg viewBox="0 0 100 70" width="16" height="11" fill="currentColor">
@@ -221,24 +237,30 @@ const principles = [
 
           <div class="studio-window__tabs" role="tablist" aria-label="工作台场景切换">
             <button
-              v-for="tab in workbenchTabs"
+              v-for="(tab, index) in workbenchTabs"
+              :id="`studio-tab-${tab.id}`"
               :key="tab.id"
               type="button"
               role="tab"
               class="studio-window__tab"
               :class="{ 'is-active': tab.id === activeTab.id }"
+              :aria-label="tab.label"
+              aria-controls="studio-workbench-panel"
+              :tabindex="tab.id === activeTab.id ? 0 : -1"
               :aria-selected="tab.id === activeTab.id"
               @click="activeTabId = tab.id"
+              @keydown="navigateTabs($event, index)"
             >
-              {{ tab.label }}
+              <span>{{ tab.label }}</span>
+              <span class="studio-window__short-label">{{ tab.shortLabel }}</span>
             </button>
           </div>
         </div>
 
-        <div class="studio-window__body" role="tabpanel">
+        <div id="studio-workbench-panel" class="studio-window__body" role="tabpanel" :aria-labelledby="`studio-tab-${activeTab.id}`">
           <div class="studio-window__main">
             <div class="studio-window__intro">
-              <span class="studio-pill" :class="`studio-pill--${activeTab.badgeTone}`">
+              <span class="ylf-status-pill" :class="`ylf-status-pill--${activeTab.badgeTone}`">
                 {{ activeTab.badge }}
               </span>
               <h3 class="studio-window__headline">
@@ -255,7 +277,7 @@ const principles = [
                   <strong class="studio-window__row-title">{{ row.title }}</strong>
                   <span class="studio-window__row-meta">{{ row.meta }}</span>
                 </div>
-                <span class="studio-pill studio-pill--compact" :class="`studio-pill--${row.tone}`">
+                <span class="ylf-status-pill studio-pill--compact" :class="`ylf-status-pill--${row.tone}`">
                   {{ row.status }}
                 </span>
               </li>
@@ -267,7 +289,7 @@ const principles = [
               <span>CLI RECEIPT</span>
               <code>local-first</code>
             </div>
-            <div class="studio-window__console-code">
+            <div class="ylf-workbench-stage studio-window__console-code">
               <div class="studio-terminal__prompt">
                 {{ activeTab.receipt.command }}
               </div>
@@ -415,7 +437,7 @@ const principles = [
 .studio-landing {
   max-width: 1152px;
   margin: 0 auto;
-  padding: 24px 24px 64px;
+  padding: 24px 0 64px;
 }
 
 @media (min-width: 640px) {
@@ -477,27 +499,6 @@ const principles = [
 }
 
 /* Unified Workbench Preview Window */
-.studio-window {
-  overflow: hidden;
-  border: 1px solid var(--ylf-c-border-strong);
-  border-radius: var(--ylf-radius-lg, 20px);
-  background: var(--ylf-c-surface);
-  box-shadow: var(--ylf-shadow-panel, var(--ylf-shadow-control));
-}
-
-.studio-window__bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 18px;
-  border-bottom: 1px solid var(--ylf-c-border);
-  background: var(--ylf-glass-bg, var(--ylf-c-bg-soft));
-  backdrop-filter: var(--ylf-glass-blur, blur(14px));
-  box-shadow: var(--studio-specular-bevel);
-}
-
 .studio-window__brand {
   display: inline-flex;
   align-items: center;
@@ -569,6 +570,36 @@ const principles = [
   color: var(--ylf-c-text);
 }
 
+.studio-window__tab:focus-visible {
+  outline: 2px solid var(--ylf-c-brand);
+  outline-offset: -2px;
+}
+
+.studio-window__short-label {
+  display: none;
+}
+
+@media (max-width: 520px) {
+  .studio-window__tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .studio-window__tab {
+    min-height: 36px;
+    padding-inline: 4px;
+  }
+
+  .studio-window__tab span:first-child {
+    display: none;
+  }
+
+  .studio-window__short-label {
+    display: inline;
+  }
+}
+
 .studio-window__tab.is-active {
   background: var(--ylf-c-surface);
   color: var(--ylf-c-brand);
@@ -577,7 +608,7 @@ const principles = [
 
 .studio-window__body {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
   padding: 22px;
 }
@@ -649,52 +680,9 @@ const principles = [
   color: var(--ylf-c-text-3);
 }
 
-.studio-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 10px;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  font-family: var(--ylf-font-mono, ui-monospace, monospace);
-  font-size: 11.5px;
-  font-weight: 600;
-  line-height: 1.3;
-  white-space: nowrap;
-}
-
 .studio-pill--compact {
   padding: 2px 9px;
   font-size: 11px;
-}
-
-.studio-pill--signal {
-  border-color: color-mix(in srgb, var(--ylf-c-brand) 30%, transparent);
-  background: var(--ylf-c-brand-soft);
-  color: var(--ylf-c-brand);
-}
-
-.studio-pill--draft {
-  border-color: color-mix(in srgb, var(--studio-draft) 30%, transparent);
-  background: var(--studio-draft-soft);
-  color: var(--studio-draft);
-}
-
-.studio-pill--warning {
-  border-color: color-mix(in srgb, var(--ylf-c-warning) 30%, transparent);
-  background: var(--ylf-status-warning-soft);
-  color: var(--ylf-c-warning);
-}
-
-.studio-pill--info {
-  border-color: color-mix(in srgb, var(--ylf-c-info) 30%, transparent);
-  background: var(--ylf-status-info-soft);
-  color: var(--ylf-c-info);
-}
-
-.studio-pill--success {
-  border-color: color-mix(in srgb, var(--ylf-c-success) 30%, transparent);
-  background: var(--ylf-status-success-soft);
-  color: var(--ylf-c-success);
 }
 
 .studio-window__console {
@@ -731,10 +719,10 @@ const principles = [
   padding: 16px;
   flex: 1;
   overflow-x: auto;
+  overflow-wrap: anywhere;
   font-family: var(--ylf-font-mono, ui-monospace, monospace);
   font-size: 12.5px;
   line-height: 1.75;
-  color: var(--ylf-c-text);
 }
 
 .studio-window__console-foot {

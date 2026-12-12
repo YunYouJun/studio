@@ -207,7 +207,6 @@
   z-index: 80;
   inset: 0;
   background: var(--overlay-background);
-  backdrop-filter: blur(4px);
   animation: dialog-fade 150ms ease-out;
 }
 

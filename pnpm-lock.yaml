@@ -103,8 +103,8 @@ catalogs:
       specifier: ^1.10.1
       version: 1.10.1
     h3:
-      specifier: ^1.15.11
-      version: 1.15.11
+      specifier: ^2.0.8
+      version: 2.0.8
     ofetch:
       specifier: ^1.5.1
       version: 1.5.1
@@ -185,7 +185,7 @@ importers:
         version: 1.10.1
       h3:
         specifier: catalog:platform
-        version: 1.15.11
+        version: 2.0.8(crossws@0.4.17(srvx@1.0.8))
       ofetch:
         specifier: catalog:platform
         version: 1.5.1
@@ -2082,9 +2082,6 @@ packages:
 
   '@types/node@26.6.12':
     resolution: {integrity: sha512-h66s0eBOU3ft10iH445vz5xkINr7pxStqYUwrKDsTPlSFX8cpr95NvPL7//EXRZSWHAS5lhQMp+sRWO5a3teXg==}
-
-  '@types/node@26.6.6':
-    resolution: {integrity: sha512-MzQj+8Kx3XI40OmUAE6Qoh58ZMNstNNMwn2nfd3qWsfe7nDNSqJNzes4njhz6AHwrSHOffSLwXU6yb474Q4aog==}
 
   '@types/resolve@1.20.2':
     resolution: {integrity: sha512-60BCwRFOZCQhDncwQdxxeOEEkbc5dIMccYLwbxsS4TUNeVECQ/pBJ0j09mrHOl/JJvpRPGwO9SvE4nR2Nb/a4Q==}
@@ -7601,10 +7598,6 @@ snapshots:
     dependencies:
       undici-types: 8.9.0
 
-  '@types/node@26.6.6':
-    dependencies:
-      undici-types: 8.9.0
-
   '@types/resolve@1.20.2': {}
 
   '@types/unist@3.0.3': {}
@@ -9741,7 +9734,7 @@ snapshots:
 
   jest-worker@27.5.1:
     dependencies:
-      '@types/node': 26.6.6
+      '@types/node': 26.6.12
       merge-stream: 2.0.0
       supports-color: 8.1.1
 

@@ -1,9 +1,12 @@
+from contextlib import redirect_stdout
+from io import StringIO
 import json
 from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
 
+from voiceover.cli import main
 from voiceover.pipeline import build_project, check_manifest
 from voiceover.tts import MockTTSBackend, TTSResult
 
@@ -12,6 +15,27 @@ DEMO_SPEC = Path(__file__).resolve().parents[1] / "examples" / "demo" / "script.
 
 
 class PipelineEndToEndTests(unittest.TestCase):
+    def test_json_check_respects_the_project_thresholds(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            spec = json.loads(DEMO_SPEC.read_text(encoding="utf-8"))
+            spec["gates"]["minTailMargin"] = 5
+            script = root / "script.json"
+            script.write_text(json.dumps(spec), encoding="utf-8")
+            (root / "line.wav").write_bytes(b"audio")
+            manifest = root / "voice-manifest.json"
+            manifest.write_text(json.dumps({"clips": [{
+                "id": "line", "path": "line.wav", "duration": 2,
+                "units": [{"endTime": 1}],
+            }]}), encoding="utf-8")
+            stdout = StringIO()
+            with redirect_stdout(stdout):
+                status = main(["check", str(manifest), "--spec", str(script), "--json"])
+            self.assertEqual(status, 1)
+            violation, = json.loads(stdout.getvalue())["violations"]
+            self.assertEqual(violation["gate"], "TAIL-CHECK")
+            self.assertEqual(violation["clipId"], "line")
+
     def test_full_build_check_and_only_hot_reload(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             out_dir = Path(tmp) / "out"

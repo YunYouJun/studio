@@ -9,6 +9,7 @@ import sys
 from typing import Sequence
 
 from .pipeline import build_project, check_manifest, validate_project
+from .schema import load_project_spec
 
 
 def _starter_template() -> dict:
@@ -117,13 +118,21 @@ def _cmd_build(args: argparse.Namespace) -> int:
 
 def _cmd_check(args: argparse.Namespace) -> int:
     base_dir = Path(args.base_dir) if args.base_dir else None
+    gates = load_project_spec(Path(args.spec)).gates if args.spec else None
     violations = check_manifest(
         Path(args.manifest),
         base_dir=base_dir,
-        min_tail_margin=args.min_tail_margin,
-        min_emdash_gap=args.min_emdash_gap,
-        min_punct_gap=args.min_punct_gap,
+        min_tail_margin=gates.min_tail_margin if gates else args.min_tail_margin,
+        min_emdash_gap=gates.min_emdash_gap if gates else args.min_emdash_gap,
+        min_punct_gap=gates.min_punct_gap if gates else args.min_punct_gap,
+        max_tail_rms=min(gates.max_tail_rms, 0.025) if gates else 0.025,
     )
+    if args.json:
+        print(json.dumps({"violations": [
+            {"gate": v.gate, "clipId": v.clip_id, "message": v.message}
+            for v in violations
+        ]}, ensure_ascii=False))
+        return int(bool(violations))
     if violations:
         print(f"Check failed ({len(violations)} violation(s)):", file=sys.stderr)
         for v in violations:
@@ -174,6 +183,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_check = sub.add_parser("check", help="Verify an existing voice-manifest.json and WAV hashes.")
     p_check.add_argument("manifest", help="Path to voice-manifest.json")
+    p_check.add_argument("--json", action="store_true", help="Return structured gate violations")
+    p_check.add_argument("--spec", help="Use the project's build thresholds instead of CLI defaults")
     p_check.add_argument("--base-dir", help="Optional base directory for resolving relative WAV paths")
     p_check.add_argument("--min-tail-margin", type=float, default=0.16)
     p_check.add_argument("--min-emdash-gap", type=float, default=0.16)

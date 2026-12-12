@@ -9,7 +9,6 @@ interpreter, injects tools/voiceover/src onto PYTHONPATH, and runs `voiceover`.
 from __future__ import annotations
 
 import os
-import subprocess
 import sys
 from pathlib import Path
 
@@ -43,8 +42,8 @@ def main() -> int:
     if args and args[0] == "--":
         args = args[1:]
     cmd = [python_bin, "-m", "voiceover", *args]
-    proc = subprocess.run(cmd, env=env)
-    return proc.returncode
+    # The caller's timeout and termination signals must reach the MLX worker.
+    os.execvpe(python_bin, cmd, env)
 
 
 if __name__ == "__main__":

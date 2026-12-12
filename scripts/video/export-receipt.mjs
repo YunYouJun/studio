@@ -3,7 +3,7 @@ import { readFile, stat, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import process from 'node:process'
 import { pathToFileURL } from 'node:url'
-import { probeMediaWithFfprobe, sha256File } from './media.mjs'
+import { inspectMediaQualityWithFfmpeg, probeMediaWithFfprobe, sha256File } from './media.mjs'
 
 const hashPattern = /^[a-f\d]{64}$/iu
 function assert(condition, message) {
@@ -12,7 +12,13 @@ function assert(condition, message) {
 }
 
 /** Verify exact local exports without depending on a particular editor's timeline format. */
-export async function verifyExports(request, basePath = '.', probe = probeMediaWithFfprobe) {
+export async function verifyExports(request, basePath = '.', probe = probeMediaWithFfprobe, options = {}) {
+  const {
+    qc = false,
+    qcInspector = inspectMediaQualityWithFfmpeg,
+    contactSheetDir,
+  } = options
+  const runQc = Boolean(qc || contactSheetDir)
   assert(['chatcut', 'hyperframes', 'remotion', 'other'].includes(request.engine), 'An explicit supported engine is required')
   assert(typeof request.engineVersion === 'string' && request.engineVersion.trim(), 'Record the actual engine version')
   assert(typeof request.projectRef === 'string' && request.projectRef.trim(), 'A stable project reference is required')
@@ -44,7 +50,25 @@ export async function verifyExports(request, basePath = '.', probe = probeMediaW
     assert(media.width === target.width && media.height === target.height, `Output dimensions differ: ${target.id}`)
     assert(Number.isFinite(media.durationMs) && Math.abs(media.durationMs - target.durationTargetMs) <= tolerance, `Output duration differs: ${target.id}`)
     assert(request.allowSilent || media.audioStreamCount > 0, `Audio is missing: ${target.id}`)
-    artifacts.push({ id: target.id, kind: 'video', label: target.label, aspectRatio: target.aspectRatio, localPath, sizeBytes: after.size, sha256, media })
+    const qcReport = runQc
+      ? await qcInspector(localPath, {
+          allowSilent: request.allowSilent,
+          audioStreamCount: media.audioStreamCount,
+          durationMs: media.durationMs,
+          ...(contactSheetDir ? { contactSheetPath: resolve(contactSheetDir, `${target.id}-contact-sheet.png`) } : {}),
+        })
+      : undefined
+    artifacts.push({
+      id: target.id,
+      kind: 'video',
+      label: target.label,
+      aspectRatio: target.aspectRatio,
+      localPath,
+      sizeBytes: after.size,
+      sha256,
+      media,
+      ...(qcReport ? { qc: qcReport } : {}),
+    })
     if (target.subtitlePath) {
       const subtitlePath = resolve(basePath, target.subtitlePath)
       const subtitleStat = await stat(subtitlePath)
@@ -127,7 +151,7 @@ export function buildMasterReceipt(campaign, verification, uploads) {
 async function cli() {
   const [command, ...args] = process.argv.slice(2)
   if (command === '--help') {
-    process.stdout.write('verify --request request.json --out verification.json\nmaster --campaign campaign.json --verification verification.json --uploads uploads.json --out master.json\n')
+    process.stdout.write('verify --request request.json --out verification.json [--qc] [--contact-sheet dir]\nmaster --campaign campaign.json --verification verification.json --uploads uploads.json --out master.json\n')
     return
   }
   const option = (key) => {
@@ -135,11 +159,23 @@ async function cli() {
     assert(index >= 0 && args[index + 1], `${key} is required`)
     return resolve(args[index + 1])
   }
+  const optionalOption = (key) => {
+    const index = args.indexOf(key)
+    if (index < 0)
+      return undefined
+    assert(args[index + 1], `${key} requires a value`)
+    return resolve(args[index + 1])
+  }
   const read = async path => JSON.parse(await readFile(path, 'utf8'))
   let output
   if (command === 'verify') {
     const path = option('--request')
-    output = await verifyExports(await read(path), dirname(path))
+    const contactSheetDir = optionalOption('--contact-sheet')
+    const qc = args.includes('--qc') || Boolean(contactSheetDir)
+    output = await verifyExports(await read(path), dirname(path), probeMediaWithFfprobe, {
+      qc,
+      ...(contactSheetDir ? { contactSheetDir } : {}),
+    })
   }
   else {
     assert(command === 'master', 'Use verify, master or --help')

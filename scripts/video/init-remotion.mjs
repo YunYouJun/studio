@@ -13,17 +13,27 @@ const DEFAULT_DURATION_SECONDS = 9
 export const PORTRAIT_SAFE_AREA = {
   width: 1080,
   height: 1920,
-  top: 260,
-  left: 96,
-  rightUpper: 96,
-  rightLower: 190,
-  lowerZoneStartY: 760,
-  bottom: 420,
+  top: 240,
+  upperSide: 96,
+  lowerZoneStartY: 820,
+  leftRailStartY: 1185,
+  lowerLeftRail: 220,
+  lowerRightRail: 190,
+  lowerMidSide: 190,
+  lowerSafeSide: 220,
+  lowerMidMaxWidth: 700,
+  lowerSafeMaxWidth: 640,
+  bottom: 430,
   captionBottom: 430,
-  minBodyFontSize: 24,
-  minLabelFontSize: 20,
-  maxZoom: 1.02,
+  captionCeilingY: 1330,
+  contentBottomAboveCaption: 590,
+  minBodyFontSize: 28,
+  minLabelFontSize: 22,
+  maxZoom: 1.0,
+  aspectFillCrop195X: 55,
   aspectFillCropX: 72,
+  gopSize: 60,
+  scale2k: 4 / 3,
 }
 
 function assert(condition, message) {
@@ -215,15 +225,68 @@ export function RemotionRoot() {
 function buildSafeAreaTs() {
   return `export const PORTRAIT_SAFE_AREA = ${JSON.stringify(PORTRAIT_SAFE_AREA, null, 2)} as const
 
-export interface PortraitStagePaddingOptions {
-  avoidRightRail?: boolean
+export type PortraitStageZone = 'upper' | 'lower-mid' | 'lower-safe' | 'full-safe'
+
+export interface PortraitZoneBox {
+  top: number
+  right: number
+  bottom: number
+  left: number
 }
 
-/** Return CSS padding for 1080x1920 portrait stages clearing Douyin/Xiaohongshu UI overlays. */
+/** Return exact CSS inset padding bounds for each 1080x1920 portrait tier. */
+export function getPortraitZoneBox(zone: PortraitStageZone = 'upper'): PortraitZoneBox {
+  const {
+    height,
+    top,
+    upperSide,
+    lowerZoneStartY,
+    leftRailStartY,
+    lowerMidSide,
+    lowerSafeSide,
+    contentBottomAboveCaption,
+  } = PORTRAIT_SAFE_AREA
+
+  if (zone === 'lower-mid') {
+    return {
+      top: lowerZoneStartY,
+      right: lowerMidSide,
+      bottom: height - leftRailStartY,
+      left: lowerMidSide,
+    }
+  }
+  if (zone === 'lower-safe') {
+    return {
+      top: leftRailStartY,
+      right: lowerSafeSide,
+      bottom: contentBottomAboveCaption,
+      left: lowerSafeSide,
+    }
+  }
+  if (zone === 'full-safe') {
+    return {
+      top,
+      right: lowerSafeSide,
+      bottom: contentBottomAboveCaption,
+      left: lowerSafeSide,
+    }
+  }
+  return {
+    top,
+    right: upperSide,
+    bottom: height - lowerZoneStartY,
+    left: upperSide,
+  }
+}
+
+export interface PortraitStagePaddingOptions {
+  zone?: PortraitStageZone
+}
+
+/** Return CSS padding for 1080x1920 portrait stages using split 3-tier Douyin/Xiaohongshu safe zones. */
 export function getPortraitStagePadding(options: PortraitStagePaddingOptions = {}): string {
-  const { avoidRightRail = true } = options
-  const right = avoidRightRail ? PORTRAIT_SAFE_AREA.rightLower : PORTRAIT_SAFE_AREA.rightUpper
-  return \`\${PORTRAIT_SAFE_AREA.top}px \${right}px \${PORTRAIT_SAFE_AREA.bottom}px \${PORTRAIT_SAFE_AREA.left}px\`
+  const box = getPortraitZoneBox(options.zone ?? 'upper')
+  return \`\${box.top}px \${box.right}px \${box.bottom}px \${box.left}px\`
 }
 `
 }
@@ -236,13 +299,30 @@ export interface SafeAreaOverlayProps {
   visible?: boolean
 }
 
-/** Visual pre-render overlay marking Douyin/Xiaohongshu 9:16 crop and UI occlusion zones. */
+/** Visual pre-render overlay marking Douyin/Xiaohongshu 9:16 crop, 3-tier safe zones, left/right rails, and caption ceiling. */
 export function SafeAreaOverlay({ visible = false }: SafeAreaOverlayProps) {
   const { width, height } = useVideoConfig()
   if (!visible || height <= width)
     return null
 
-  const { top, left, rightUpper, rightLower, lowerZoneStartY, bottom, aspectFillCropX } = PORTRAIT_SAFE_AREA
+  const {
+    top,
+    upperSide,
+    lowerZoneStartY,
+    leftRailStartY,
+    lowerLeftRail,
+    lowerRightRail,
+    lowerMidSide,
+    lowerSafeSide,
+    bottom,
+    captionCeilingY,
+    aspectFillCropX,
+  } = PORTRAIT_SAFE_AREA
+
+  const upperHeight = Math.max(0, lowerZoneStartY - top)
+  const lowerMidHeight = Math.max(0, leftRailStartY - lowerZoneStartY)
+  const lowerSafeHeight = Math.max(0, captionCeilingY - leftRailStartY)
+  const captionHeight = Math.max(0, height - bottom - captionCeilingY)
 
   return (
     <AbsoluteFill style={{ pointerEvents: 'none', zIndex: 999 }}>
@@ -258,26 +338,39 @@ export function SafeAreaOverlay({ visible = false }: SafeAreaOverlayProps) {
           borderBottom: '2px dashed rgba(239, 68, 68, 0.72)',
         }}
       />
-      {/* Left tall-phone aspect-fill crop zone */}
+      {/* Left tall-phone 20:9 aspect-fill crop zone */}
       <div
         style={{
           position: 'absolute',
           top,
           left: 0,
           width: aspectFillCropX,
-          bottom,
+          height: Math.max(0, leftRailStartY - top),
           backgroundColor: 'rgba(245, 158, 11, 0.18)',
           borderRight: '1.5px dashed rgba(245, 158, 11, 0.75)',
         }}
       />
-      {/* Right upper tall-phone aspect-fill crop zone */}
+      {/* Left lower Douyin friend-like avatar column + danmaku rail (observed x<=220, y>=1185) */}
+      <div
+        style={{
+          position: 'absolute',
+          top: leftRailStartY,
+          left: 0,
+          width: lowerLeftRail,
+          bottom,
+          backgroundColor: 'rgba(239, 68, 68, 0.22)',
+          borderTop: '2px dashed rgba(239, 68, 68, 0.78)',
+          borderRight: '2px dashed rgba(239, 68, 68, 0.78)',
+        }}
+      />
+      {/* Right upper tall-phone 20:9 aspect-fill crop zone */}
       <div
         style={{
           position: 'absolute',
           top,
           right: 0,
           width: aspectFillCropX,
-          height: Math.max(0, lowerZoneStartY - top),
+          height: upperHeight,
           backgroundColor: 'rgba(245, 158, 11, 0.18)',
           borderLeft: '1.5px dashed rgba(245, 158, 11, 0.75)',
         }}
@@ -288,13 +381,28 @@ export function SafeAreaOverlay({ visible = false }: SafeAreaOverlayProps) {
           position: 'absolute',
           top: lowerZoneStartY,
           right: 0,
-          width: rightLower,
+          width: lowerRightRail,
           bottom,
-          backgroundColor: 'rgba(239, 68, 68, 0.16)',
+          backgroundColor: 'rgba(239, 68, 68, 0.18)',
+          borderTop: '2px dashed rgba(239, 68, 68, 0.72)',
           borderLeft: '2px dashed rgba(239, 68, 68, 0.72)',
         }}
       />
-      {/* Bottom caption / AI declaration / progress bar zone */}
+      {/* Caption reserve band (worst-case 2-line + badge ceiling y=1330..1490) */}
+      <div
+        style={{
+          position: 'absolute',
+          top: captionCeilingY,
+          left: lowerSafeSide,
+          right: lowerSafeSide,
+          height: captionHeight,
+          backgroundColor: 'rgba(139, 92, 246, 0.16)',
+          borderTop: '2px dashed rgba(167, 139, 250, 0.90)',
+          borderLeft: '1.5px dashed rgba(167, 139, 250, 0.65)',
+          borderRight: '1.5px dashed rgba(167, 139, 250, 0.65)',
+        }}
+      />
+      {/* Bottom platform title / AI declaration / progress bar zone */}
       <div
         style={{
           position: 'absolute',
@@ -302,35 +410,64 @@ export function SafeAreaOverlay({ visible = false }: SafeAreaOverlayProps) {
           right: 0,
           bottom: 0,
           height: bottom,
-          backgroundColor: 'rgba(239, 68, 68, 0.16)',
-          borderTop: '2px dashed rgba(239, 68, 68, 0.72)',
+          backgroundColor: 'rgba(239, 68, 68, 0.18)',
+          borderTop: '2px dashed rgba(239, 68, 68, 0.75)',
         }}
       />
-      {/* Union safe area guide box */}
+      {/* Upper symmetric hero safe zone (888x580) */}
       <div
         style={{
           position: 'absolute',
           top,
-          left,
-          right: rightLower,
-          bottom,
-          border: '2px dashed rgba(16, 185, 129, 0.85)',
+          left: upperSide,
+          right: upperSide,
+          height: upperHeight,
+          border: '2px dashed rgba(16, 185, 129, 0.90)',
         }}
       />
+      {/* Lower-mid safe zone (y 820..1185, 700px wide) */}
       <div
         style={{
           position: 'absolute',
-          top: top + 8,
-          right: rightUpper + 8,
-          padding: '4px 10px',
-          borderRadius: 999,
-          backgroundColor: 'rgba(15, 23, 42, 0.72)',
-          color: '#A7F3D0',
-          fontSize: 16,
-          fontWeight: 700,
+          top: lowerZoneStartY,
+          left: lowerMidSide,
+          right: lowerMidSide,
+          height: lowerMidHeight,
+          border: '2px dashed rgba(56, 189, 248, 0.85)',
+        }}
+      />
+      {/* Lower-safe dual-rail safe zone (y 1185..1330, 640px wide) */}
+      <div
+        style={{
+          position: 'absolute',
+          top: leftRailStartY,
+          left: lowerSafeSide,
+          right: lowerSafeSide,
+          height: lowerSafeHeight,
+          border: '2px dashed rgba(34, 211, 238, 0.92)',
+        }}
+      />
+      {/* Place legend pills inside top chrome bar so HUD / seed badges remain completely unobstructed */}
+      <div
+        style={{
+          position: 'absolute',
+          top: 16,
+          left: 24,
+          right: 24,
+          display: 'flex',
+          flexWrap: 'wrap',
+          gap: 8,
         }}
       >
-        9:16 Safe Zone
+        <span style={{ padding: '4px 10px', borderRadius: 999, backgroundColor: 'rgba(15, 23, 42, 0.82)', color: '#A7F3D0', fontSize: 15, fontWeight: 700 }}>
+          Upper 888×580 (y 240–820)
+        </span>
+        <span style={{ padding: '4px 10px', borderRadius: 999, backgroundColor: 'rgba(15, 23, 42, 0.82)', color: '#BAE6FD', fontSize: 15, fontWeight: 700 }}>
+          Mid 700w (820–1185) · Safe 640w (1185–1330)
+        </span>
+        <span style={{ padding: '4px 10px', borderRadius: 999, backgroundColor: 'rgba(15, 23, 42, 0.82)', color: '#DDD6FE', fontSize: 15, fontWeight: 700 }}>
+          Caption Ceiling y=1330 · Rails L220/R190
+        </span>
       </div>
     </AbsoluteFill>
   )
@@ -371,7 +508,7 @@ export function StudioStarter({ eyebrow, title, subtitle, showSafeArea = false }
         backgroundColor: DESIGN_TOKENS.colors.canvas,
         color: DESIGN_TOKENS.colors.ink,
         fontFamily: DESIGN_TOKENS.typography.fontFamily,
-        padding: isVertical ? getPortraitStagePadding({ avoidRightRail: true }) : '96px 128px',
+        padding: isVertical ? getPortraitStagePadding({ zone: 'upper' }) : '96px 128px',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -380,11 +517,11 @@ export function StudioStarter({ eyebrow, title, subtitle, showSafeArea = false }
       <div
         style={{
           width: '100%',
-          maxWidth: isVertical ? PORTRAIT_SAFE_AREA.width - PORTRAIT_SAFE_AREA.left - PORTRAIT_SAFE_AREA.rightLower : 1440,
+          maxWidth: isVertical ? PORTRAIT_SAFE_AREA.width - PORTRAIT_SAFE_AREA.upperSide * 2 : 1440,
           backgroundColor: DESIGN_TOKENS.colors.surface,
           border: \`2px solid \${DESIGN_TOKENS.colors.line}\`,
           borderRadius: 32,
-          padding: isVertical ? '52px 44px' : '84px 96px',
+          padding: isVertical ? '44px 40px' : '84px 96px',
           boxShadow: '0 24px 60px rgba(23, 43, 67, 0.08)',
           opacity: cardEnter,
           transform: \`translateY(\${(1 - cardEnter) * 32}px) scale(\${scaleX}, \${scaleY})\`,
@@ -398,10 +535,10 @@ export function StudioStarter({ eyebrow, title, subtitle, showSafeArea = false }
             borderRadius: 999,
             backgroundColor: '#EAF4FC',
             color: DESIGN_TOKENS.colors.primary,
-            fontSize: isVertical ? 26 : 24,
+            fontSize: isVertical ? 28 : 24,
             fontWeight: 600,
             letterSpacing: '0.02em',
-            marginBottom: 28,
+            marginBottom: 24,
           }}
         >
           {eyebrow}
@@ -409,7 +546,7 @@ export function StudioStarter({ eyebrow, title, subtitle, showSafeArea = false }
         <h1
           style={{
             margin: 0,
-            fontSize: isVertical ? 64 : 84,
+            fontSize: isVertical ? 58 : 84,
             lineHeight: 1.18,
             fontWeight: 700,
             color: DESIGN_TOKENS.colors.ink,
@@ -421,9 +558,9 @@ export function StudioStarter({ eyebrow, title, subtitle, showSafeArea = false }
         </h1>
         <p
           style={{
-            margin: '24px 0 0',
+            margin: '20px 0 0',
             fontSize: isVertical ? 30 : 34,
-            lineHeight: 1.5,
+            lineHeight: 1.48,
             color: DESIGN_TOKENS.colors.muted,
             opacity: textEnter,
           }}
@@ -445,8 +582,8 @@ function buildProjectReadme({ title, compositionId, fps, durationSeconds }) {
 
 - Composition IDs: \`${compositionId}-16x9\` (1920x1080), \`${compositionId}-9x16\` (1080x1920)
 - 默认帧率 / 时长: ${fps} fps / ${durationSeconds} s
-- 已同步: \`DESIGN.md\` 视觉 token (\`src/design-tokens.ts\`)、\`scripts/video/motion-kit.mjs\` (\`src/lib/motion-kit.mjs\`) 与抖音/小红书 9:16 联合安全区 (\`src/lib/safe-area.ts\`、\`src/components/SafeAreaOverlay.tsx\`)
-- 高清防糊导出预设 (\`remotion.config.ts\`): 无损 PNG 捕获帧 + H.264 \`yuv420p\` + CRF 16 + \`bt709\` 色彩空间
+- 已同步: \`DESIGN.md\` 视觉 token (\`src/design-tokens.ts\`)、\`scripts/video/motion-kit.mjs\` (\`src/lib/motion-kit.mjs\`) 与抖音/小红书 9:16 三层安全区 (\`src/lib/safe-area.ts\`、\`src/components/SafeAreaOverlay.tsx\`)
+- 高清防糊导出预设 (\`remotion.config.ts\`): 无损 PNG 捕获帧 + H.264 \`yuv420p\` + CRF 15 + \`setGopSize(60)\` + \`bt709\` 色彩空间；支持 \`pnpm render:9x16:2k\` 原生渲染 1440×2560 2K 竖屏
 
 ## 常用命令（在当前独立目录内执行）
 
@@ -456,6 +593,7 @@ pnpm typecheck
 pnpm studio
 pnpm render:16x9
 pnpm render:9x16
+pnpm render:9x16:2k
 \`\`\`
 
 ## 渲染后接入 Studio 校验与回执
@@ -513,6 +651,7 @@ export async function scaffoldRemotionProject(options) {
       'studio': 'remotion studio',
       'render:16x9': `remotion render ${compositionId}-16x9 out/master-16x9.mp4`,
       'render:9x16': `remotion render ${compositionId}-9x16 out/master-9x16.mp4`,
+      'render:9x16:2k': `remotion render ${compositionId}-9x16 out/master-9x16-2k.mp4 --scale=1.3333333333333333`,
       'typecheck': 'tsc --noEmit',
     },
     dependencies: {
@@ -547,7 +686,8 @@ export async function scaffoldRemotionProject(options) {
 Config.setVideoImageFormat('png')
 Config.setCodec('h264')
 Config.setPixelFormat('yuv420p')
-Config.setCrf(16)
+Config.setCrf(15)
+Config.setGopSize(60)
 Config.setColorSpace('bt709')
 Config.setOverwriteOutput(true)
 `

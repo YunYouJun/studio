@@ -35,7 +35,26 @@
 pnpm video:receipt verify --request .studio/video/request.json --out .studio/video/verification.json
 ```
 
-要求本机有 `ffprobe`。逐个检查尺寸、画幅、时长、必需音轨和文件 SHA-256；任何输出失败都不生成成功回执。视频校验前后还比较文件长度和修改时间。此步骤不做完整解码、视觉审片或字幕语义检查。HyperFrames 的工程级检查继续通过原 `studio-video.mjs inspect/verify` 执行，两者共享底层媒体探测与哈希实现。
+要求本机有 `ffprobe`。逐个检查尺寸、画幅、时长、必需音轨和文件 SHA-256；任何输出失败都不生成成功回执。视频校验前后还比较文件长度和修改时间。HyperFrames 的工程级检查继续通过原 `studio-video.mjs inspect/verify` 执行，两者共享底层媒体探测与哈希实现。
+
+### 可选音画自检与关键帧联系表（`--qc`）
+
+追加 `--qc`（及可选 `--contact-sheet <dir>`）会在同一次校验中调用单遍 `ffmpeg` 完成轻量质量体检，并将结构化 `qc` 摘要写入回执：
+
+```bash
+pnpm video:receipt verify \
+  --request .studio/video/request.json \
+  --out .studio/video/verification.json \
+  --qc \
+  --contact-sheet .studio/video/contact-sheets
+```
+
+- **音频响度与削波（`volumedetect`）**：记录 `meanVolumeDb` / `maxVolumeDb`，标记峰值 `>= -0.1 dB`（削波风险）或均响 `<= -40 dB`（过小声）；`allowSilent: true` 时跳过音频检查。
+- **异常长静音（`silencedetect`）**：标记超过 `2.0s` 且低于 `-50 dB` 的静音段。
+- **黑屏帧检测（`blackdetect`）**：标记持续 `>= 0.5s` 的黑屏区间。
+- **关键帧联系表（`--contact-sheet`）**：均匀采样 6 帧并拼为 `3×2` 网格图（`<targetId>-contact-sheet.png`），方便审片前快速扫图。
+
+> `--qc` 提供客观的告警与抽图辅助，不替代 1 倍速人工审看、审听与字幕语义核对。
 
 ## 生成母版导入文件
 
@@ -93,4 +112,4 @@ pnpm video:stillness --video .studio/videos/<project>/renders/preview.mp4 --out 
 pnpm video:remotion:init --out .studio/videos/<project> [--title "标题"] [--id <compositionId>] [--fps 30] [--duration 9]
 ```
 
-脚手架会自动从根目录读取 `DESIGN.md`（生成 `src/design-tokens.ts`）并同步拷贝 `scripts/video/motion-kit.mjs` 及其完整 TypeScript 类型声明（`src/lib/motion-kit.d.ts`），同时生成 `src/lib/safe-area.ts`、`src/components/SafeAreaOverlay.tsx` 与高清编码配置（`remotion.config.ts` 默认 PNG 无损帧、H.264 `yuv420p`、CRF 16 与 `bt709` 色彩空间），预设 `16:9`（1920×1080）与 `9:16`（1080×1920）双画幅入口。之后进入生成目录执行 `pnpm install`、`pnpm studio` 与 `pnpm render:16x9` / `pnpm render:9x16`，成片统一回接上方的 `pnpm video:stillness` 与 `pnpm video:receipt verify/master`。
+脚手架会自动从根目录读取 `DESIGN.md`（生成 `src/design-tokens.ts`）并同步拷贝 `scripts/video/motion-kit.mjs` 及其完整 TypeScript 类型声明（`src/lib/motion-kit.d.ts`），同时生成三层上下安全区（`src/lib/safe-area.ts`、`src/components/SafeAreaOverlay.tsx`）与高清编码配置（`remotion.config.ts` 默认 PNG 无损帧、H.264 `yuv420p`、CRF 15、`setGopSize(60)` 与 `bt709` 色彩空间），预设 `16:9`（1920×1080）与 `9:16`（1080×1920 / `render:9x16:2k` 原生 `1440×2560`）双画幅入口。之后进入生成目录执行 `pnpm install`、`pnpm studio` 与 `pnpm render:16x9` / `pnpm render:9x16:2k`，渲染后可用根目录 `pnpm video:portrait-sim` 在本地抖音/小红书真机遮挡模拟器中核查 9:16 排版，并统一回接上方的 `pnpm video:stillness` 与 `pnpm video:receipt verify/master`。

@@ -44,7 +44,7 @@ description: Reusable Studio visual material presets, motion physics laws, chara
 1. **有因果的物理曲线，拒绝裸线性淡入**：
    - 使用 `motion-kit.mjs` 的 `dampedStep`（欠阻尼过冲回稳）、`stampPhysics`（物理落锤挤压 + 3 帧延迟受压面板下沉回弹）、`clipWipe`（几何裁切揭幕，且在 `p >= 0.999` 返回 `'none'` 避免截断 Chromium `backdrop-filter` 采样）。
 2. **`CameraRig` 视口安全焦点边界**：
-   - **16:9 横屏**：`zoom <= 1.06` 且 `focusY <= 0.50`；**9:16 竖屏**：`zoom <= 1.02` 且 `focusY <= 0.48`，不得把边缘卡片或胶囊顶出联合安全区。
+   - **16:9 横屏**：`zoom <= 1.06` 且 `focusY <= 0.50`；**9:16 竖屏**：锁定 `zoom <= 1.0`（在 `CameraRig` 中对竖屏硬钳位），不得把安全区边缘推入 `20:9` 裁切区。
 3. **`PanelSwap` 与透明祖先兼容**：
    - `backdrop-filter` 元素若遇到祖先 `opacity < 1` 可能触发 Chromium Backdrop Root 跳变；切场后需抽中间帧验证过渡丝滑。
 4. **2D 立绘保持实心前景 + 克制零穿帮待机动画**：
@@ -55,20 +55,21 @@ description: Reusable Studio visual material presets, motion physics laws, chara
      - 局部头发/呆毛/裙摆用平滑径向渐隐 `feDisplacementMap`：**必须设 `colorInterpolationFilters="sRGB"`**，背景严守中性 `#808080` 保证五官与鞋底位移为 0px；锁定垂直通道 G=`128` 消除细线抖边，水平通道 R 用满幅动态范围配小 `scale`（约 `5.0 @ height=680`）把 `1.4–2.2px` 微风分成约 200 个平滑整数步进。
 5. **9:16 竖屏字幕与人物避让**：
    - `CaptionBar` / `ChapterHud` 使用高不透明胶囊（亮 `0.92 → 0.84` / 暗 `0.90 → 0.84`），防止下方角色鞋尖或线条透过字幕文字弄脏阅读主路径。
-6. **9:16 抖音 / 小红书联合安全区与防糊底线**：
-   - 严格预留 `1080×1920` 联合安全区：`top >= 260px`（避让灵动岛 + 平台顶部 `<`/`🔍`）、`left >= 96px`（吸收 `aspect-fill` 横向裁切）、`rightUpper >= 96px`（`y < 760`）、`rightLower >= 190px`（`y >= 760` 避让右侧点赞/评论/收藏列）、`bottom >= 420px`（避让文案与 AI 声明），字幕 `CaptionBar` `bottom >= 430px`。
-   - 9:16 正文字号 `>= 24px`（推荐 `24–28px`），标签与 SVG 实显字号 `>= 20px`，禁止 `11–18px` 微型文字。
-   - 渲染前用 `SafeAreaOverlay` 抽检代表帧确认无核心图文落入遮挡区或裁切边缘。
+6. **9:16 抖音 / 小红书三层安全区与防糊底线（Anti-Shrink 铁律）**：
+   - **严禁后期 FFmpeg 缩框贴边作为常规流程**（仅作历史成片应急）：新片必须背景 100% 全画幅满铺（full-bleed）+ 前景组件原生排入安全区。
+   - **三层上下安全区 + 双向左右避让（`1080×1920` 逻辑坐标）**：`top >= 240px`（避灵动岛 + `<`/`🔍`）；**上半屏 `upper`（`y: 240..820`）左右对称 `96px`（宽 `888px`）**且主卡严禁跨过 `y = 820`；**中下屏 `lower-mid`（`y: 820..1185`）居中 `left=right=190px`（宽 `700px`）**避让右侧互动列；**最下双边安全区 `lower-safe`（`y: 1185..1330`）居中 `left=right=220px`（宽 `640px`）**同时避让抖音左侧好友赞头像列/弹幕（`x: 0..220`）与右侧互动列；`CaptionBar` 锚定 `bottom: 430px`、`maxWidth <= 640px`，前景卡片与小云立绘必须停在字幕天花板 **`y <= 1330`（`bottom >= 590px`）** 之上。
+   - **字号与密度**：9:16 正文字号 `>= 28px`，标签与 **SVG 实显字号（含 `viewBox` 缩放后）`>= 22px`**，禁止缩微文字与竖屏硬塞横屏双栏。
+   - 渲染前用 `SafeAreaOverlay` 抽检（含定格/转场帧），并在 `pnpm video:portrait-sim` HTML 真机遮挡模拟器中实测观众流/作者好友赞态。
 
 ---
 
 ## 三、全量成片前 5 项硬核验收清单
 
 1. **类型与静态校验**：Remotion 工程 `npx tsc --noEmit` 与仓库 `pnpm lint && pnpm typecheck` 全过（且不污染根目录依赖）。
-2. **无损帧捕获 + 高清晰编码与压测**：Remotion 统一启用 `Config.setVideoImageFormat('png')`（禁止有损 `jpeg` 预压）、`CRF 15–16`（竖屏 UI 动效建议 `6–12 Mbps`）与显式 `bt709` 色彩元数据（`color_space=bt709`）；并在全量渲染前保留 `3000k` 压测样片核查色带，动态角色微摆需抽两帧做 `difference` 帧差图核实五官与鞋底静止、边缘顺滑。
-3. **9:16 联合安全区与 `cleanMode` 卫生抽检**：开启 `SafeAreaOverlay` 抽检首尾及信息密度最高帧确认零截断；`cleanMode=true` 竖屏版同步核验无外链/域名/二维码，且无模拟群聊窗口及「交流群 / 粉丝群 / 群聊」OCR 敏感词。
+2. **无损帧捕获 + 2K 母版与 2 秒 GOP**：Remotion 统一启用 `Config.setVideoImageFormat('png')`、`CRF 15`、`Config.setGopSize(60)`（2s GOP）与显式 `bt709` 色彩元数据（`color_space=bt709`）；投抖音/小红书推荐通过 `render:9x16:2k`（`--scale=1.3333333333333333`）原生矢量输出 **`1440×2560` 2K** 并经电脑网页端创作者平台上传，再用同片段对比平台转码后实际回放画质；动态角色微摆需抽两帧做 `difference` 帧差图核实五官与鞋底静止、边缘顺滑。
+3. **9:16 分层安全区与 `cleanMode` 卫生抽检**：开启 `SafeAreaOverlay` 并结合 `pnpm video:portrait-sim` 抽检首尾、最高密度帧及转场/定格态确认零截断；`cleanMode=true` 竖屏版同步核验全片画面、字幕、封面、口播与 CTA 链接无外链/域名/二维码，群名与群人数已打码且无高风险导流词。
 4. **跨场边界巡检（24 边界帧 YAVG）**：对全片各 Scene 切换前后帧抽样计算亮度均值（确认无 `YAVG < 30` 黑帧与无 `PanelSwap` 闪烁）。
-5. **音画对齐与广播级响度**：`ffprobe` 核实双端画幅（`1920×1080` / `1080×1920`）、`30fps`、`bt709` 色彩与总帧数/口播时长；`ffmpeg loudnorm` 测量综合响度稳定 `-16 ± 1 LUFS`、True Peak 安全低于 `-1.5 dBFS`。
+5. **音画对齐与广播级响度**：`ffprobe` 核实双端画幅（`1920×1080` / `1440×2560` 或 `1080×1920`）、`30fps`、`bt709` 色彩与总帧数/口播时长；`ffmpeg loudnorm` 测量综合响度稳定 `-16 ± 1 LUFS`、True Peak 安全低于 `-1.5 dBFS`。
 
 ---
 

@@ -1,0 +1,1575 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Studio 9:16 竖屏真机遮挡模拟器 · 抖音 / 小红书</title>
+  <style>
+    :root {
+      --bg: #0b111d;
+      --panel: #111927;
+      --panel-alt: #162033;
+      --line: rgba(148, 163, 184, 0.18);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #38bdf8;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --violet: #a78bfa;
+      --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at 18% 12%, #132138 0%, var(--bg) 52%);
+      color: var(--text);
+      font-family: var(--font);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .app-shell {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      min-height: 100vh;
+    }
+
+    @media (max-width: 1024px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .sidebar {
+      background: rgba(17, 25, 39, 0.92);
+      border-right: 1px solid var(--line);
+      padding: 18px 18px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      overflow-y: auto;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .group {
+      background: rgba(22, 32, 51, 0.65);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .group-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #cbd5e1;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .dropzone {
+      border: 1.5px dashed rgba(56, 189, 248, 0.45);
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+      background: rgba(15, 23, 42, 0.5);
+    }
+
+    .dropzone.dragover {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: var(--primary);
+    }
+
+    .dropzone-main {
+      font-size: 13px;
+      font-weight: 600;
+      color: #e2e8f0;
+    }
+
+    .dropzone-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    select, button, input[type="range"] {
+      font-family: inherit;
+    }
+
+    .select, .btn {
+      width: 100%;
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .seg-btn {
+      flex: 1 1 auto;
+      background: #0f172a;
+      color: var(--muted);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.12s;
+    }
+
+    .seg-btn.active {
+      background: rgba(56, 189, 248, 0.18);
+      color: #e0f2fe;
+      border-color: rgba(56, 189, 248, 0.55);
+    }
+
+    .toggle-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 12px;
+    }
+
+    .toggle-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      color: #e2e8f0;
+    }
+
+    .toggle-item input[type="checkbox"] {
+      accent-color: var(--primary);
+      width: 15px;
+      height: 15px;
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .slider-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--primary);
+    }
+
+    .coord-box {
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.55;
+      background: #090e18;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 9px 10px;
+    }
+
+    .zone-pill {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .stage-area {
+      display: flex;
+      flex-direction: column;
+      padding: 18px 22px 24px;
+      gap: 14px;
+      overflow: auto;
+    }
+
+    .transport {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: rgba(17, 25, 39, 0.85);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 14px;
+    }
+
+    .transport .btn-mini {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .transport .btn-mini.active {
+      background: rgba(56, 189, 248, 0.25);
+      border-color: var(--primary);
+    }
+
+    .transport input[type="range"] {
+      flex: 1;
+      min-width: 160px;
+      accent-color: var(--primary);
+    }
+
+    .time-readout {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: #cbd5e1;
+      min-width: 132px;
+      text-align: right;
+    }
+
+    .phones-canvas {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      flex-wrap: wrap;
+      padding: 6px 0;
+    }
+
+    .phone-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .phone-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #cbd5e1;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Realistic mobile bezel & aspect-fill viewport */
+    .phone-frame {
+      position: relative;
+      border-radius: 42px;
+      padding: 10px;
+      background: linear-gradient(145deg, #273244, #0f1624);
+      box-shadow: 0 28px 65px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.14);
+      user-select: none;
+    }
+
+    .phone-screen {
+      position: relative;
+      overflow: hidden;
+      border-radius: 34px;
+      background: #020617;
+      container-type: inline-size;
+    }
+
+    .phone-frame.compare .phone-screen {
+      border-radius: 26px;
+    }
+
+    .phone-frame.compare {
+      border-radius: 32px;
+      padding: 7px;
+    }
+
+    /* Centered 9:16 stage layer that overflows horizontally inside 19.5:9 / 20:9 screen to simulate aspect-fill crop */
+    .media-stage {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      aspect-ratio: 9 / 16;
+      height: 100%;
+      overflow: hidden;
+      cursor: crosshair;
+    }
+
+    .media-stage video,
+    .media-stage img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      pointer-events: none;
+    }
+
+    .empty-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      color: #94a3b8;
+      background: linear-gradient(180deg, #0f172a 0%, #172554 50%, #0f172a 100%);
+      font-size: 13px;
+      line-height: 1.6;
+      pointer-events: none;
+    }
+
+    /* Engineering SafeAreaOverlay mapped in exact 1080x1920 percentages inside .media-stage */
+    .eng-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .eng-band {
+      position: absolute;
+    }
+
+    .eng-top {
+      top: 0; left: 0; right: 0;
+      height: 12.5%; /* 240 / 1920 */
+      background: rgba(239, 68, 68, 0.16);
+      border-bottom: 1.5px dashed rgba(239, 68, 68, 0.8);
+    }
+
+    .eng-bottom {
+      left: 0; right: 0; bottom: 0;
+      height: 22.3958%; /* 430 / 1920 */
+      background: rgba(239, 68, 68, 0.18);
+      border-top: 1.5px dashed rgba(239, 68, 68, 0.8);
+    }
+
+    .eng-crop-l {
+      top: 12.5%; left: 0; width: 6.6667%; height: 49.2188%; /* 72/1080, 240..1185 */
+      background: rgba(245, 158, 11, 0.16);
+      border-right: 1px dashed rgba(245, 158, 11, 0.8);
+    }
+
+    .eng-crop-r {
+      top: 12.5%; right: 0; width: 6.6667%; height: 30.2083%; /* 240..820 */
+      background: rgba(245, 158, 11, 0.16);
+      border-left: 1px dashed rgba(245, 158, 11, 0.8);
+    }
+
+    .eng-left-rail {
+      top: 61.7188%; left: 0; width: 20.3704%; bottom: 22.3958%; /* y>=1185, x<=220 */
+      background: rgba(239, 68, 68, 0.22);
+      border-top: 1.5px dashed rgba(239, 68, 68, 0.8);
+      border-right: 1.5px dashed rgba(239, 68, 68, 0.8);
+    }
+
+    .eng-right-rail {
+      top: 42.7083%; right: 0; width: 17.5926%; bottom: 22.3958%; /* y>=820, x>=890 */
+      background: rgba(239, 68, 68, 0.20);
+      border-top: 1.5px dashed rgba(239, 68, 68, 0.8);
+      border-left: 1.5px dashed rgba(239, 68, 68, 0.8);
+    }
+
+    .eng-upper-box {
+      top: 12.5%; left: 8.8889%; right: 8.8889%; height: 30.2083%; /* y 240..820, x 96..984 */
+      border: 1.5px dashed rgba(16, 185, 129, 0.92);
+    }
+
+    .eng-mid-box {
+      top: 42.7083%; left: 17.5926%; right: 17.5926%; height: 19.0104%; /* y 820..1185, x 190..890 */
+      border: 1.5px dashed rgba(56, 189, 248, 0.92);
+    }
+
+    .eng-lowsafe-box {
+      top: 61.7188%; left: 20.3704%; right: 20.3704%; height: 7.5521%; /* y 1185..1330, x 220..860 */
+      border: 1.5px dashed rgba(34, 211, 238, 0.95);
+    }
+
+    .eng-caption-box {
+      top: 69.2708%; left: 20.3704%; right: 20.3704%; height: 8.3333%; /* y 1330..1490 */
+      background: rgba(139, 92, 246, 0.16);
+      border-top: 1.5px dashed rgba(167, 139, 250, 0.95);
+      border-left: 1px dashed rgba(167, 139, 250, 0.6);
+      border-right: 1px dashed rgba(167, 139, 250, 0.6);
+    }
+
+    .eng-tag {
+      position: absolute;
+      left: 3%;
+      top: 2px;
+      font-size: 9px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(15, 23, 42, 0.85);
+      color: #f8fafc;
+      white-space: nowrap;
+    }
+
+    /* Platform UI Chrome Layer (screen viewport coordinates) */
+    .chrome-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 30;
+      color: #fff;
+      transition: opacity 0.12s;
+    }
+
+    /* Status Bar + Dynamic Island */
+    .ios-status {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 5.5%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 5.5%;
+      font-size: clamp(9px, 3cqw, 14px);
+      font-weight: 700;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.6);
+    }
+
+    .dynamic-island {
+      position: absolute;
+      top: 1.3%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 31%;
+      height: 3.3%;
+      border-radius: 999px;
+      background: #020306;
+      box-shadow: 0 0 0 1px rgba(255,255,255,0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(7px, 2.2cqw, 10px);
+      color: #cbd5e1;
+      letter-spacing: 0.02em;
+    }
+
+    .top-nav {
+      position: absolute;
+      top: 6.4%;
+      left: 4%;
+      right: 4%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: clamp(10px, 3.3cqw, 15px);
+      font-weight: 700;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.65);
+    }
+
+    .top-tabs {
+      display: flex;
+      gap: 10px;
+      color: rgba(255, 255, 255, 0.72);
+    }
+
+    .top-tabs .active-tab {
+      color: #fff;
+      border-bottom: 2px solid #fff;
+      padding-bottom: 2px;
+    }
+
+    .nav-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.25);
+    }
+
+    .right-rail {
+      position: absolute;
+      right: 2.5%;
+      bottom: 12.5%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2.2cqw;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+    }
+
+    .rail-avatar {
+      width: 10.5cqw;
+      height: 10.5cqw;
+      border-radius: 999px;
+      border: 1.5px solid #fff;
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 4cqw;
+      position: relative;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.4);
+    }
+
+    .rail-plus {
+      position: absolute;
+      bottom: -4px;
+      width: 4cqw;
+      height: 4cqw;
+      border-radius: 999px;
+      background: #fe2c55;
+      color: #fff;
+      font-size: 3cqw;
+      line-height: 4cqw;
+      text-align: center;
+      font-weight: 800;
+    }
+
+    .rail-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1px;
+      font-size: clamp(8px, 2.5cqw, 11px);
+      font-weight: 600;
+    }
+
+    .rail-glyph {
+      font-size: clamp(13px, 5.4cqw, 22px);
+      line-height: 1.05;
+      filter: drop-shadow(0 1px 3px rgba(0,0,0,0.6));
+    }
+
+    .left-likes-rail {
+      position: absolute;
+      left: 2.8%;
+      bottom: 14%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2.2cqw;
+    }
+
+    .friend-avatar {
+      width: 7.5cqw;
+      height: 7.5cqw;
+      border-radius: 999px;
+      border: 1.5px solid rgba(255,255,255,0.85);
+      background: linear-gradient(135deg, #475569, #1e293b);
+      position: relative;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.45);
+    }
+
+    .friend-heart {
+      position: absolute;
+      right: -2px;
+      bottom: -2px;
+      width: 3.4cqw;
+      height: 3.4cqw;
+      border-radius: 999px;
+      background: #fe2c55;
+      font-size: 2.2cqw;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .danmaku-btn {
+      width: 7.2cqw;
+      height: 7.2cqw;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(255,255,255,0.28);
+      font-size: 3cqw;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .bottom-chrome {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 10% 18% 0 3.5%;
+      background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.58) 55%, rgba(0,0,0,0.86) 100%);
+      display: flex;
+      flex-direction: column;
+      gap: 1.2cqw;
+    }
+
+    .ai-decl {
+      font-size: clamp(8px, 2.6cqw, 11px);
+      color: rgba(255,255,255,0.78);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .post-author {
+      font-size: clamp(10px, 3.6cqw, 15px);
+      font-weight: 700;
+    }
+
+    .post-caption {
+      font-size: clamp(9px, 3.1cqw, 13px);
+      line-height: 1.38;
+      color: rgba(255,255,255,0.92);
+    }
+
+    .bottom-bar-nav {
+      margin: 1cqw -22% 0 -4.5%;
+      padding: 2cqw 5% 3.2cqw;
+      background: rgba(5, 7, 12, 0.92);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: clamp(9px, 3cqw, 13px);
+      font-weight: 600;
+      color: rgba(255,255,255,0.78);
+    }
+
+    .bottom-owner-bar {
+      margin: 1cqw -22% 0 -4.5%;
+      padding: 2.4cqw 4.5% 3.5cqw;
+      background: #0a0b0e;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: clamp(9px, 3cqw, 13px);
+      font-weight: 600;
+    }
+
+    .xhs-comment-pill {
+      margin: 1cqw -22% 0 -4.5%;
+      padding: 2cqw 4.5% 3.4cqw;
+      background: rgba(8, 10, 16, 0.88);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: clamp(9px, 2.8cqw, 12px);
+      color: rgba(255,255,255,0.72);
+    }
+
+    .xhs-input-fake {
+      flex: 1;
+      background: rgba(255,255,255,0.12);
+      border-radius: 999px;
+      padding: 1.2cqw 3cqw;
+    }
+
+    /* Xiaohongshu 3:4 Discovery Feed Mockup */
+    .xhs-feed-screen {
+      width: 100%;
+      height: 100%;
+      background: #f5f6f8;
+      color: #1f2937;
+      padding: 11% 3% 4%;
+      display: flex;
+      flex-direction: column;
+      gap: 3%;
+    }
+
+    .xhs-feed-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 3%;
+      flex: 1;
+    }
+
+    .xhs-card {
+      background: #fff;
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 2px 8px rgba(15,23,42,0.06);
+    }
+
+    .xhs-card-media {
+      position: relative;
+      aspect-ratio: 3 / 4;
+      background: #0f172a;
+      overflow: hidden;
+    }
+
+    .xhs-card-media video,
+    .xhs-card-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .xhs-play-dot {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.55);
+      color: #fff;
+      font-size: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .xhs-card-body {
+      padding: 6px 7px 8px;
+      font-size: 10px;
+      line-height: 1.35;
+      font-weight: 600;
+      color: #111827;
+    }
+
+    .xhs-card-meta {
+      margin-top: 4px;
+      font-size: 9px;
+      color: #6b7280;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Zero-emoji vector icon system: every glyph is an inline SVG using currentColor */
+    .ico {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      flex: none;
+      vertical-align: -0.14em;
+      overflow: visible;
+    }
+
+    .brand-mark {
+      display: inline-flex;
+      color: var(--primary);
+      font-size: 18px;
+    }
+
+    .btn-mini {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .zone-pill::before {
+      content: '';
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      margin-right: 6px;
+      border-radius: 999px;
+      background: currentColor;
+      vertical-align: 1px;
+    }
+
+    .status-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .status-right .ico-wide {
+      width: 1.5em;
+    }
+
+    .status-right .ico-battery {
+      width: 2.1em;
+    }
+
+    .rail-glyph {
+      display: inline-flex;
+      color: rgba(255, 255, 255, 0.95);
+    }
+
+    .rail-plus {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    .rail-disc {
+      background: radial-gradient(circle, #3a3a3e 0%, #161618 62%, #0b0b0c 100%);
+      border-color: rgba(255, 255, 255, 0.25);
+      color: #fff;
+    }
+
+    .friend-heart {
+      color: #fff;
+    }
+
+    .avatar-stack {
+      display: inline-flex;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+
+    .avatar-stack i {
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      border: 1.5px solid #0a0b0e;
+      background: linear-gradient(135deg, #f9a8d4, #818cf8);
+    }
+
+    .avatar-stack i + i {
+      margin-left: -5px;
+      background: linear-gradient(135deg, #a1a1aa, #3f3f46);
+    }
+
+    .create-pill {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 19px;
+      border-radius: 6px;
+      background: #fff;
+      color: #111;
+      box-shadow: -3px 0 0 #25f4ee, 3px 0 0 #fe2c55;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-title">
+          <span class="brand-mark" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.8" /><path d="M10.5 5.2h3M11 18.6h2" /></svg></span>
+          <span>Studio 竖屏遮挡模拟器</span>
+          <span class="badge">9:16</span>
+        </div>
+        <div class="brand-sub">
+          基于抖音真实 iPhone 截图与小红书全屏/发现流反推标定，支持 19.5:9 / 20:9 全面屏横裁、左侧好友赞栏、右侧互动栏与字幕天花板检测。
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-title">
+          <span>1. 导入渲染视频或 QA 截图</span>
+          <span id="sourceTag" style="color: var(--primary); font-weight: 600;">未载入</span>
+        </div>
+        <div class="dropzone" id="dropzone">
+          <div class="dropzone-main">拖入 .mp4 / .png / .jpg 或点击选择</div>
+          <div class="dropzone-sub">全离线运行；通过 pnpm video:portrait-sim 可自动列出 .studio 成片</div>
+          <input type="file" id="fileInput" accept="video/*,image/*" hidden />
+        </div>
+        <select class="select" id="mediaSelect" style="display: none;">
+          <option value="">选择 .studio 近期成片 / QA 截图...</option>
+        </select>
+      </div>
+
+      <div class="group">
+        <div class="group-title"><span>2. 视图与真机机型</span></div>
+        <div class="btn-row" id="viewModeRow">
+          <button class="seg-btn active" data-view="single">单机精检</button>
+          <button class="seg-btn" data-view="compare">四端同屏对比</button>
+        </div>
+        <div class="btn-row" id="deviceRow">
+          <button class="seg-btn active" data-device="iphone195">iPhone 19.5:9 (55px裁)</button>
+          <button class="seg-btn" data-device="android209">安卓 20:9 (72px裁)</button>
+          <button class="seg-btn" data-device="std916">标准 9:16</button>
+        </div>
+        <div class="btn-row" id="platformRow">
+          <button class="seg-btn active" data-platform="douyin-viewer">抖音观众流</button>
+          <button class="seg-btn" data-platform="douyin-owner">抖音作者/好友赞</button>
+          <button class="seg-btn" data-platform="xhs-video">小红书全屏</button>
+          <button class="seg-btn" data-platform="xhs-feed">小红书 3:4 发现</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-title"><span>3. 工程安全线与极端压测</span></div>
+        <div class="toggle-list">
+          <label class="toggle-item">
+            <span>叠加三层安全区边界</span>
+            <input type="checkbox" id="toggleEng" checked />
+          </label>
+          <label class="toggle-item">
+            <span>底部长文案压测（3行展开）</span>
+            <input type="checkbox" id="toggleLongCaption" checked />
+          </label>
+          <label class="toggle-item">
+            <span>作者 AI 合成声明条</span>
+            <input type="checkbox" id="toggleAiDecl" checked />
+          </label>
+          <label class="toggle-item">
+            <span>抖音左侧好友赞 + 弹幕列</span>
+            <input type="checkbox" id="toggleLeftLikes" checked />
+          </label>
+        </div>
+        <div class="slider-row">
+          <span style="min-width: 72px; color: var(--muted);">平台遮罩透明度</span>
+          <input type="range" id="chromeOpacity" min="0" max="100" value="95" />
+          <span id="chromeOpacityVal" style="width: 34px; text-align: right; font-family: var(--mono);">95%</span>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-title"><span>4. 实时坐标探针 (1080×1920)</span></div>
+        <div class="coord-box" id="coordBox">
+          <div>鼠标悬停在手机画面上查看逻辑坐标与遮挡状态</div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="stage-area">
+      <div class="transport" id="transportBar">
+        <button class="btn-mini" id="playBtn"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.7v12.6c0 .74.82 1.18 1.44.78l9.8-6.3c.57-.37.57-1.2 0-1.56l-9.8-6.3C8.82 4.52 8 4.96 8 5.7z" /></svg> 播放</button>
+        <button class="btn-mini" id="prevFrameBtn">-1 帧</button>
+        <button class="btn-mini" id="nextFrameBtn">+1 帧</button>
+        <button class="btn-mini" id="rateBtn">1.0× 速</button>
+        <input type="range" id="seekBar" min="0" max="1000" value="0" />
+        <span class="time-readout" id="timeReadout">00:00.00 · f0</span>
+      </div>
+
+      <div class="phones-canvas" id="phonesCanvas"></div>
+    </main>
+  </div>
+
+  <script>
+    const LOGICAL_W = 1080
+    const LOGICAL_H = 1920
+    const DEVICES = {
+      iphone195: { label: 'iPhone 16 Pro · 19.5:9 (单边裁 ~55px)', width: 320, height: 693 },
+      android209: { label: 'Android · 20:9 (单边裁 ~72px)', width: 312, height: 693 },
+      std916: { label: '标准 9:16 (零横裁基准)', width: 360, height: 640 },
+    }
+    const PLATFORMS = [
+      { id: 'douyin-viewer', label: '抖音 · 观众推荐流' },
+      { id: 'douyin-owner', label: '抖音 · 作者视角 + 好友赞列' },
+      { id: 'xhs-video', label: '小红书 · 视频全屏播放' },
+      { id: 'xhs-feed', label: '小红书 · 发现页 3:4 双列卡片' },
+    ]
+
+    // Zero-emoji vector icon set (mirrors apps/web PlatformChromeIcons.vue)
+    const svg = (body, viewBox = '0 0 24 24', cls = 'ico') =>
+      `<svg class="${cls}" viewBox="${viewBox}" aria-hidden="true" focusable="false">${body}</svg>`
+    const STAR_D = 'M12 3.4l2.55 5.36 5.86.74-4.3 4.06 1.08 5.83L12 16.56l-5.2 2.83 1.09-5.83-4.3-4.06 5.86-.74z'
+    const HEART_D = 'M12 20.7c-.32 0-.63-.1-.9-.28C6.3 17.1 2.5 13.66 2.5 9.2c0-2.84 2.24-5.06 5.06-5.06 1.8 0 3.43.9 4.44 2.32 1-1.42 2.63-2.32 4.44-2.32 2.82 0 5.06 2.22 5.06 5.06 0 4.46-3.8 7.9-8.6 11.22-.27.19-.58.28-.9.28z'
+    const ICON = {
+      menu: svg('<path d="M4 6.5h16M4 12h16M4 17.5h11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>'),
+      search: svg('<g fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.7"/><path d="m16 16 4.6 4.6"/></g>'),
+      chevronLeft: svg('<path d="M15.2 4.4 7.6 12l7.6 7.6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'),
+      chevronRight: svg('<path d="M9.2 5.2 15.8 12l-6.6 6.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'),
+      chevronUp: svg('<path d="M5.4 15.2 12 8.6l6.6 6.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'),
+      more: svg('<g fill="currentColor"><circle cx="4.6" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19.4" cy="12" r="2.2"/></g>'),
+      heart: svg(`<path d="${HEART_D}" fill="currentColor"/>`),
+      comment: svg('<path fill="currentColor" fill-rule="evenodd" d="M12 3.1c5.14 0 9.3 3.64 9.3 8.14s-4.16 8.14-9.3 8.14c-1.13 0-2.22-.18-3.23-.5l-3.74 1.93c-.5.26-1.08-.17-.97-.72l.62-3.16C3.86 15.47 2.7 13.47 2.7 11.24 2.7 6.74 6.86 3.1 12 3.1zM6.68 11.24a1.32 1.32 0 1 0 2.64 0 1.32 1.32 0 1 0-2.64 0zm4 0a1.32 1.32 0 1 0 2.64 0 1.32 1.32 0 1 0-2.64 0zm4 0a1.32 1.32 0 1 0 2.64 0 1.32 1.32 0 1 0-2.64 0z"/>'),
+      star: svg(`<path d="${STAR_D}" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>`),
+      share: svg('<path d="M13.3 4.7c0-.62.73-.95 1.2-.54l7 6.2c.37.33.37.9 0 1.22l-7 6.2c-.47.41-1.2.08-1.2-.54v-3.3c-4.62 0-7.78 1.42-10.05 4.72-.29.42-.94.17-.86-.33.92-5.6 4.33-10.12 10.91-10.73z" fill="currentColor"/>'),
+      musicNote: svg('<path d="M19.6 3.7v11.5a3 3 0 1 1-1.9-2.8V7.6L10.1 9.1v8.2a3 3 0 1 1-1.9-2.8V5.9c0-.47.33-.87.8-.96l9.7-1.9c.47-.1.9.26.9.66z" fill="currentColor"/>'),
+      megaphone: svg('<path d="M3.6 9.9v4.2c0 .6.45 1.05 1.05 1.05h2.1l5.3 3.9c.36.27.85 0 .85-.43V5.38c0-.44-.5-.7-.85-.43l-5.3 3.9h-2.1c-.6 0-1.05.45-1.05 1.05z" fill="currentColor"/><path d="M16.2 8.6a4.6 4.6 0 0 1 0 6.8M18.7 6.2a8 8 0 0 1 0 11.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'),
+      info: svg('<g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.2"/><circle cx="12" cy="7.8" r=".4" fill="currentColor"/></g>'),
+      plus: svg('<path d="M12 5.2v13.6M5.2 12h13.6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>'),
+      play: svg('<path d="M8 5.7v12.6c0 .74.82 1.18 1.44.78l9.8-6.3c.57-.37.57-1.2 0-1.56l-9.8-6.3C8.82 4.52 8 4.96 8 5.7z" fill="currentColor"/>'),
+      pause: svg('<g fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/></g>'),
+      xhsHeart: svg('<path d="M12 20.1C7.15 16.92 3.4 13.66 3.4 9.4c0-2.68 2.1-4.78 4.72-4.78 1.6 0 3 .8 3.88 2.08.88-1.28 2.28-2.08 3.88-2.08 2.62 0 4.72 2.1 4.72 4.78 0 4.26-3.75 7.52-8.6 10.7z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>'),
+      xhsStar: svg(`<path d="${STAR_D}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>`),
+      xhsComment: svg('<path d="M12 4.3c4.68 0 8.4 3.27 8.4 7.35S16.68 19 12 19c-1.02 0-2-.15-2.9-.43L5.1 20.3l.93-3.42C4.5 15.56 3.6 13.7 3.6 11.65 3.6 7.57 7.32 4.3 12 4.3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>'),
+      xhsShare: svg('<path d="M13.6 5.3 20.1 11.4l-6.5 6.1v-3.6c-4.38 0-7.3 1.2-9.5 4.2.8-4.9 3.7-8.6 9.5-9.2z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>'),
+      pen: svg('<g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.6 19.4l1-4.1L15.9 5a1.8 1.8 0 0 1 2.55 0l.55.55a1.8 1.8 0 0 1 0 2.55L8.7 18.4z"/><path d="m14 6.9 3.1 3.1"/></g>'),
+      cellular: svg('<g fill="currentColor"><rect x="0" y="8.2" width="3.1" height="3.8" rx=".8"/><rect x="4.95" y="5.6" width="3.1" height="6.4" rx=".8"/><rect x="9.9" y="3" width="3.1" height="9" rx=".8"/><rect x="14.85" y="0" width="3.1" height="12" rx=".8"/></g>', '0 0 18 12', 'ico ico-wide'),
+      battery: svg('<rect x=".6" y=".6" width="24.2" height="11.8" rx="3.6" fill="currentColor" fill-opacity=".38"/><rect x="2.2" y="2.2" width="12.8" height="8.6" rx="2.2" fill="currentColor"/><path d="M26.2 4.4c.8.3 1.3 1.1 1.3 2.1s-.5 1.8-1.3 2.1z" fill="currentColor" fill-opacity=".45"/><text x="12.7" y="9.6" text-anchor="middle" font-size="8.6" font-weight="700" fill="#0b0b0d">61</text>', '0 0 28 13', 'ico ico-battery'),
+    }
+    const STATUS_BAR = `<div class="ios-status"><span>21:43</span><span class="status-right">${ICON.cellular}<span>5G</span>${ICON.battery}</span></div>`
+
+    const state = {
+      mediaUrl: '',
+      mediaType: 'none', // 'video' | 'image' | 'none'
+      mediaName: '',
+      viewMode: 'single', // 'single' | 'compare'
+      device: 'iphone195',
+      platform: 'douyin-viewer',
+      showEng: true,
+      longCaption: true,
+      aiDecl: true,
+      leftLikes: true,
+      chromeOpacity: 0.95,
+      playbackRate: 1,
+      playing: false,
+      currentTime: 0,
+      duration: 0,
+    }
+
+    const phonesCanvas = document.getElementById('phonesCanvas')
+    const dropzone = document.getElementById('dropzone')
+    const fileInput = document.getElementById('fileInput')
+    const mediaSelect = document.getElementById('mediaSelect')
+    const sourceTag = document.getElementById('sourceTag')
+    const coordBox = document.getElementById('coordBox')
+    const seekBar = document.getElementById('seekBar')
+    const timeReadout = document.getElementById('timeReadout')
+    const playBtn = document.getElementById('playBtn')
+    const rateBtn = document.getElementById('rateBtn')
+
+    let activeVideos = []
+    let primaryVideo = null
+
+    function fmtTime(sec) {
+      const m = Math.floor(sec / 60)
+      const s = Math.floor(sec % 60)
+      const f = Math.round((sec - Math.floor(sec)) * 30) % 30
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${String(f).padStart(2, '0')} · f${Math.round(sec * 30)}`
+    }
+
+    function setPlayLabel(playing) {
+      playBtn.innerHTML = playing ? `${ICON.pause} 暂停` : `${ICON.play} 播放`
+    }
+
+    function classifyZone(x, y) {
+      if (y < 240) return { label: '顶部遮挡区 (灵动岛 / 导航返回与搜索)', bg: '#7f1d1d', color: '#fecaca' }
+      if (y >= 1490) return { label: '底部平台 UI 区 (标题/作者/AI声明/进度)', bg: '#7f1d1d', color: '#fecaca' }
+      if (y >= 820 && x > 890) return { label: '右侧互动栏遮挡 (x > 890)', bg: '#7f1d1d', color: '#fecaca' }
+      if (y >= 1185 && x < 220) return { label: '左侧好友赞/弹幕遮挡 (x < 220)', bg: '#7f1d1d', color: '#fecaca' }
+      if (x < 72 || x > 1008) return { label: '20:9 全面屏横裁风险区 (<72px)', bg: '#78350f', color: '#fde68a' }
+      if (y >= 1330 && y < 1490) {
+        return (x >= 220 && x <= 860)
+          ? { label: '字幕保留带 (CaptionBar 640w, y 1330..1490)', bg: '#4c1d95', color: '#ddd6fe' }
+          : { label: '字幕区外侧栏避让带', bg: '#7f1d1d', color: '#fecaca' }
+      }
+      if (y >= 240 && y <= 820 && x >= 96 && x <= 984)
+        return { label: 'Upper Hero 对称主视觉区 (888×580)', bg: '#064e3b', color: '#a7f3d0' }
+      if (y > 820 && y <= 1185 && x >= 190 && x <= 890)
+        return { label: 'Lower-Mid 互动避让区 (700px 居中)', bg: '#0c4a6e', color: '#bae6fd' }
+      if (y > 1185 && y < 1330 && x >= 220 && x <= 860)
+        return { label: 'Lower-Safe 双边全避让区 (640px 居中)', bg: '#164e63', color: '#a5f3fc' }
+      return { label: '安全区外侧缓冲边缘', bg: '#78350f', color: '#fde68a' }
+    }
+
+    function buildEngOverlayHtml() {
+      if (!state.showEng) return ''
+      return `
+        <div class="eng-overlay">
+          <div class="eng-band eng-top"><span class="eng-tag">TOP 240px 导航/灵动岛</span></div>
+          <div class="eng-band eng-crop-l"></div>
+          <div class="eng-band eng-crop-r"></div>
+          <div class="eng-band eng-left-rail"><span class="eng-tag">L220 好友赞</span></div>
+          <div class="eng-band eng-right-rail"><span class="eng-tag">R190 互动</span></div>
+          <div class="eng-band eng-upper-box"><span class="eng-tag" style="color:#a7f3d0">Upper 888×580 (y 240–820)</span></div>
+          <div class="eng-band eng-mid-box"><span class="eng-tag" style="color:#bae6fd">Lower-Mid 700w (820–1185)</span></div>
+          <div class="eng-band eng-lowsafe-box"><span class="eng-tag" style="color:#a5f3fc">Safe 640w</span></div>
+          <div class="eng-band eng-caption-box"><span class="eng-tag" style="color:#ddd6fe">Caption Ceiling y=1330</span></div>
+          <div class="eng-band eng-bottom"><span class="eng-tag">BOTTOM 430px 平台文案/AI声明/进度条</span></div>
+        </div>
+      `
+    }
+
+    function buildPlatformChromeHtml(platformId) {
+      const opacity = state.chromeOpacity
+      if (platformId === 'xhs-feed') return ''
+
+      const captionText = state.longCaption
+        ? '给 AI 配音写单元测试：不靠反复重抽，靠音色锚点 seed=45 + 0.18s 非对称裁剪 + 四道自动化门禁锁住尾音与情绪一致 #独立开发 #AI配音'
+        : '给 AI 配音写一套单元测试，告别拖更 #独立开发'
+
+      const friendChip = () => `<div class="friend-avatar"><span class="friend-heart">${ICON.heart}</span></div>`
+      const aiNotice = (extra = '') => `<div class="ai-decl"${extra}>${ICON.megaphone}<span>作者声明：内容由 AI 生成</span>${ICON.chevronRight}</div>`
+
+      if (platformId === 'douyin-viewer') {
+        return `
+          <div class="chrome-layer" style="opacity:${opacity}">
+            ${STATUS_BAR}
+            <div class="dynamic-island">正在播放</div>
+            <div class="top-nav">
+              <span class="nav-icon">${ICON.menu}</span>
+              <div class="top-tabs"><span>关注</span><span>商城</span><span class="active-tab">推荐</span></div>
+              <span class="nav-icon">${ICON.search}</span>
+            </div>
+            ${state.leftLikes ? `
+              <div class="left-likes-rail">
+                ${friendChip()}
+                ${friendChip()}
+                <div class="danmaku-btn">弹</div>
+              </div>` : ''}
+            <div class="right-rail">
+              <div class="rail-avatar">云<span class="rail-plus">${ICON.plus}</span></div>
+              <div class="rail-item"><span class="rail-glyph">${ICON.heart}</span><span>128</span></div>
+              <div class="rail-item"><span class="rail-glyph">${ICON.comment}</span><span>24</span></div>
+              <div class="rail-item"><span class="rail-glyph">${ICON.star}</span><span>96</span></div>
+              <div class="rail-item"><span class="rail-glyph">${ICON.share}</span><span>31</span></div>
+            </div>
+            <div class="bottom-chrome">
+              ${state.aiDecl ? aiNotice() : ''}
+              <div class="post-author">@小云梦工坊</div>
+              <div class="post-caption">${captionText}</div>
+              <div class="bottom-bar-nav"><span>首页</span><span>朋友</span><span class="create-pill">${ICON.plus}</span><span>消息</span><span>我</span></div>
+            </div>
+          </div>
+        `
+      }
+
+      if (platformId === 'douyin-owner') {
+        return `
+          <div class="chrome-layer" style="opacity:${opacity}">
+            ${STATUS_BAR}
+            <div class="dynamic-island">2分接驾 · 粤ABU8644</div>
+            <div class="top-nav">
+              <span class="nav-icon">${ICON.chevronLeft}</span>
+              <span></span>
+              <span class="nav-icon">${ICON.search}</span>
+            </div>
+            <div class="left-likes-rail">
+              ${friendChip()}
+              ${friendChip()}
+              ${friendChip()}
+              <div class="danmaku-btn">弹</div>
+            </div>
+            <div class="right-rail">
+              <div class="rail-avatar">云</div>
+              <div class="rail-item"><span class="rail-glyph">${ICON.heart}</span><span>23</span></div>
+              <div class="rail-item"><span class="rail-glyph">${ICON.comment}</span><span>4</span></div>
+              <div class="rail-item"><span class="rail-glyph">${ICON.star}</span><span>20</span></div>
+              <div class="rail-item"><span class="rail-glyph">${ICON.more}</span><span>更多</span></div>
+              <div class="rail-avatar rail-disc" style="width:8.5cqw;height:8.5cqw;">${ICON.musicNote}</div>
+            </div>
+            <div class="bottom-chrome">
+              ${state.aiDecl ? aiNotice() : ''}
+              <div class="bottom-owner-bar">
+                <span style="display:inline-flex;align-items:center;gap:4px;"><span class="avatar-stack"><i></i><i></i></span>1893浏览 ${ICON.chevronUp}</span>
+                <span style="padding:2px 8px;border-radius:6px;background:rgba(255,255,255,0.12);">公开</span>
+              </div>
+            </div>
+          </div>
+        `
+      }
+
+      // xhs-video
+      return `
+        <div class="chrome-layer" style="opacity:${opacity}">
+          ${STATUS_BAR}
+          <div class="dynamic-island">小红书</div>
+          <div class="top-nav">
+            <span class="nav-icon">${ICON.chevronLeft}</span>
+            <span></span>
+            <div style="display:flex;gap:6px;"><span class="nav-icon">${ICON.search}</span><span class="nav-icon">${ICON.more}</span></div>
+          </div>
+          <div class="right-rail">
+            <div class="rail-avatar" style="border-color:#ff2442;">云<span class="rail-plus" style="background:#ff2442;">${ICON.plus}</span></div>
+            <div class="rail-item"><span class="rail-glyph">${ICON.xhsHeart}</span><span>68</span></div>
+            <div class="rail-item"><span class="rail-glyph">${ICON.xhsStar}</span><span>52</span></div>
+            <div class="rail-item"><span class="rail-glyph">${ICON.xhsComment}</span><span>14</span></div>
+            <div class="rail-item"><span class="rail-glyph">${ICON.xhsShare}</span><span>19</span></div>
+          </div>
+          <div class="bottom-chrome">
+            <div class="post-author">小云梦工坊 <span style="font-size:2.4cqw;padding:1px 6px;border-radius:999px;background:#ff2442;margin-left:4px;">关注</span></div>
+            <div class="post-caption">${captionText}</div>
+            ${state.aiDecl ? `<div class="ai-decl" style="color:#cbd5e1;">${ICON.info}<span>笔记含AI合成内容</span></div>` : ''}
+            <div class="xhs-comment-pill">
+              <div class="xhs-input-fake">${ICON.pen} 说点什么...</div>
+              <span>${ICON.xhsHeart}</span><span>${ICON.xhsStar}</span><span>${ICON.xhsComment}</span>
+            </div>
+          </div>
+        </div>
+      `
+    }
+
+    function createMediaNode(tagClass = '') {
+      if (state.mediaType === 'video') {
+        const v = document.createElement('video')
+        v.src = state.mediaUrl
+        v.playsInline = true
+        v.preload = 'auto'
+        v.muted = activeVideos.length > 0 // Keep primary audio audible when unmuted if desired
+        v.className = tagClass
+        return v
+      }
+      if (state.mediaType === 'image') {
+        const img = document.createElement('img')
+        img.src = state.mediaUrl
+        img.alt = state.mediaName || 'QA Frame'
+        img.className = tagClass
+        return img
+      }
+      return null
+    }
+
+    function renderPhones() {
+      const dev = DEVICES[state.device]
+      const isCompare = state.viewMode === 'compare'
+      const scale = isCompare ? 0.72 : 1
+      const w = Math.round(dev.width * scale)
+      const h = Math.round(dev.height * scale)
+
+      const targetPlatforms = isCompare
+        ? PLATFORMS
+        : [PLATFORMS.find(p => p.id === state.platform) || PLATFORMS[0]]
+
+      phonesCanvas.innerHTML = ''
+      activeVideos = []
+      primaryVideo = null
+
+      for (const plat of targetPlatforms) {
+        const wrap = document.createElement('div')
+        wrap.className = 'phone-wrap'
+
+        const label = document.createElement('div')
+        label.className = 'phone-label'
+        label.textContent = `${plat.label} · ${dev.label}`
+        wrap.appendChild(label)
+
+        const frame = document.createElement('div')
+        frame.className = `phone-frame${isCompare ? ' compare' : ''}`
+
+        const screen = document.createElement('div')
+        screen.className = 'phone-screen'
+        screen.style.width = `${w}px`
+        screen.style.height = `${h}px`
+
+        if (plat.id === 'xhs-feed') {
+          screen.innerHTML = `
+            <div class="xhs-feed-screen">
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;padding:0 4px;">
+                <span>发现页 3:4 中心裁切预览</span><span style="color:#ff2442;">小红书</span>
+              </div>
+              <div class="xhs-feed-grid">
+                <div class="xhs-card">
+                  <div class="xhs-card-media" data-feed-slot="main">
+                    <span class="xhs-play-dot">${ICON.play}</span>
+                  </div>
+                  <div class="xhs-card-body">
+                    给 AI 配音写单元测试，让小云说话不再像机器人念经
+                    <div class="xhs-card-meta"><span>@小云梦工坊</span><span style="display:inline-flex;align-items:center;gap:2px;">${ICON.xhsHeart} 128</span></div>
+                  </div>
+                </div>
+                <div class="xhs-card" style="opacity:0.55;">
+                  <div class="xhs-card-media" style="background:linear-gradient(135deg,#dbeafe,#eff6ff);display:flex;align-items:center;justify-content:center;color:#1e3a8a;font-size:11px;font-weight:700;">邻卡对照</div>
+                  <div class="xhs-card-body">
+                    注意 9:16 进 3:4 发现流会上下各裁掉约 18.7%
+                    <div class="xhs-card-meta"><span>建议配 3:4 封面</span><span>1242×1656</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `
+          const slot = screen.querySelector('[data-feed-slot="main"]')
+          const media = createMediaNode()
+          if (media) {
+            slot.prepend(media)
+            if (media.tagName === 'VIDEO') {
+              media.currentTime = state.currentTime
+              activeVideos.push(media)
+              if (!primaryVideo) primaryVideo = media
+            }
+          }
+        }
+        else {
+          const stage = document.createElement('div')
+          stage.className = 'media-stage'
+
+          const media = createMediaNode()
+          if (media) {
+            stage.appendChild(media)
+            if (media.tagName === 'VIDEO') {
+              media.currentTime = state.currentTime
+              activeVideos.push(media)
+              if (!primaryVideo) primaryVideo = media
+            }
+          }
+          else {
+            const ph = document.createElement('div')
+            ph.className = 'empty-placeholder'
+            ph.innerHTML = '<b>尚未载入视频或截图</b><span>拖入任意 9:16 MP4 / PNG 到左侧区，或从下拉框选择 .studio 成片</span>'
+            stage.appendChild(ph)
+          }
+
+          if (state.showEng) {
+            stage.insertAdjacentHTML('beforeend', buildEngOverlayHtml())
+          }
+
+          stage.addEventListener('mousemove', (e) => {
+            const rect = stage.getBoundingClientRect()
+            const nx = Math.max(0, Math.min(LOGICAL_W, Math.round(((e.clientX - rect.left) / rect.width) * LOGICAL_W)))
+            const ny = Math.max(0, Math.min(LOGICAL_H, Math.round(((e.clientY - rect.top) / rect.height) * LOGICAL_H)))
+            const z = classifyZone(nx, ny)
+            coordBox.innerHTML = `
+              <div>1080×1920 逻辑坐标：<b>x=${nx}px</b>, <b>y=${ny}px</b></div>
+              <div>2K 等效像素 (×4/3)：x=${Math.round(nx * 4 / 3)}, y=${Math.round(ny * 4 / 3)}</div>
+              <span class="zone-pill" style="background:${z.bg};color:${z.color};">${z.label}</span>
+            `
+          })
+
+          screen.appendChild(stage)
+          screen.insertAdjacentHTML('beforeend', buildPlatformChromeHtml(plat.id))
+        }
+
+        frame.appendChild(screen)
+        wrap.appendChild(frame)
+        phonesCanvas.appendChild(wrap)
+      }
+
+      wirePrimaryVideo()
+    }
+
+    function wirePrimaryVideo() {
+      if (!primaryVideo) {
+        state.duration = 0
+        seekBar.value = 0
+        timeReadout.textContent = state.mediaType === 'image' ? '静态帧 · 1080×1920' : '00:00.00 · f0'
+        return
+      }
+      primaryVideo.playbackRate = state.playbackRate
+      primaryVideo.addEventListener('loadedmetadata', () => {
+        state.duration = primaryVideo.duration || 0
+        timeReadout.textContent = fmtTime(primaryVideo.currentTime || 0)
+      })
+      primaryVideo.addEventListener('timeupdate', () => {
+        state.currentTime = primaryVideo.currentTime || 0
+        if (state.duration > 0)
+          seekBar.value = String(Math.round((state.currentTime / state.duration) * 1000))
+        timeReadout.textContent = fmtTime(state.currentTime)
+        for (const v of activeVideos) {
+          if (v !== primaryVideo && Math.abs(v.currentTime - state.currentTime) > 0.08)
+            v.currentTime = state.currentTime
+        }
+      })
+      primaryVideo.addEventListener('ended', () => {
+        state.playing = false
+        setPlayLabel(false)
+      })
+      if (state.playing) {
+        for (const v of activeVideos) {
+          v.playbackRate = state.playbackRate
+          v.play().catch(() => {})
+        }
+      }
+    }
+
+    function loadSource(url, name, explicitType) {
+      const lower = (name || url).toLowerCase()
+      const isImg = explicitType === 'image' || /\.(png|jpe?g|webp|gif)(\?|$)/i.test(lower)
+      state.mediaUrl = url
+      state.mediaName = name || url
+      state.mediaType = isImg ? 'image' : 'video'
+      state.playing = false
+      state.currentTime = 0
+      setPlayLabel(false)
+      sourceTag.textContent = state.mediaName.split('/').pop() || '已载入'
+      renderPhones()
+    }
+
+    // Wire sidebar controls
+    document.getElementById('viewModeRow').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-view]')
+      if (!btn) return
+      state.viewMode = btn.dataset.view
+      for (const b of document.querySelectorAll('#viewModeRow .seg-btn'))
+        b.classList.toggle('active', b === btn)
+      renderPhones()
+    })
+
+    document.getElementById('deviceRow').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-device]')
+      if (!btn) return
+      state.device = btn.dataset.device
+      for (const b of document.querySelectorAll('#deviceRow .seg-btn'))
+        b.classList.toggle('active', b === btn)
+      renderPhones()
+    })
+
+    document.getElementById('platformRow').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-platform]')
+      if (!btn) return
+      state.platform = btn.dataset.platform
+      if (state.viewMode === 'compare') {
+        state.viewMode = 'single'
+        for (const b of document.querySelectorAll('#viewModeRow .seg-btn'))
+          b.classList.toggle('active', b.dataset.view === 'single')
+      }
+      for (const b of document.querySelectorAll('#platformRow .seg-btn'))
+        b.classList.toggle('active', b === btn)
+      renderPhones()
+    })
+
+    document.getElementById('toggleEng').addEventListener('change', (e) => {
+      state.showEng = e.target.checked
+      renderPhones()
+    })
+    document.getElementById('toggleLongCaption').addEventListener('change', (e) => {
+      state.longCaption = e.target.checked
+      renderPhones()
+    })
+    document.getElementById('toggleAiDecl').addEventListener('change', (e) => {
+      state.aiDecl = e.target.checked
+      renderPhones()
+    })
+    document.getElementById('toggleLeftLikes').addEventListener('change', (e) => {
+      state.leftLikes = e.target.checked
+      renderPhones()
+    })
+
+    document.getElementById('chromeOpacity').addEventListener('input', (e) => {
+      const v = Number(e.target.value)
+      state.chromeOpacity = v / 100
+      document.getElementById('chromeOpacityVal').textContent = `${v}%`
+      for (const el of document.querySelectorAll('.chrome-layer'))
+        el.style.opacity = String(state.chromeOpacity)
+    })
+
+    playBtn.addEventListener('click', () => {
+      if (activeVideos.length === 0) return
+      state.playing = !state.playing
+      setPlayLabel(state.playing)
+      for (const v of activeVideos) {
+        v.playbackRate = state.playbackRate
+        if (state.playing) v.play().catch(() => {})
+        else v.pause()
+      }
+    })
+
+    function stepFrame(deltaFrames) {
+      if (activeVideos.length === 0) return
+      state.playing = false
+      setPlayLabel(false)
+      const nextT = Math.max(0, Math.min(state.duration || 9999, state.currentTime + deltaFrames / 30))
+      state.currentTime = nextT
+      for (const v of activeVideos) {
+        v.pause()
+        v.currentTime = nextT
+      }
+      timeReadout.textContent = fmtTime(nextT)
+      if (state.duration > 0)
+        seekBar.value = String(Math.round((nextT / state.duration) * 1000))
+    }
+
+    document.getElementById('prevFrameBtn').addEventListener('click', () => stepFrame(-1))
+    document.getElementById('nextFrameBtn').addEventListener('click', () => stepFrame(1))
+    rateBtn.addEventListener('click', () => {
+      state.playbackRate = state.playbackRate === 1 ? 0.5 : 1
+      rateBtn.textContent = `${state.playbackRate.toFixed(1)}× 速`
+      for (const v of activeVideos) v.playbackRate = state.playbackRate
+    })
+
+    seekBar.addEventListener('input', (e) => {
+      if (!state.duration || activeVideos.length === 0) return
+      const targetT = (Number(e.target.value) / 1000) * state.duration
+      state.currentTime = targetT
+      for (const v of activeVideos) v.currentTime = targetT
+      timeReadout.textContent = fmtTime(targetT)
+    })
+
+    dropzone.addEventListener('click', () => fileInput.click())
+    dropzone.addEventListener('dragover', (e) => {
+      e.preventDefault()
+      dropzone.classList.add('dragover')
+    })
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'))
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault()
+      dropzone.classList.remove('dragover')
+      const file = e.dataTransfer?.files?.[0]
+      if (!file) return
+      const url = URL.createObjectURL(file)
+      loadSource(url, file.name, file.type.startsWith('image/') ? 'image' : 'video')
+    })
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target.files?.[0]
+      if (!file) return
+      const url = URL.createObjectURL(file)
+      loadSource(url, file.name, file.type.startsWith('image/') ? 'image' : 'video')
+    })
+
+    mediaSelect.addEventListener('change', (e) => {
+      const opt = e.target.selectedOptions?.[0]
+      if (!opt || !opt.value) return
+      loadSource(opt.value, opt.textContent, opt.dataset.kind)
+    })
+
+    async function bootstrap() {
+      const params = new URLSearchParams(location.search)
+      const querySrc = params.get('src')
+      if (querySrc)
+        loadSource(querySrc, querySrc)
+
+      try {
+        const res = await fetch('/api/media')
+        if (res.ok) {
+          const items = await res.json()
+          if (Array.isArray(items) && items.length > 0) {
+            mediaSelect.style.display = 'block'
+            for (const item of items) {
+              const opt = document.createElement('option')
+              opt.value = item.url
+              opt.textContent = `[${item.kind === 'video' ? '视频' : '图'}] ${item.label}`
+              opt.dataset.kind = item.kind
+              mediaSelect.appendChild(opt)
+            }
+            if (!querySrc) {
+              const firstVideo = items.find(i => i.kind === 'video') || items[0]
+              mediaSelect.value = firstVideo.url
+              loadSource(firstVideo.url, firstVideo.label, firstVideo.kind)
+              return
+            }
+          }
+        }
+      }
+      catch {}
+
+      if (!querySrc)
+        renderPhones()
+    }
+
+    bootstrap()
+  </script>
+</body>
+</html>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Copy, Download, ExternalLink } from '@lucide/vue'
+import { Copy, Download, ExternalLink, Smartphone } from '@lucide/vue'
 import { computed, shallowRef } from 'vue'
+import { NuxtLink } from '#components'
 import { buildCreatorStyleHandoff, parseCreatorStyle } from '#shared/creator-style'
 import { downloadBrowserBlob } from '../../utils/browser-download'
 import PublicationMarkdownArticle from '../publications/PublicationMarkdownArticle.vue'
@@ -57,6 +58,11 @@ function download() {
         </p>
       </div>
       <div class="style-actions">
+        <Button as-child variant="outline">
+          <NuxtLink to="/portrait-preview">
+            <Smartphone :size="16" />竖屏遮挡预览
+          </NuxtLink>
+        </Button>
         <Button variant="outline" @click="download">
           <Download :size="16" />下载{{ documentLabel }}
         </Button>

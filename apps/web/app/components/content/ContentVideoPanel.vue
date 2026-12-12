@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { Campaign } from '@yunyoujun/studio-core'
-import { ExternalLink, Film, RefreshCw } from '@lucide/vue'
+import { ExternalLink, Film, RefreshCw, Smartphone } from '@lucide/vue'
 import { computed, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
+import { NuxtLink } from '#components'
 import VideoReviewNotes from './VideoReviewNotes.vue'
 
 const props = defineProps<{ campaign: Campaign }>()
@@ -15,6 +16,18 @@ const content = computed(() => props.campaign.content!)
 const primaryPreview = computed(() => content.value.videoPreviews.find(item => item.id === selectedId.value) ?? content.value.videoPreviews[0])
 const asset = computed(() => props.campaign.assets.find(item => item.assetId === primaryPreview.value?.assetId && item.kind === 'video'))
 const mediaUrl = computed(() => asset.value?.sha256 ? `/api/drive/items/${encodeURIComponent(asset.value.assetId)}/download?sha256=${asset.value.sha256}` : undefined)
+const portraitPreviewTo = computed(() => {
+  if (!mediaUrl.value)
+    return undefined
+  const label = primaryPreview.value ? `${props.campaign.title} · ${primaryPreview.value.label}` : props.campaign.title
+  return {
+    path: '/portrait-preview',
+    query: {
+      label,
+      src: mediaUrl.value,
+    },
+  }
+})
 const editorUrl = computed(() => {
   try {
     const url = new URL(primaryPreview.value?.previewUrl ?? '')
@@ -74,6 +87,13 @@ onBeforeUnmount(() => {
       <div><span>DURATION</span><strong>{{ (primaryPreview.durationMs / 1000).toFixed(2) }}s</strong></div>
       <div><span>STATE</span><strong>{{ primaryPreview.status }}</strong></div>
       <div><span>SOURCE</span><strong>REV {{ primaryPreview.sourceRevision }}</strong></div>
+    </div>
+
+    <div v-if="portraitPreviewTo" class="video-tool-handoff">
+      <NuxtLink :to="portraitPreviewTo" class="video-handoff-link focus-ring">
+        <Smartphone :size="14" />
+        <span>在竖屏预览检查抖音 / 小红书遮挡</span>
+      </NuxtLink>
     </div>
 
     <VideoReviewNotes v-if="primaryPreview" :campaign="campaign" :preview="primaryPreview" :time-ms="timeMs" @changed="emit('changed')" @seek="seek" />
@@ -186,6 +206,32 @@ onBeforeUnmount(() => {
   display: block;
   margin-top: 7px;
   color: var(--interactive-strong);
+}
+
+.video-tool-handoff {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.video-handoff-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  color: var(--interactive-strong);
+  background: var(--surface);
+  font-size: var(--text-xs);
+  font-weight: 650;
+  transition: background-color 100ms ease, border-color 100ms ease;
+}
+
+.video-handoff-link:hover {
+  border-color: rgb(var(--interactive-rgb) / 0.45);
+  background: var(--selection-background);
 }
 
 .variant-list {

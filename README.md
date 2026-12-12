@@ -25,6 +25,15 @@ pnpm studio
 
 该命令固定使用 `.studio/control` 本地控制状态与不可变工作区快照，在回环地址启动（免登录）并自动打开浏览器，同时连接本机已登录的 Codex CLI。进入制作中的 Campaign 后，可在 `Codex` 页签直接发送“唯一下一步”或自由任务；对话与最近 20 次执行保存在被 Git 忽略的 `.studio/codex-tasks/`。Codex 只获得当前仓库的 `workspace-write` 权限，不会继承任何外部发布凭证，也不会自动 commit、push、批准或对外发布。
 
+打开 [工具台](http://localhost:3000/tools) 或按 `⌘K` / `Ctrl+K` 搜索。内置工具直接打开，本机命令可复制到终端。
+
+| 入口 | 可直接完成的操作 |
+| --- | --- |
+| [视频运动体检](http://localhost:3000/tools/video-qa) | 按项目名或文件名筛选 `.studio/videos/**/renders/` 和 `.studio/publish/**/qa/` 下的成片。用 FFmpeg 检查静止、构图停滞和硬切，在报告中点击时间点回看原片。最近 30 份报告可在页面查看，新报告写入 `.studio/qa/stillness/`。 |
+| [竖屏遮挡预览](http://localhost:3000/portrait-preview) | 在本地成片的运动体检与竖屏预览之间切换，保留同一条视频。浏览器临时文件和 Drive 下载链接仅供预览。 |
+| [本地配音台](http://localhost:3000/tools/voiceover) | 按[配音工作流](./docs/product/voiceover-workflow.md)安装可选依赖后，可创建示例、试跑 Mock、合成真实配音、试听不同候选并导出时间轴。 |
+| [跨设备同步](http://localhost:3000/tools#studio-sync) | 打开工具台只比对本地清单。勾选范围后可预演推送或拉取，检查文件明细与冲突。确认后才写入，不强制覆盖冲突文件。 |
+
 默认端口为 `3000`。需要指定端口或禁止自动打开浏览器时使用：
 
 ```bash

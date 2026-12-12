@@ -14,7 +14,7 @@ export function getApiErrorMessage(error: unknown): string {
     message = 'Drive 暂时无法完成此文件的校验，请检查大文件校验服务。'
   else if (status === 401)
     message = 'Studio 登录已过期，请重新登录后继续。'
-  else if (typeof payload.statusMessage === 'string')
+  else if (typeof payload.statusMessage === 'string' && payload.statusMessage !== 'Server Error')
     message = payload.statusMessage
   else if (typeof payload.message === 'string')
     message = payload.message

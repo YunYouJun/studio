@@ -13,12 +13,16 @@ import {
   Mic,
   Moon,
   Palette,
+  Search,
+  Smartphone,
   Sun,
+  Wrench,
 } from '@lucide/vue'
 import { NuxtLink } from '#components'
-import { computed, navigateTo, useRoute, useRuntimeConfig } from '#imports'
+import { computed, navigateTo, shallowRef, useRoute, useRuntimeConfig } from '#imports'
 import { useStudioTheme } from '../composables/useStudioTheme'
 import { useStudioUser } from '../composables/useStudioUser'
+import StudioCommandPalette from './StudioCommandPalette.vue'
 import {
   Menubar,
   MenubarContent,
@@ -37,8 +41,9 @@ const { theme, toggleTheme } = useStudioTheme()
 
 const displayName = computed(() => user.value.name || user.value.handle || 'YunYouJun')
 const driveOrigin = computed(() => String(config.public.driveOrigin))
+const paletteOpen = shallowRef(false)
 const creationCurrent = computed(() => (
-  isCurrent('/', '/series', '/creative', '/style')
+  isCurrent('/', '/series', '/creative', '/style', '/portrait-preview')
   || route.path.startsWith('/campaigns/')
   || route.path.startsWith('/recordings')
   || route.path.startsWith('/projects')
@@ -99,6 +104,11 @@ async function goTo(path: string): Promise<void> {
             <span>视频风格</span>
             <Check v-if="isCurrent('/style')" class="menu-check" :size="14" />
           </MenubarItem>
+          <MenubarItem :current="isCurrent('/portrait-preview')" @select="goTo('/portrait-preview')">
+            <Smartphone :size="15" />
+            <span>竖屏预览</span>
+            <Check v-if="isCurrent('/portrait-preview')" class="menu-check" :size="14" />
+          </MenubarItem>
           <MenubarItem :current="route.path.startsWith('/recordings')" @select="goTo('/recordings')">
             <Mic :size="15" />
             <span>录音工作台</span>
@@ -138,6 +148,16 @@ async function goTo(path: string): Promise<void> {
     <nav class="topbar-direct-nav" aria-label="快捷导航">
       <NuxtLink
         class="ui-menubar-trigger topbar-direct-link focus-ring"
+        :class="{ 'is-current': route.path.startsWith('/tools') }"
+        :aria-current="route.path.startsWith('/tools') ? 'page' : undefined"
+        to="/tools"
+      >
+        <Wrench :size="14" />
+        工具台
+      </NuxtLink>
+
+      <NuxtLink
+        class="ui-menubar-trigger topbar-direct-link focus-ring"
         :class="{ 'is-current': isCurrent('/publications') }"
         :aria-current="isCurrent('/publications') ? 'page' : undefined"
         to="/publications"
@@ -156,6 +176,18 @@ async function goTo(path: string): Promise<void> {
         帮助
       </NuxtLink>
     </nav>
+
+    <button
+      class="topbar-command-trigger focus-ring"
+      type="button"
+      aria-label="打开工具与页面快速索引 (⌘K)"
+      title="快速搜索工具与页面 (⌘K)"
+      @click="paletteOpen = true"
+    >
+      <Search :size="14" />
+      <span>搜索工具</span>
+      <kbd>⌘K</kbd>
+    </button>
 
     <button
       class="theme-toggle focus-ring"
@@ -187,6 +219,7 @@ async function goTo(path: string): Promise<void> {
         </MenubarContent>
       </MenubarMenu>
     </Menubar>
+    <StudioCommandPalette v-model:open="paletteOpen" />
   </header>
 </template>
 
@@ -204,5 +237,59 @@ async function goTo(path: string): Promise<void> {
 
 .topbar-direct-link {
   cursor: pointer;
+}
+
+.topbar-command-trigger {
+  display: inline-flex;
+  height: var(--control-height-sm);
+  align-items: center;
+  gap: 7px;
+  padding: 0 9px;
+  border: 1px solid var(--chrome-line);
+  border-radius: var(--radius-sm);
+  color: var(--chrome-muted);
+  background: var(--surface);
+  font-size: var(--text-xs);
+  cursor: pointer;
+  transition: background-color 90ms ease, color 90ms ease, border-color 90ms ease;
+}
+
+.topbar-command-trigger:hover {
+  border-color: var(--line-strong);
+  color: var(--chrome-ink);
+  background: var(--chrome-surface);
+}
+
+.topbar-command-trigger kbd {
+  padding: 1px 5px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--chrome-faint);
+  background: var(--surface-subtle);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+}
+
+@media (max-width: 720px) {
+  .topbar-command-trigger span,
+  .topbar-command-trigger kbd {
+    display: none;
+  }
+}
+
+@media (max-width: 540px) {
+  .topbar-direct-nav { gap: 0; }
+  .topbar-direct-link { padding-inline: 5px; }
+  .topbar-direct-link svg, .account-trigger span, .account-trigger svg:last-child { display: none; }
+  .topbar-command-trigger { padding-inline: 6px; }
+}
+
+@media (max-width: 370px) {
+  .studio-topbar { gap: 1px; padding-inline: 3px; }
+  .studio-topbar :deep(.ui-menubar-trigger) {
+    padding-inline: 4px;
+    font-size: var(--text-xs);
+    white-space: nowrap;
+  }
 }
 </style>

@@ -21,9 +21,13 @@ export default antfu({
     'docs/.vitepress/dist/**',
   ],
 }).append(nuxt(), {
-  files: ['packages/xiaoyun-motion/preview/**/*.vue', 'packages/still-motion/preview/**/*.vue'],
+  files: [
+    'docs/.vitepress/theme/**/*.vue',
+    'packages/xiaoyun-motion/preview/**/*.vue',
+    'packages/still-motion/preview/**/*.vue',
+  ],
   rules: {
-    // The standalone viewer uses YunLeFun tokens and component styles, without UnoCSS.
+    // Standalone docs and preview viewers use YunLeFun tokens and component styles, without UnoCSS.
     'unocss/order': 'off',
     'unocss/order-attributify': 'off',
   },

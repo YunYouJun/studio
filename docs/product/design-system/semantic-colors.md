@@ -1,42 +1,56 @@
-# Studio 语义色规范
+# Studio 设计体系与语义色规范
 
-## 目标
+## 三层架构与边界
 
-Studio 使用少量高辨识度颜色区分工作流状态，同时保持控制台整体克制、紧凑和可长时间阅读。语义色用于帮助用户扫描优先级与进度，不用于装饰，也不改变 Studio 青绿色的主品牌地位。
+YunYouJun Studio 采用**「一套云乐坊基座 + 一层 Studio Variant 扩展 + 独立视频画面基线」**的三层设计分工，确保公开文档落地页（`studio.yyj.moe`）、本地 Nuxt 4 工作台（`apps/web`）以及 2.5D 独立预览舞台（`packages/*-motion`）视觉同源，同时保持视频画面风格独立演进：
 
-本规范适用于 Campaign、Planning、Publication、Badge、指标和状态提示。平台品牌色属于身份识别，不替代业务状态色。
+| 层级 | 权威来源 | 适用范围 | 职责边界 |
+| --- | --- | --- | --- |
+| **Layer 0 · 云乐坊基座** | `@yunlefun/ui`（`--ylf-*`）+ `vitepress-theme-yunlefun` | `docs/`、`apps/web`、`packages/*-motion/preview` | 晴空（Light `#f8fafc`）/ 夜空（Dark `#0b111c`）表面、文字阶梯、边框、镜面玻璃高光（`--ylf-glass-highlight`）、深色舞台（`--ylf-c-stage`）与晴空蓝主品牌（`#006aeb` / `#38acff`） |
+| **Layer 1 · Studio Variant** | `apps/web/app/assets/tokens.css`、`docs/.vitepress/theme/studio-variant.css` | 工作台界面与文档落地页 | 玻璃高光顶栏（`--ylf-glass-bg` + specular bevel）、紧凑控制台字号与行高、审片深色舞台底、7 维工作流业务语义色 |
+| **Layer 2 · 视频画面基线** | 根目录 [`DESIGN.md`](../../../DESIGN.md) | 小云梦工坊视频成片、Remotion / HyperFrames | 角色神态、Apple Liquid Glass 视频包装、9:16 抖音/小红书真机安全区；**不反向接管 Studio App UI** |
 
-## 权威来源
+## 权威代码入口
 
-- 视觉定义与组件资产：[Penpot · Studio Semantic Color Audit](https://design.penpot.app/#/workspace?team-id=81f57451-85cc-819d-8008-8065752e6ec9&file-id=81f57451-85cc-819d-8008-806656d224d0)
-- 运行时颜色 Token：[`apps/web/app/assets/main.css`](../../../apps/web/app/assets/main.css)
-- 状态到 Badge 的映射：[`apps/web/app/constants/statuses.ts`](../../../apps/web/app/constants/statuses.ts)
+- 工作台运行时 Token 映射：[`apps/web/app/assets/tokens.css`](../../../apps/web/app/assets/tokens.css)
+- 文档站 Studio Variant 扩展：[`docs/.vitepress/theme/studio-variant.css`](../../.vitepress/theme/studio-variant.css)
+- 主题同步（`data-theme` + `.dark` + `.ylf-theme-*`）：[`apps/web/app/composables/useStudioTheme.ts`](../../../apps/web/app/composables/useStudioTheme.ts)
+- 状态到 Badge 的集中映射：[`apps/web/app/constants/statuses.ts`](../../../apps/web/app/constants/statuses.ts)
 - 平台图标与品牌色：[`apps/web/app/constants/platforms.ts`](../../../apps/web/app/constants/platforms.ts)
-
-Penpot 负责视觉设计与组件沟通，代码 Token 负责线上行为。本文件说明两者共同遵守的语义和使用边界；如三者不一致，应在同一次变更中同步修正，而不是长期保留分叉。
 
 ## 核心原则
 
-1. **颜色表达语义，不表达装饰偏好。** 相同颜色在所有页面中保持相同含义。
-2. **保留主品牌层级。** Studio 青绿色继续用于主要操作、连接状态和当前执行信号；其他高饱和颜色只用于小面积状态表面。
-3. **不依赖颜色独立传达信息。** 状态必须同时提供文字、图标、边框或位置等至少一种非颜色线索。
-4. **避免整块表面染色。** 优先使用 Badge、窄边缘、数字、选中指示线和轻量提示背景。
-5. **浅色与深色主题成对维护。** 新增或调整 Token 时必须同时验证两种主题。
-6. **平台色只表示平台身份。** Simple Icons 可以使用官方或近似品牌色，但业务状态仍由语义色表达。
+1. **单一基座，不做第二套色板。** 工作台与预览台的底色、卡片表面、边框和正文色一律映射至 `@yunlefun/ui` 的 `--ylf-*` 变量，不另写冲突的中性灰或第二套主色。
+2. **双轨暗黑模式同步。** 切换主题时必须同时维护 `data-theme`、`html.dark` 与 `.ylf-theme-dark` / `.ylf-theme-light` 以及 `meta[name="theme-color"]`（Light `#f8fafc` / Dark `#0b111c`），确保 `@yunlefun/vue` 原语、工作台面板与独立预览器零闪烁一致。
+3. **颜色表达语义，不依赖颜色独立传意。** 业务状态必须同时提供文字、图标、边框或位置中的至少一种非颜色线索。
+4. **避免整块高饱和染色。** 优先使用低透明语义 Badge、窄状态边线、选中指示线与克制的镜面高光顶栏。
+5. **平台色只代表平台身份。** Simple Icons 保留平台识别色（X / GitHub 使用 `currentColor`），不替代业务状态色。
 
-## Token
+## 表面与品牌 Token（来自 `@yunlefun/ui`）
 
-| 语义 | CSS Token | Light | Dark | 主要用途 |
+| 角色 | Studio Token | 基座映射 | Light（晴空） | Dark（夜空） |
 | --- | --- | --- | --- | --- |
-| Signal | `--signal` / `--interactive` | `#0B6B63` | `#66BFB2` | 当前执行、已批准、主要交互 |
-| Draft | `--draft` | `#7155C6` | `#A994F4` | 候选、草稿、尚未进入承诺队列 |
-| Warning | `--warning` | `#96640D` | `#C6A15A` | 已排队、待审批、测量中、阻塞提醒 |
-| Info | `--info` | `#3977F6` | `#78A5FF` | 已准备、发布中、过程信息 |
-| Success | `--success` | `#2F7D58` | `#70BD8E` | 已发布、已完成、成功结果 |
-| Danger | `--danger` | `#B84152` | `#D97986` | 失败、不可继续的错误 |
-| Muted | `--ink-faint` | `#65716B` | `#8B9790` | 已归档、次要或非活跃状态 |
+| 页面画布 | `--paper` | `--ylf-c-bg` | `#f8fafc` | `#0b111c` |
+| 次级画布 | `--paper-deep` | `--ylf-c-bg-soft` | `#f1f5f9` | `#101826` |
+| 主卡片表面 | `--surface` | `--ylf-c-surface` | `#ffffff` | `#141d2b` |
+| 抬升表面 | `--surface-raised` | `--ylf-c-surface-raised` | `#f6f9ff` | `#1b2638` |
+| 玻璃顶栏 | `--topbar-background` | `--ylf-glass-bg` | `rgba(255,255,255,0.82)` | `rgba(20,29,43,0.90)` |
+| 审片舞台底 | `--media-background` | Studio 扩展 | `#0f172a` | `#060a12` |
+| 正文主色 | `--ink` | `--ylf-c-text` | `#0f172a` | `#e7eef8` |
+| 次要文字 | `--ink-soft` | `--ylf-c-text-2` | `#475569` | `#b9c6d9` |
+| 边框 | `--line` | `--ylf-c-border` | `#e2e8f0` | `#24324a` |
 
-颜色值是当前基线。调整颜色时应优先保持语义不变，并重新验证文本、图标、边框和背景组合的对比度。
+## 7 维业务语义色 Token
+
+| 语义 | CSS Token | 基座 / 扩展 | Light | Dark | 主要用途 |
+| --- | --- | --- | --- | --- | --- |
+| **Signal** | `--signal` / `--interactive` | `--ylf-c-brand` | `#006aeb` | `#38acff` | 主品牌交互、当前执行、已批准、已录制 |
+| **Draft** | `--draft` | `--ylf-c-draft` | `#5b37e8` | `#c4b5fd` | 候选池、草稿、尚未进入排期队列 |
+| **Warning** | `--warning` | `--ylf-c-warning` | `#854d0e` | `#fde047` | 已排队、待审批、测量中、可恢复阻塞 |
+| **Info** | `--info` | `--ylf-c-info` | `#155e75` | `#67e8f9` | 已准备、发布中、过程信息 |
+| **Success** | `--success` | `--ylf-c-success` | `#166534` | `#86efac` | 已发布、已完成、校验通过 |
+| **Danger** | `--danger` | `--ylf-c-danger` | `#b91c1c` | `#fca5a5` | 失败、不可继续的错误（与 Warning 琥珀色清晰区分） |
+| **Muted** | `--ink-faint` | `--ylf-c-text-3` | `#5a697e` | `#8d9db4` | 已归档、次要或非活跃状态 |
 
 ## 状态映射
 
@@ -62,57 +76,15 @@ Penpot 负责视觉设计与组件沟通，代码 Token 负责线上行为。本
 | `published` | Success |
 | `failed` | Danger |
 
-状态映射必须集中维护在 `statuses.ts`，组件不得重复编写嵌套条件判断。新增领域状态时，应先确定语义，再补齐类型映射和测试。
+状态映射集中维护在 `apps/web/app/constants/statuses.ts`，组件不得重复编写嵌套条件判断。
 
-## 组件使用
+## 品牌标识与站点互链
 
-### Badge
+- 官网文档站（`studio.yyj.moe`）与工作台（`apps/web`）统一使用 `@yunlefun/icons` 的 `brand-mark`（播放三角 + 录制圆点画框）作为 Favicon 与导航标识。
+- 工作台与文档站**部署分离、体验相连**：工作台顶栏「能力」菜单直链 `studio.yyj.moe`，文档站聚焦公开 SOP、工具链与工作台示意，不混入私人写接口或运行态 Cookie。
 
-- Badge 是最基础的状态载体，始终同时显示可读文字。
-- 使用 `signal`、`draft`、`warning`、`info`、`success`、`danger`、`muted` 七种语义变体。
-- Badge 背景保持低透明度，边框与文字承担主要识别作用。
-- 不为单个页面创建含义重复的新颜色变体。
+## 无障碍与变更核验
 
-### 卡片与列表
-
-- Campaign 与 Publication 卡片可以使用顶部或左侧窄边缘强化状态。
-- 候选、队列和执行阶段的差异应优先体现在窄边缘、Badge 和局部数字上。
-- 不使用大面积高饱和背景区分普通状态，避免降低内容可读性。
-
-### 选项卡与指标
-
-- Planning、Production、Complete 等视图可使用对应语义色作为选中指示线和计数颜色。
-- 未选中状态保持中性，避免多个颜色同时争夺注意力。
-- 数字颜色必须配合明确的文字标签，不能单独依赖颜色解释含义。
-
-### 阻塞与错误
-
-- Warning 用于仍可等待或恢复的阻塞；Danger 用于明确失败。
-- 阻塞信息同时提供图标、文字和边框，颜色不是唯一提示。
-- 错误态不应误用 Warning，以免弱化失败的严重程度。
-
-### 平台图标
-
-- 使用 Iconify Simple Icons，并在 `platforms.ts` 中集中维护图标类名和颜色。
-- X 与 GitHub 使用 `currentColor`，确保在浅色和深色主题中保持对比度。
-- 平台品牌色只应用于小尺寸图标；平台名称继续使用正常前景色。
-
-## 无障碍要求
-
-- 所有状态必须有可读文字，不使用只有颜色的圆点或边缘作为唯一信息源。
-- 小字号文字优先使用实色前景；透明度主要用于背景和边框。
-- 交互控件必须保留现有焦点环、键盘操作和禁用状态。
-- 浅色与深色主题都要检查正文、Badge、图标、边框和提示背景。
-- 如扩大色彩使用面积或降低字号，应重新测量 WCAG 对比度，而不是沿用小面积状态色的结论。
-
-## 变更与验证流程
-
-1. 在 Penpot 中更新对应 Token、主题和组件变体。
-2. 同步修改 `main.css` 中的 Light、Dark 与系统主题回退值。
-3. 在 `statuses.ts` 或 `platforms.ts` 中维护集中映射，避免组件内重复条件逻辑。
-4. 为完整枚举映射补充或更新 Vitest 测试。
-5. 使用代表性数据检查 Planning、Production 与 Publications 的浅色和深色主题。
-6. 验证状态文字、图标、边缘和 Badge 一致，浏览器控制台无错误。
-7. 在 PR 描述中保存本次 Before/After、测试结果和一次性 QA 结论。
-
-一次性 QA 截图和本机绝对路径不进入长期文档。确需在仓库保存视觉证据时，应使用脱敏示例、仓库相对路径和压缩后的资源文件，并说明对应版本。
+- 所有状态必须带可读文本标签，小字号正文与徽章保持实色前景、低透明背景。
+- 交互控件保留键盘焦点环与 `prefers-reduced-motion` 降级。
+- 每次调整设计 Token 时，同步检查 `apps/web` 浅/深色主题、`docs/` 晴空/夜空主题以及 `packages/*-motion` 独立预览器，并运行 `pnpm lint && pnpm typecheck && pnpm test && pnpm docs:build`。

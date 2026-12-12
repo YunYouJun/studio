@@ -32,5 +32,6 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+      - run: pnpm docs:build
       - run: pnpm --filter @yunyoujun/studio-web build:teleprompter
       - run: pnpm --filter @yunyoujun/studio-web smoke:production

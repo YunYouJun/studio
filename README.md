@@ -13,7 +13,7 @@
 - `.agents/skills/studio-campaign-distribution`：多平台发布波次、`UTC+8` 排期窗口与渠道包规范
 - `docs/product`：MVP 范围、视频制作 SOP、配音工作流与[设计系统规范](./docs/product/design-system/semantic-colors.md)
 
-Studio 采用本地优先（local-first）架构：Campaign 的控制记录、不可变工作区快照和审计回执存储在本地 `.studio/control/`，通过 `pnpm studio:sync`（或 `pnpm control:sync` / `assets:sync` / `references:sync`）与 Google Drive `YunYouJun-Videos/_shared/` 增量备份同步；飞书为主稿创作端，Studio 通过采纳工作流导入对应快照版本。视频、封面与参考素材等二进制仍由 Drive/COS 或 Google Drive 归档库持有。CloudBase、EdgeOne Makers、云乐坊 SSO 与旧 `studio-content` Git 仓库已全部退役。
+Studio 采用本地优先架构。Campaign 的控制记录、不可变工作区快照和审计回执存储在本地 `.studio/control/`，通过 `pnpm studio:sync` 或 `pnpm control:sync`、`pnpm assets:sync`、`pnpm references:sync` 与 Google Drive `YunYouJun-Videos/_shared/` 增量备份同步。飞书为主稿创作端，Studio 通过采纳工作流导入对应快照版本。视频、封面与参考素材等二进制由 Drive/COS 或 Google Drive 归档库持有。
 
 ## Development
 
@@ -24,6 +24,8 @@ pnpm studio
 ```
 
 该命令固定使用 `.studio/control` 本地控制状态与不可变工作区快照，在回环地址启动（免登录）并自动打开浏览器，同时连接本机已登录的 Codex CLI。进入制作中的 Campaign 后，可在 `Codex` 页签直接发送“唯一下一步”或自由任务；对话与最近 20 次执行保存在被 Git 忽略的 `.studio/codex-tasks/`。Codex 只获得当前仓库的 `workspace-write` 权限，不会继承任何外部发布凭证，也不会自动 commit、push、批准或对外发布。
+
+需要用云乐坊账号验证工作区访问时，按[账号登录配置](./docs/guide/getting-started.md#使用云乐坊账号登录)设置获准账号，再用 `pnpm studio -- --login` 启动。
 
 打开 [工具台](http://localhost:3000/tools) 或按 `⌘K` / `Ctrl+K` 搜索。内置工具直接打开，本机命令可复制到终端。
 

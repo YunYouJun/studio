@@ -51,7 +51,7 @@
   --success: var(--ylf-c-success);
   --success-strong: light-dark(#14532d, #bbf7d0);
   --warning: var(--ylf-c-warning);
-  --danger: light-dark(#be123c, #fb7185);
+  --danger: var(--ylf-c-danger);
   --info: var(--ylf-c-info);
   --draft: var(--ylf-c-draft, light-dark(#5b37e8, #c4b5fd));
   --accent-foreground: var(--ylf-c-text-on-accent);
@@ -59,10 +59,10 @@
   --warning-foreground: light-dark(#ffffff, #211807);
 
   /* RGB triples for translucent tint badges and focus rings */
-  --interactive-rgb: 37 99 235;
+  --interactive-rgb: 0 106 235;
   --success-rgb: 34 197 94;
   --warning-rgb: 217 119 6;
-  --danger-rgb: 190 18 60;
+  --danger-rgb: 220 38 38;
   --info-rgb: 6 182 212;
   --draft-rgb: 109 74 255;
 
@@ -105,7 +105,7 @@
 :root.dark,
 :root.ylf-theme-dark {
   color-scheme: dark;
-  --interactive-rgb: 96 165 250;
-  --danger-rgb: 251 113 133;
-  --draft-rgb: 184 160 255;
+  --interactive-rgb: 56 172 255;
+  --danger-rgb: 252 165 165;
+  --draft-rgb: 196 181 253;
 }

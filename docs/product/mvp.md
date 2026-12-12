@@ -1,6 +1,6 @@
 # MVP roadmap
 
-当前功能与验收状态以[制作工作流](./production-workflow.md)为准；下方 dogfood 和栏目清单保留当时的里程碑记录。
+下方清单保留 MVP 当时的里程碑记录。当前制作和账号接入方式见[制作工作流](./production-workflow.md)和[账号登录配置](../guide/getting-started.md#使用云乐坊账号登录)。
 
 ## Goal
 

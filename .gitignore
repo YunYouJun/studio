@@ -30,6 +30,17 @@ temp
 *.7z
 /draft_*_folder/
 
+# Rebuilt by vitepress-theme-yunlefun from the pinned icon set and theme.
+/docs/public/brand/brand-mark*.svg
+/docs/public/brand/app-icon.svg
+/docs/public/favicon.svg
+/docs/public/favicon-16.png
+/docs/public/favicon-32.png
+/docs/public/apple-touch-icon.png
+/docs/public/icon-192.png
+/docs/public/icon-512.png
+/docs/public/site.webmanifest
+
 # Python artifacts
 **/__pycache__/
 **/.venv/

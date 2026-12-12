@@ -57,6 +57,8 @@ export default defineNuxtConfig({
   css: ['~/assets/main.css'],
 
   runtimeConfig: {
+    studioAuthClientId: 'studio-web',
+    studioAuthSubject: '',
     studioAutomationToken: process.env.NUXT_STUDIO_AUTOMATION_TOKEN ?? '',
     studioAutomationUserId: process.env.NUXT_STUDIO_AUTOMATION_USER_ID ?? '',
     studioContentDriver,
@@ -85,7 +87,9 @@ export default defineNuxtConfig({
       appOrigin: studioRuntime.appOrigin,
       cloudStackOrigin: process.env.NUXT_PUBLIC_CLOUD_STACK_ORIGIN ?? 'https://cms.yunle.fun',
       coverEditorOrigin: process.env.NUXT_PUBLIC_COVER_EDITOR_ORIGIN ?? 'https://dao.yunle.fun',
+      docsOrigin: process.env.NUXT_PUBLIC_DOCS_ORIGIN ?? 'https://studio.yyj.moe',
       driveOrigin: process.env.NUXT_PUBLIC_DRIVE_ORIGIN ?? 'https://drive.yunle.fun',
+      studioAuthEnabled: false,
       studioLocalCodexEnabled: process.env.NUXT_STUDIO_LOCAL_CODEX === 'true' && !studioRuntime.production,
       studioUserId: process.env.NUXT_STUDIO_USER_ID || STUDIO_LOCAL_USER_ID,
     },

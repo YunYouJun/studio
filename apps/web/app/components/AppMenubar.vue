@@ -10,6 +10,7 @@ import {
   ExternalLink,
   FolderOpen,
   LibraryBig,
+  LogOut,
   Mic,
   Moon,
   Palette,
@@ -36,12 +37,14 @@ import {
 
 const route = useRoute()
 const config = useRuntimeConfig()
-const { user } = useStudioUser()
+const { accountEnabled, user } = useStudioUser()
 const { theme, toggleTheme } = useStudioTheme()
 
-const displayName = computed(() => user.value.name || user.value.handle || 'YunYouJun')
+const displayName = computed(() => user.value?.name || user.value?.handle || (accountEnabled ? '云乐坊账号' : 'YunYouJun'))
+const docsOrigin = computed(() => String(config.public.docsOrigin))
 const driveOrigin = computed(() => String(config.public.driveOrigin))
 const paletteOpen = shallowRef(false)
+const logoutForm = shallowRef<HTMLFormElement>()
 const creationCurrent = computed(() => (
   isCurrent('/', '/series', '/creative', '/style', '/portrait-preview')
   || route.path.startsWith('/campaigns/')
@@ -135,6 +138,13 @@ async function goTo(path: string): Promise<void> {
           </MenubarItem>
           <MenubarSeparator />
           <MenubarItem as-child>
+            <a :href="docsOrigin" rel="noreferrer" target="_blank">
+              <BookOpenText :size="15" />
+              <span>文档与落地页</span>
+              <MenubarShortcut>↗</MenubarShortcut>
+            </a>
+          </MenubarItem>
+          <MenubarItem as-child>
             <a :href="driveOrigin" rel="noreferrer" target="_blank">
               <ExternalLink :size="15" />
               <span>打开云盘</span>
@@ -213,12 +223,17 @@ async function goTo(path: string): Promise<void> {
             <span class="state-light" />
             <div>
               <strong>{{ displayName }}</strong>
-              <span>本地工作台</span>
+              <span>{{ accountEnabled ? '云乐坊账号' : '本地工作台' }}</span>
             </div>
           </div>
+          <MenubarItem v-if="accountEnabled" @select="logoutForm?.requestSubmit()">
+            <LogOut :size="15" />
+            <span>退出 Studio</span>
+          </MenubarItem>
         </MenubarContent>
       </MenubarMenu>
     </Menubar>
+    <form v-if="accountEnabled" ref="logoutForm" action="/api/session/logout" method="post" hidden />
     <StudioCommandPalette v-model:open="paletteOpen" />
   </header>
 </template>

@@ -1,3 +1,16 @@
 export const STUDIO_LOCAL_USER_ID = 'studio-local-user'
-export const STUDIO_LOCAL_USER_NAME = 'YunYouJun'
-export const STUDIO_LOCAL_USER_HANDLE = 'local'
+
+export interface StudioUser {
+  avatarUrl?: string
+  handle?: string
+  name?: string
+  uid: string
+}
+
+export function resolveStudioLocalUser(configuredUid?: string): StudioUser {
+  return {
+    handle: 'local',
+    name: 'YunYouJun',
+    uid: configuredUid?.trim() || STUDIO_LOCAL_USER_ID,
+  }
+}

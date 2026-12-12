@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   isStudioLoopbackOrigin,
-  resolveStudioRequestOrigin,
   resolveStudioRuntimeDefaults,
 } from './studio-runtime'
 
@@ -31,25 +30,16 @@ describe('studio runtime defaults', () => {
   })
 })
 
-describe('studio request origin', () => {
-  it('follows active loopback dev ports and rejects non-loopback origins', () => {
-    expect(resolveStudioRequestOrigin({
-      configuredOrigin: 'http://localhost:3000',
-      requestOrigin: 'http://localhost:3002',
-    })).toBe('http://localhost:3002')
-
-    expect(resolveStudioRequestOrigin({
-      configuredOrigin: 'http://localhost:3000',
-      requestOrigin: 'http://192.168.1.20:3000',
-    })).toBe('http://localhost:3000')
-
-    expect(resolveStudioRequestOrigin({
-      configuredOrigin: 'https://studio.example.com',
-      requestOrigin: 'https://example.com',
-    })).toBe('')
-
+describe('studio loopback origin', () => {
+  it('allows localhost and loopback addresses across development ports', () => {
+    expect(isStudioLoopbackOrigin('http://localhost:3002')).toBe(true)
     expect(isStudioLoopbackOrigin('http://127.0.0.1:3000')).toBe(true)
     expect(isStudioLoopbackOrigin('http://[::1]:3000')).toBe(true)
+  })
+
+  it('rejects other addresses and hostnames', () => {
+    expect(isStudioLoopbackOrigin('http://192.168.1.20:3000')).toBe(false)
+    expect(isStudioLoopbackOrigin('https://127.example.com')).toBe(false)
     expect(isStudioLoopbackOrigin('https://example.com')).toBe(false)
   })
 })

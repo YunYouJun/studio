@@ -1,5 +1,0 @@
-{
-  "buildCommand": "NODE_OPTIONS=--experimental-require-module npm exec --yes --package=\"$(node -p 'require(\"../../package.json\").packageManager')\" -- pnpm run build",
-  "installCommand": "npm exec --yes --package=\"$(node -p 'require(\"../../package.json\").packageManager')\" -- pnpm install --frozen-lockfile --force",
-  "nodeVersion": "24.18.0"
-}

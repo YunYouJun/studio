@@ -1,17 +1,14 @@
-import { computed, useRuntimeConfig } from '#imports'
-import {
-  STUDIO_LOCAL_USER_HANDLE,
-  STUDIO_LOCAL_USER_ID,
-  STUDIO_LOCAL_USER_NAME,
-} from '#shared/local-user'
+import type { StudioUser } from '#shared/local-user'
+import { computed, useNuxtData, useRuntimeConfig } from '#imports'
+import { resolveStudioLocalUser } from '#shared/local-user'
 
 export function useStudioUser() {
   const config = useRuntimeConfig()
-  const user = computed(() => ({
-    handle: STUDIO_LOCAL_USER_HANDLE,
-    name: STUDIO_LOCAL_USER_NAME,
-    uid: String(config.public.studioUserId || STUDIO_LOCAL_USER_ID),
-  }))
+  const accountEnabled = String(config.public.studioAuthEnabled) === 'true'
+  const { data: session } = useNuxtData<{ user: StudioUser | null }>('studio-account')
+  const user = computed<StudioUser | null>(() => accountEnabled
+    ? (session.value?.user ?? null)
+    : resolveStudioLocalUser(config.public.studioUserId))
 
-  return { user }
+  return { accountEnabled, user }
 }

@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@lucide/vue": "catalog:frontend",
+    "@yunlefun/auth": "catalog:frontend",
     "@yunlefun/ui": "catalog:frontend",
     "@yunlefun/vue": "catalog:frontend",
     "@yunyoujun/studio-core": "workspace:*",

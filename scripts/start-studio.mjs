@@ -1,4 +1,5 @@
 import { spawn, spawnSync } from 'node:child_process'
+import { randomBytes } from 'node:crypto'
 import { createConnection } from 'node:net'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
@@ -7,7 +8,6 @@ import { resolveStudioLaunchPath } from './studio-launch-options.mjs'
 
 const repositoryRoot = fileURLToPath(new URL('..', import.meta.url))
 const defaultPort = 3000
-const localAutomationToken = 'studio-local-automation-token-only-not-a-secret'
 
 const { values: options } = parseArgs({
   args: process.argv.slice(2).filter(argument => argument !== '--'),
@@ -16,6 +16,7 @@ const { values: options } = parseArgs({
     'campaign': { type: 'string' },
     'project': { type: 'string' },
     'recording': { type: 'boolean' },
+    'login': { type: 'boolean' },
     'no-open': { type: 'boolean' },
     'help': { type: 'boolean' },
   },
@@ -23,7 +24,7 @@ const { values: options } = parseArgs({
 
 function printHelp() {
   process.stdout.write('Project shortcut: --project <id-or-name> opens all project campaigns (exclusive with --campaign and --recording).\n\n')
-  process.stdout.write(`Usage: pnpm studio -- [options]\n\nOptions:\n  --port <port>    Listen on a fixed port (default: 3000)\n  --campaign <id> Open a campaign by its unique ID\n  --recording     Open recording setup; with --campaign, open its local script\n  --no-open       Do not open the browser automatically\n  --help          Show this help\n\nRecord: pnpm studio -- --recording\n`)
+  process.stdout.write(`Usage: pnpm studio -- [options]\n\nOptions:\n  --port <port>    Listen on a fixed port (default: 3000)\n  --campaign <id> Open a campaign by its unique ID\n  --recording     Open recording setup; with --campaign, open its local script\n  --login         Require YunLeFun sign-in over HTTPS\n  --no-open       Do not open the browser automatically\n  --help          Show this help\n\nRecord: pnpm studio -- --recording\n`)
 }
 
 if (options.help) {
@@ -70,12 +71,14 @@ if (codexProbe.status !== 0) {
   process.stderr.write('Codex CLI was not found. Studio will start, but local Codex tasks will stay unavailable.\n')
 }
 
-const origin = `http://localhost:${port}`
+const accountEnabled = options.login || process.env.NUXT_PUBLIC_STUDIO_AUTH_ENABLED === 'true'
+const origin = `${accountEnabled ? 'https' : 'http'}://localhost:${port}`
 const targetUrl = `${origin}${entryPath}`
 const childEnvironment = {
   ...process.env,
   NUXT_PUBLIC_APP_ORIGIN: origin,
-  NUXT_STUDIO_AUTOMATION_TOKEN: localAutomationToken,
+  NUXT_PUBLIC_STUDIO_AUTH_ENABLED: String(accountEnabled),
+  NUXT_STUDIO_AUTOMATION_TOKEN: process.env.NUXT_STUDIO_AUTOMATION_TOKEN || randomBytes(32).toString('base64url'),
   NUXT_STUDIO_CONTENT_DRIVER: 'local',
   NUXT_STUDIO_FEISHU_BOT_WEBHOOK_URL: '',
   NUXT_STUDIO_GITHUB_TOKEN: '',
@@ -83,7 +86,6 @@ const childEnvironment = {
   NUXT_STUDIO_LOCAL_ORIGIN: origin,
   NUXT_STUDIO_REPOSITORY_ROOT: repositoryRoot,
   NUXT_STUDIO_STORAGE_DRIVER: 'local',
-  NUXT_STUDIO_USER_ID: 'studio-local-user',
   NUXT_STUDIO_X_CLIENT_ID: '',
   NUXT_STUDIO_X_CLIENT_SECRET: '',
   NUXT_STUDIO_X_REFRESH_TOKEN: '',
@@ -96,7 +98,15 @@ const nuxtArguments = [
   'dev',
   '--port',
   String(port),
+  '--host',
+  'localhost',
+  '--strictPort',
 ]
+if (accountEnabled) {
+  nuxtArguments.push('--https')
+  if (!options['no-open'])
+    nuxtArguments.push(`--open.url=${targetUrl}`)
+}
 
 process.stdout.write(`Starting local Studio at ${origin}\n`)
 process.stdout.write(`Page: ${targetUrl}\n`)
@@ -131,7 +141,7 @@ async function openWhenReady() {
   if (!startupController.signal.aborted)
     process.stderr.write(`Browser opening timed out. Once Studio is ready, open: ${targetUrl}\n`)
 }
-if (!options['no-open'])
+if (!accountEnabled && !options['no-open'])
   void openWhenReady()
 
 for (const signal of ['SIGINT', 'SIGTERM']) {

@@ -1,52 +1,52 @@
 import type { H3Event } from 'h3'
+import type { StudioUser } from '../../shared/local-user'
 import { createError, getHeader, getRequestURL } from 'h3'
 import { useRuntimeConfig } from '#imports'
 import { isValidStudioAutomationToken } from '../../config/studio-automation'
-import { isStudioLoopbackOrigin, resolveStudioRequestOrigin } from '../../config/studio-runtime'
-import {
-  STUDIO_LOCAL_USER_HANDLE,
-  STUDIO_LOCAL_USER_ID,
-  STUDIO_LOCAL_USER_NAME,
-} from '../../shared/local-user'
-
-export interface StudioUser {
-  avatarUrl?: string
-  handle?: string
-  name?: string
-  uid: string
-}
+import { isStudioLoopbackOrigin } from '../../config/studio-runtime'
+import { resolveStudioLocalUser } from '../../shared/local-user'
+import { getStudioAccountUser } from './studio-account'
 
 export interface StudioPlanningActor {
   source: 'automation' | 'session'
   user: StudioUser
 }
 
-function getLocalUser(event: H3Event): StudioUser {
-  const config = useRuntimeConfig(event)
-  const uid = String(config.public?.studioUserId || '').trim() || STUDIO_LOCAL_USER_ID
-  return {
-    handle: STUDIO_LOCAL_USER_HANDLE,
-    name: STUDIO_LOCAL_USER_NAME,
-    uid,
-  }
-}
-
-export async function requireStudioUser(event: H3Event): Promise<StudioUser> {
-  if (!isStudioLoopbackOrigin(getRequestURL(event).origin)) {
+function requireStudioAccessOrigin(event: H3Event): string {
+  const requestOrigin = getRequestURL(event).origin
+  if (!isStudioLoopbackOrigin(requestOrigin)) {
     throw createError({
       statusCode: 403,
       statusMessage: 'Studio is only accessible from localhost',
     })
   }
-  return getLocalUser(event)
+  const config = useRuntimeConfig(event)
+  if (String(config.public.studioAuthEnabled) === 'true' && requestOrigin !== config.public.appOrigin)
+    throw createError({ statusCode: 403, statusMessage: 'Use the configured Studio account origin' })
+  return requestOrigin
+}
+
+export function getStudioUser(event: H3Event): StudioUser | null {
+  requireStudioAccessOrigin(event)
+  const { public: config } = useRuntimeConfig(event)
+  const localUser = resolveStudioLocalUser(config.studioUserId)
+  if (String(config.studioAuthEnabled) !== 'true')
+    return localUser
+
+  return getStudioAccountUser(event, localUser.uid)
+}
+
+export async function requireStudioUser(event: H3Event): Promise<StudioUser> {
+  const user = getStudioUser(event)
+  if (!user)
+    throw createError({ statusCode: 401, statusMessage: 'Studio account sign-in is required' })
+  return user
 }
 
 export async function requireStudioPlanningActor(event: H3Event): Promise<StudioPlanningActor> {
   const authorization = getHeader(event, 'authorization') ?? ''
   if (authorization.startsWith('Bearer ')) {
-    if (!isStudioLoopbackOrigin(getRequestURL(event).origin)) {
-      throw createError({ statusCode: 403, statusMessage: 'Studio is only accessible from localhost' })
-    }
+    requireStudioAccessOrigin(event)
     const config = useRuntimeConfig(event)
     const expectedToken = String(config.studioAutomationToken || '')
     const presentedToken = authorization.slice('Bearer '.length)
@@ -56,7 +56,7 @@ export async function requireStudioPlanningActor(event: H3Event): Promise<Studio
     const configuredUserId = String(config.studioAutomationUserId || '').trim()
     return {
       source: 'automation',
-      user: { uid: configuredUserId || getLocalUser(event).uid },
+      user: { uid: configuredUserId || resolveStudioLocalUser(config.public.studioUserId).uid },
     }
   }
 
@@ -65,22 +65,8 @@ export async function requireStudioPlanningActor(event: H3Event): Promise<Studio
 }
 
 export function assertStudioSameOrigin(event: H3Event): void {
-  const config = useRuntimeConfig(event)
-  const requestUrlOrigin = getRequestURL(event).origin
-  if (!isStudioLoopbackOrigin(requestUrlOrigin)) {
-    throw createError({
-      statusCode: 403,
-      statusMessage: 'Studio request origin is not allowed',
-    })
-  }
-
-  const expectedOrigin = resolveStudioRequestOrigin({
-    configuredOrigin: String(config.public?.appOrigin || ''),
-    requestOrigin: requestUrlOrigin,
-  })
-  const requestOrigin = getHeader(event, 'origin')
-
-  if (!expectedOrigin || requestOrigin !== expectedOrigin) {
+  const expectedOrigin = requireStudioAccessOrigin(event)
+  if (getHeader(event, 'origin') !== expectedOrigin) {
     throw createError({
       statusCode: 403,
       statusMessage: 'Studio request origin is not allowed',

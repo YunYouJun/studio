@@ -15,6 +15,7 @@
     "docs:build": "pnpm --filter @yunyoujun/studio-docs run docs:build",
     "docs:preview": "pnpm --filter @yunyoujun/studio-docs run docs:preview",
     "studio": "node scripts/start-studio.mjs",
+    "studio:preflight": "node scripts/preflight.mjs",
     "generate": "pnpm --filter @yunyoujun/studio-web run generate",
     "lint": "eslint . --cache --concurrency=auto",
     "lint:fix": "pnpm run lint --fix",

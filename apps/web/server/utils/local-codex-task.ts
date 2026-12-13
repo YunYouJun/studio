@@ -41,6 +41,7 @@ export function buildCampaignTaskPrompt(campaign: Campaign, instruction: string,
   const context = {
     campaignId: campaign.id,
     nextAction: campaign.nextAction,
+    projectId: campaign.projectId,
     projectUrl: campaign.projectUrl,
     revision: campaign.revision,
     stage: campaign.stage,

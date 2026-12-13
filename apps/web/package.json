@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@lucide/vue": "catalog:frontend",
+    "@modelcontextprotocol/server": "catalog:platform",
     "@yunlefun/auth": "catalog:frontend",
     "@yunlefun/ui": "catalog:frontend",
     "@yunlefun/vue": "catalog:frontend",

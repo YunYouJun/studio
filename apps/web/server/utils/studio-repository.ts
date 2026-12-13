@@ -33,6 +33,7 @@ import {
   campaignSchema,
   campaignWorkspaceSchema,
   contentSeriesSchema,
+  parseCampaignView,
   studioProjectSchema,
 } from './studio-schemas'
 
@@ -137,7 +138,7 @@ function createStudioRepository(event: H3Event, controls: CampaignControlReposit
     }
     const revision = await workspaces.read(ownerUid, control.contentRef)
     const workspace = campaignWorkspaceSchema.parse(revision.workspace)
-    return campaignSchema.parse(composeCampaign(control, workspace))
+    return parseCampaignView(composeCampaign(control, workspace))
   }
 
   return {
@@ -234,7 +235,7 @@ function createStudioRepository(event: H3Event, controls: CampaignControlReposit
   }
 }
 
-function createMemoryControlRepository(localControlDir = ''): CampaignControlRepository {
+export function createMemoryControlRepository(localControlDir = ''): CampaignControlRepository {
   const storage = useStorage('studio')
   const archiveTombstonesKey = (ownerUid: string) => `campaign-archive-tombstones:${ownerUid}`
   const archivesKey = (ownerUid: string) => `campaign-archives:${ownerUid}`

@@ -79,6 +79,7 @@ catalogs:
     tailwind-merge: ^3.7.3
     vue: ^3.5.47
   platform:
+    '@modelcontextprotocol/server': 2.5.0
     cos-js-sdk-v5: ^1.10.1
     h3: ^1.15.11
     ofetch: ^1.5.1

@@ -4,7 +4,7 @@ import { Socket } from 'node:net'
 import { createEvent } from 'h3'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { isValidStudioAutomationToken } from '../../config/studio-automation'
-import { assertStudioSameOrigin, requireStudioPlanningActor, requireStudioUser } from './studio-auth'
+import { assertStudioSameOrigin, localReleaseToken, requireReleaseUser, requireStudioPlanningActor, requireStudioUser } from './studio-auth'
 
 const state = vi.hoisted(() => ({
   config: {
@@ -14,6 +14,7 @@ const state = vi.hoisted(() => ({
     },
     studioAutomationToken: 'studio-automation-token-with-at-least-32-characters',
     studioAutomationUserId: '',
+    studioLocalCodex: 'false',
   },
 }))
 
@@ -87,4 +88,21 @@ describe('studio local access and CSRF guards', () => {
       statusCode: 401,
     })
   })
+})
+
+it('confines the built-in Drive MCP token to local sync, separate from the automation account', async () => {
+  const event = makeEvent('/api/tools/sync/releases', { host: 'localhost:3000', authorization: `Bearer ${localReleaseToken()}` })
+  await expect(requireReleaseUser(event)).rejects.toMatchObject({ statusCode: 401 })
+  state.config.studioAutomationUserId = 'separate-bot'
+  state.config.studioLocalCodex = 'true'
+  try {
+    await expect(requireReleaseUser(event)).resolves.toMatchObject({ uid: 'studio-local-user' })
+    await expect(requireStudioPlanningActor(event)).rejects.toMatchObject({ statusCode: 401 })
+    const external = makeEvent('/api/tools/sync/releases', { host: 'external.example', authorization: `Bearer ${localReleaseToken()}` })
+    await expect(requireReleaseUser(external)).rejects.toMatchObject({ statusCode: 403 })
+  }
+  finally {
+    state.config.studioLocalCodex = 'false'
+    state.config.studioAutomationUserId = ''
+  }
 })

@@ -8,12 +8,40 @@ import {
   importRecordingTakeSchema,
   importVoiceoverGenerationSchema,
   mutateCampaignPlanningSchema,
+  parseCampaignView,
   platformSchema,
   publicationPackSchema,
   recordingTakeSchema,
   skillReceiptSchema,
   updateCampaignDistributionSchema,
 } from './studio-schemas'
+
+it('reads historical schedules without treating them as writable publications or approvals', () => {
+  const date = '2026-12-01T00:00:00Z'
+  const scheduled = { platform: 'bilibili', scheduledAt: date, status: 'scheduled' }
+  const channel = { ...scheduled, platform: 'wechat-channels' }
+  const input = {
+    id: 'studio',
+    revision: 1,
+    title: 'Studio',
+    summary: 'Review',
+    projectUrl: 'https://example.com',
+    createdAt: date,
+    updatedAt: date,
+    targetPlatforms: ['bilibili'],
+    stage: 'recorded',
+    assets: [],
+    nextAction: 'Review',
+    publications: [scheduled, channel],
+  }
+  const view = parseCampaignView(input)
+  expect(view.publications).toEqual([scheduled])
+  expect(view.channelSchedule).toEqual(channel)
+  expect(input.publications).toHaveLength(2)
+  expect(campaignSchema.safeParse(input).success).toBe(false)
+  expect(campaignSchema.safeParse(view).success).toBe(false)
+  expect(() => parseCampaignView({ ...input, publications: [{ ...scheduled, platform: 'unrecognized' }] })).toThrow()
+})
 
 const validInput = {
   expectedRevision: 3,

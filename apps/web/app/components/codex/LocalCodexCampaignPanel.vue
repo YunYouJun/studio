@@ -168,8 +168,8 @@ async function submitAnswers(): Promise<void> {
           <Button variant="outline" :disabled="pending" @click="respond({ decision: 'decline', requestId: latestRun.pendingRequest!.requestId })">
             拒绝
           </Button>
-          <Button v-if="latestRun.pendingRequest.method !== 'mcpServer/elicitation/request'" :disabled="pending" @click="respond({ decision: 'accept', requestId: latestRun.pendingRequest!.requestId })">
-            允许本次
+          <Button v-if="latestRun.pendingRequest.driveConfirmation || latestRun.pendingRequest.method !== 'mcpServer/elicitation/request'" :disabled="pending" @click="respond({ decision: 'accept', requestId: latestRun.pendingRequest!.requestId })">
+            {{ latestRun.pendingRequest.driveConfirmation ? '确认同步' : '允许本次' }}
           </Button>
         </div>
       </div>

@@ -46,7 +46,7 @@ export type PlatformId = (typeof PLATFORM_IDS)[number]
 
 export type PublicationFormat = (typeof PUBLICATION_FORMATS)[number]
 
-export type PublicationStatus = 'planned' | 'ready' | 'approved' | 'publishing' | 'published' | 'failed'
+export type PublicationStatus = 'planned' | 'ready' | 'approved' | 'publishing' | 'published' | 'failed' | 'scheduled'
 
 export type PublicationDispatchState = 'failed' | 'in_progress' | 'succeeded' | 'unknown'
 
@@ -182,6 +182,7 @@ export interface PublicationDispatch {
 }
 
 export interface Publication {
+  scheduledAt?: string
   approval?: PublicationApproval
   contentId?: string
   dispatch?: PublicationDispatch
@@ -225,6 +226,8 @@ export interface StudioProject {
 }
 
 export interface Campaign {
+  /** Historical Video Channels schedule, outside the supported dispatch targets. */
+  channelSchedule?: { scheduledAt: string }
   measurements?: PublicationMeasurement[]
   reviewNotes?: CampaignReviewNote[]
   archivedFrom?: Exclude<CampaignStage, 'archived'>

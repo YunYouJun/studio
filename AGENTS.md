@@ -1,5 +1,6 @@
 # AGENTS.md
 
+- Design new Studio workflows for agents first. Expose operations through typed MCP tools or CLI commands with structured results. Prioritize video review, command discovery, redacted execution traces and human decisions in the UI.
 - Local Studio (`.studio/control/`) owns campaign control state, immutable workspace snapshots, approvals, and receipts; never approve or publish autonomously.
 - Drive/COS owns binary media; persist `assetId` and 64-hex `sha256` references only, never media files or secrets.
 - Feishu is the creative authoring master; Studio snapshots are adopted production inputs.

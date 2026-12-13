@@ -43,6 +43,21 @@ pnpm studio
 
 默认只监听回环地址 `http://localhost:3000`（免登录），并把控制状态与不可变工作区快照保存在被 Git 忽略的 `.studio/control/`。
 
+### 审片与调用记录
+
+无参数启动默认打开 `/review`。从「创作 → 审片与调用轨迹」也可进入。选项目后，Studio 校验本地定稿、质检报告和 SHA-256。横竖版主片时长相同时切换会保留进度。短片独立播放。「复制当前时间链接」包含项目、成片 ID、哈希与播放秒数，只适用于能访问该本地工作区的浏览器。未同步到 Drive 也能审片。
+
+| 目的 | MCP 工具 | CLI |
+| --- | --- | --- |
+| 发现命令 | `studio_commands` | `pnpm --silent studio:agent commands` |
+| 查项目 ID | `studio_projects` | `pnpm --silent studio:agent projects` |
+| 核验成片与查看审片地址 | `studio_review` | `pnpm --silent studio:agent review <projectId>` |
+| 查调用记录 | `studio_trace` | `pnpm --silent studio:agent trace <projectId>` |
+
+目录可离线查询。其他查询需要启动本地 Studio，非默认端口通过 `STUDIO_URL` 指定。启用账号登录后，外部客户端需要[本地自动化凭据](../product/video-production-playbook.md#按项目同步成片)。MCP 的审片和轨迹工具均接收 `projectId`。只读查询不会启动渲染、上传成片或更改发布状态。
+
+「调用轨迹」汇总该项目的本地 Codex 活动，以及通过 Studio 执行的项目查询、审片查询和成片同步。同步条目可展开查看底层 `gdrive` 子命令。列表显示最近 100 条，打开时每 5 秒刷新。Studio 在 `.studio/agent-traces/` 为每个本机用户保留最近 150 条操作摘要，省略原始输出、令牌和文件路径。查询轨迹本身、浏览器播放请求、离线命令目录与独立终端里运行的其他程序不计入轨迹。
+
 常用启动参数：
 
 ```bash

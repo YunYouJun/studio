@@ -12,6 +12,7 @@ import {
 } from '#shared/studio-tools'
 import { Button } from '../ui/button'
 import { Input } from '../ui/input'
+import StudioDriveReleases from './StudioDriveReleases.vue'
 import StudioSyncPanel from './StudioSyncPanel.vue'
 import StudioToolIcon from './StudioToolIcon.vue'
 import StudioViewfinder from './StudioViewfinder.vue'
@@ -243,6 +244,7 @@ onUnmounted(() => {
       </div>
     </section>
 
+    <StudioDriveReleases />
     <StudioSyncPanel />
   </div>
 </template>

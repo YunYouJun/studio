@@ -46,7 +46,7 @@ const driveOrigin = computed(() => String(config.public.driveOrigin))
 const paletteOpen = shallowRef(false)
 const logoutForm = shallowRef<HTMLFormElement>()
 const creationCurrent = computed(() => (
-  isCurrent('/', '/series', '/creative', '/style', '/portrait-preview')
+  isCurrent('/', '/review', '/series', '/creative', '/style', '/portrait-preview')
   || route.path.startsWith('/campaigns/')
   || route.path.startsWith('/recordings')
   || route.path.startsWith('/projects')
@@ -87,6 +87,11 @@ async function goTo(path: string): Promise<void> {
         </MenubarTrigger>
         <MenubarContent>
           <MenubarLabel>创作空间</MenubarLabel>
+          <MenubarItem :current="isCurrent('/review')" @select="goTo('/review')">
+            <Clapperboard :size="15" />
+            <span>审片与调用轨迹</span>
+            <Check v-if="isCurrent('/review')" class="menu-check" :size="14" />
+          </MenubarItem>
           <MenubarItem :current="isCurrent('/')" @select="goTo('/')">
             <ChartNoAxesGantt :size="15" />
             <span>创作控制台</span>

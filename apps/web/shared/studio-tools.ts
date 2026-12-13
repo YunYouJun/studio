@@ -96,6 +96,17 @@ export const STUDIO_TOOL_KIND_LABELS: Record<StudioToolKind, string> = {
 }
 
 export const STUDIO_TOOLS: readonly StudioToolEntry[] = [
+  {
+    id: 'review',
+    title: '审片与调用轨迹',
+    subtitle: '预览定稿，核对 Agent 的命令与执行结果',
+    description: '按项目查看成片、MCP 工具和 CLI 调用轨迹。',
+    stage: 'video',
+    kind: 'builtin',
+    icon: 'film',
+    route: '/review',
+    keywords: ['review', '审片', '轨迹', 'agent', 'cli', 'mcp', '命令'],
+  },
   // Plan
   {
     id: 'workbench',
@@ -289,6 +300,18 @@ export const STUDIO_TOOLS: readonly StudioToolEntry[] = [
     icon: 'blocks',
     route: '/skills',
     keywords: ['skills', '技能', 'agent', 'codex', 'recipe', '用例'],
+  },
+  {
+    id: 'drive-releases',
+    title: '成片同步',
+    subtitle: 'Google Drive 按项目保留最新 1 版或 3 版',
+    description: '预演定稿变更、按项目开启自动同步或通过 MCP 调用。',
+    stage: 'publish',
+    kind: 'builtin',
+    icon: 'cloud-sync',
+    route: '/tools#drive-releases',
+    reusesIndustryTool: 'Google Drive · MCP',
+    keywords: ['sync', '同步', 'google drive', '成片', '版本', 'mcp'],
   },
   {
     id: 'studio-sync',

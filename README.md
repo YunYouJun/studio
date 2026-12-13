@@ -23,7 +23,18 @@ Studio 采用本地优先架构。Campaign 的控制记录、不可变工作区�
 pnpm studio
 ```
 
-该命令固定使用 `.studio/control` 本地控制状态与不可变工作区快照，在回环地址启动（免登录）并自动打开浏览器，同时连接本机已登录的 Codex CLI。进入制作中的 Campaign 后，可在 `Codex` 页签直接发送“唯一下一步”或自由任务；对话与最近 20 次执行保存在被 Git 忽略的 `.studio/codex-tasks/`。Codex 只获得当前仓库的 `workspace-write` 权限，不会继承任何外部发布凭证，也不会自动 commit、push、批准或对外发布。
+默认打开[审片台](http://localhost:3000/review)。左侧查看已校验的本地成片，切换同一时长的横竖主片可保留播放进度。右侧从「命令目录」复制调用方式，从「调用轨迹」展开实际执行结果。需要交给本地 Codex 时可以进入对应企划，原有[创作控制台](http://localhost:3000/)继续保留。
+
+Agent 可调用 `studio_commands`、`studio_projects`、`studio_review`、`studio_trace`。同样的查询可用 CLI 获取 JSON，详见[审片与调用记录](./docs/guide/getting-started.md#审片与调用记录)。
+
+```bash
+pnpm --silent studio:agent commands
+pnpm --silent studio:agent projects
+pnpm --silent studio:agent review <projectId>
+pnpm --silent studio:agent trace <projectId>
+```
+
+Studio 通过回环地址启动，控制状态和不可变快照保存在 `.studio/control/`。本地 Codex 使用 `workspace-write`，最近 20 次执行保存在被 Git 忽略的 `.studio/codex-tasks/`。同步、批准和发布分别授权。
 
 需要用云乐坊账号验证工作区访问时，按[账号登录配置](./docs/guide/getting-started.md#使用云乐坊账号登录)设置获准账号，再用 `pnpm studio -- --login` 启动。
 
@@ -123,5 +134,7 @@ pnpm build
 ## Local runtime & Google Drive sync
 
 日常运行通过本机 `pnpm studio` 提供网页操作台、本地 Codex 调度、录音/降噪及视频工作流服务，通过 `.studio/control/`、回环 Origin 检查与 `pnpm studio:sync` 管理控制状态与多端同步。
+
+成片单独在 **工具 → 成片同步**（`/tools#drive-releases`）管理。选项目，预演后确认，可保留最近 3 版（默认）或仅最新版。自动同步默认关闭，按项目开启后在本地 Studio 运行期间每两分钟检查一次。也可以直接告诉内置 Codex「预演当前项目的 Google Drive 同步，保留三版，列出将过期的版本」。首次使用需登录本机 `gdrive`，详见[定稿包、MCP 与版本保留规则](./docs/product/video-production-playbook.md#按项目同步成片)。
 
 需要在发布包准备完成时发送飞书审批卡片，可额外配置服务端变量 `NUXT_STUDIO_FEISHU_BOT_WEBHOOK_URL`。卡片只跳转到 Studio，人工批准仍由本地 Studio 操作台完成；配置与安全边界见 [`docs/operations/feishu-bot.md`](./docs/operations/feishu-bot.md)。

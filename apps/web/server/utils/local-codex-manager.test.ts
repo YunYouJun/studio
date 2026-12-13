@@ -1,9 +1,22 @@
 import { demoCampaigns } from '@yunyoujun/studio-core'
 import { describe, expect, it } from 'vitest'
-import { localCodexResponseSchema, localCodexTurnSchema } from './local-codex-schemas'
+import { driveConfirmationSchema, localCodexResponseSchema, localCodexTurnSchema } from './local-codex-schemas'
 import { buildCampaignTaskPrompt, buildSanitizedCodexEnvironment } from './local-codex-task'
 
 describe('local Codex manager', () => {
+  it('allows only single-purpose Studio Drive confirmations in the MCP prompt', () => {
+    const form = {
+      serverName: 'studio_drive',
+      message: 'Google Drive · demo · v1',
+      mode: 'form',
+      requestedSchema: { type: 'object', properties: { confirmSync: { type: 'boolean' } }, required: ['confirmSync'] },
+    }
+    expect(driveConfirmationSchema.safeParse(form).success).toBe(true)
+    expect(driveConfirmationSchema.safeParse({ ...form, serverName: 'other' }).success).toBe(false)
+    expect(driveConfirmationSchema.safeParse({ ...form, mode: 'url' }).success).toBe(false)
+    expect(driveConfirmationSchema.safeParse({ ...form, requestedSchema: { ...form.requestedSchema, properties: { ...form.requestedSchema.properties, another: {} } } }).success).toBe(false)
+  })
+
   it('passes only the local bridge token and safe process settings to Codex', () => {
     const environment = buildSanitizedCodexEnvironment({
       CLOUDBASE_APIKEY: 'cloud-secret',

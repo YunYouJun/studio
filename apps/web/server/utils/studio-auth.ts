@@ -1,5 +1,6 @@
 import type { H3Event } from 'h3'
 import type { StudioUser } from '../../shared/local-user'
+import { randomBytes } from 'node:crypto'
 import { createError, getHeader, getRequestURL } from 'h3'
 import { useRuntimeConfig } from '#imports'
 import { isValidStudioAutomationToken } from '../../config/studio-automation'
@@ -72,4 +73,23 @@ export function assertStudioSameOrigin(event: H3Event): void {
       statusMessage: 'Studio request origin is not allowed',
     })
   }
+}
+
+// A built-in MCP instance belongs to the signed-in local Studio, not a separately
+// configured planning bot. Its process-local credential is valid on this route only.
+export function localReleaseToken() {
+  const scope = globalThis as typeof globalThis & { __studioReleaseToken?: string }
+  scope.__studioReleaseToken ??= randomBytes(32).toString('base64url')
+  return scope.__studioReleaseToken
+}
+
+export async function requireReleaseUser(event: H3Event): Promise<StudioUser> {
+  const config = useRuntimeConfig(event)
+  const auth = getHeader(event, 'authorization') ?? ''
+  if (String(config.studioLocalCodex) === 'true' && auth.startsWith('Bearer ')
+    && isValidStudioAutomationToken(auth.slice(7), localReleaseToken())) {
+    requireStudioAccessOrigin(event)
+    return resolveStudioLocalUser(config.public.studioUserId)
+  }
+  return (await requireStudioPlanningActor(event)).user
 }

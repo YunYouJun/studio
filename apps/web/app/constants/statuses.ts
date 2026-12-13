@@ -14,6 +14,7 @@ export const CAMPAIGN_STAGE_BADGE_VARIANTS: Record<CampaignStage, SemanticBadgeV
 }
 
 export const PUBLICATION_STATUS_BADGE_VARIANTS: Record<PublicationStatus, SemanticBadgeVariant> = {
+  scheduled: 'muted',
   approved: 'signal',
   failed: 'danger',
   planned: 'draft',

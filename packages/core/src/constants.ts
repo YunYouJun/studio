@@ -66,6 +66,7 @@ export const PLATFORM_LABELS: Record<(typeof PLATFORM_IDS)[number], string> = {
 }
 
 export const PUBLICATION_STATUS_LABELS: Record<PublicationStatus, string> = {
+  scheduled: '历史排期',
   approved: '已批准',
   failed: '需要处理',
   planned: '待准备',

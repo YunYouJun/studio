@@ -10,5 +10,5 @@ export function resolveStudioLaunchPath(options) {
     return '/recordings'
   if (options.project)
     return `/projects/${encodeURIComponent(options.project.trim())}`
-  return '/'
+  return '/review'
 }

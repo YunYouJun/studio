@@ -24,6 +24,7 @@ export interface LocalCodexQuestion {
 
 export interface LocalCodexPendingRequest {
   command?: string
+  driveConfirmation?: boolean
   method: string
   questions?: LocalCodexQuestion[]
   reason?: string
@@ -31,6 +32,9 @@ export interface LocalCodexPendingRequest {
 }
 
 export interface LocalCodexActivity {
+  startedAt?: string
+  durationMs?: number
+  exitCode?: number
   detail?: string
   id: string
   kind: 'command' | 'file_change' | 'message' | 'plan' | 'tool' | 'warning'

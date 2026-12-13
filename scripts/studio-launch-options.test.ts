@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { resolveStudioLaunchPath } from './studio-launch-options.mjs'
 
-describe('studio recording startup', () => {
-  it('opens recording setup without requiring users to remember a Campaign ID', () => {
+describe('studio startup', () => {
+  it('defaults to review and retains recording setup without a Campaign ID', () => {
     expect(resolveStudioLaunchPath({ recording: true })).toBe('/recordings')
-    expect(resolveStudioLaunchPath({})).toBe('/')
+    expect(resolveStudioLaunchPath({})).toBe('/review')
   })
   it('preserves the explicit local-script and campaign shortcuts', () => {
     expect(resolveStudioLaunchPath({ recording: true, campaign: 'episode-01' })).toBe('/recordings/episode-01')

@@ -15,6 +15,8 @@
     "docs:build": "pnpm --filter @yunyoujun/studio-docs run docs:build",
     "docs:preview": "pnpm --filter @yunyoujun/studio-docs run docs:preview",
     "studio": "node scripts/start-studio.mjs",
+    "studio:agent": "node apps/web/scripts/studio-agent.ts",
+    "studio:mcp": "node apps/web/scripts/drive-mcp.ts",
     "studio:preflight": "node scripts/preflight.mjs",
     "generate": "pnpm --filter @yunyoujun/studio-web run generate",
     "lint": "eslint . --cache --concurrency=auto",

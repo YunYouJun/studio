@@ -61,6 +61,7 @@ YunYouJun-Videos/
 │       ├── motion/              # 动效、运镜、转场与节奏参考
 │       ├── composition/         # 静态构图、排版、封面与配色参考
 │       └── audio/               # 配乐情绪、SFX 与节奏参考
+├── <projectId>/04-renders/      # Studio 成片同步维护的项目版本与 MANIFEST.json
 └── <project>/                   # 对应项目仓库短名，如 fairy-tale-xiaowu、yun
     └── <YYYY-MM-campaign-slug>/ # 对应一次企划，如 2026-11-ios-1.0-launch
         ├── 01-brief-and-script/ # 定稿 Brief、口播稿、分镜快照（Markdown / PDF）
@@ -76,6 +77,20 @@ YunYouJun-Videos/
 3. 严禁上传 `node_modules/`、`.hyperframes/`、未筛选中间缓存或 `.env*` 等私密凭证；`06-archive/` 归档前须解引用外部软链接，确保自包含。
 4. 默认保持私有权限，未经作者明确要求不开启公网任意访问（`anyone`）。
 5. **只上传定稿与必要复现资产（不传废稿）**：云盘仅归档已确认的定稿成片（及 `MANIFEST.json` / SHA-256 清单）；探索阶段的废稿或已被新版替代的过渡版本不上云盘，并在本地 `.studio/videos/` 中按需清理。
+
+### 按项目同步成片
+
+从审片台点击「Drive 同步」可直接定位该项目。按名称找不到共享根目录时，Studio 会核对本机企划的 `drive-archive.json`，通过唯一的历史 ID 验证名称、目录类型和共享范围。遇到多个 ID 时停止。只读查询达到配额后会有限重试，写入失败时先检查轨迹并重新预演。
+
+1. 准备支持 `readonly` 和 `mutate` 子命令的 Google Drive CLI，使用同一账号执行 `gdrive auth login`。可在启动 Studio 前通过 `GDRIVE_BIN` 指定可执行文件。默认依次查找 `~/.gemini/{antigravity-cli,antigravity}/plugin_bin/gdrive/gdrive` 与 PATH。云端需要一个唯一的私有 `YunYouJun-Videos` 根目录。Studio 不修改共享权限，遇到公开、全域共享或无法核实的目录会停止。
+2. 只把定稿放到 `.studio/publish/<企划目录>/vN/`。用 `publication-preparation.json` 记录 `version`、`campaignId`、`sourceRevision` 和 `assets`，来源提交须匹配本地已采纳的企划。每个视频记录固定的 `id`、`localPath`、`bytes`、`frames`、`sha256`、`qa` 和可选的 `captions`。质检报告须匹配文件名、字节数、解码帧数与哈希，且 `failures` 为空。最后生成覆盖清单、质检报告和素材的 `SHA256SUMS`。只同步列出的横竖屏与短片 MP4、关联 SRT 和校验清单内的封面。质检报告、工程、凭据和中间产物留在本机。
+3. 运行 `pnpm studio`，进入 **工具 → 成片同步**。选择项目和保留数，可勾选自动同步。点击「预演同步」核对文件与过期版本，确认后才会写入并保存策略。自动同步默认关闭，开启后 Studio 每两分钟检查新定稿。可随时暂停后续同步。此操作独立于审批、发布和 `pnpm studio:sync` 的三个热库。
+
+**版本与恢复**　每个项目首次只同步最新定稿，以后保留最近 3 次成功同步的不同定稿，也可选 1 版。同一企划按数字版号排序，跨企划按 Studio 企划创建时间排序。修改已同步的成片请升版。相同视频 ID、同名字幕和封面沿用当前 Drive 文件链接。相同内容跳过上传，旧版本引用的文件按需在云端复制。云端清单通过校验后，才把过期版本独占的文件移入回收站。保留数不涉及 Drive 自带的修订历史、本地定稿、手工归档或其他项目。同步中断时保留原定稿目录并重新预演，Studio 优先补完中断的版本。保管好本机 `.studio/drive-sync/` 下的项目记录，记录缺失或远端校验不一致时不会自动接管现有清单。
+
+**AI 控制**　内置 Codex 自动连接 `studio_drive`。用 `studio_drive_list` 查项目，用 `studio_drive_preview` 提交 `projectId`、`keep`（1 或 3）和 `automatic`。预演无阻塞时，`studio_drive_apply` 使用相同参数与返回的 `planId`，在 Codex 面板确认后执行。用 `studio_drive_pause` 暂停该项目，已有文件保持原样。
+
+外部 MCP 客户端以仓库根目录为工作目录，启动 `node apps/web/scripts/drive-mcp.ts`（或 `pnpm --silent studio:mcp`）。通过进程环境传入本机 `STUDIO_URL` 和 `STUDIO_AUTOMATION_TOKEN`，后者需与启动 Studio 时设置的 `NUXT_STUDIO_AUTOMATION_TOKEN` 相同且至少 32 字符。外部客户端使用 `NUXT_STUDIO_AUTOMATION_USER_ID` 对应的项目，留空时使用本机用户。将写入工具设为需要本人确认，勿把令牌写入仓库。
 
 ## 当前默认制作顺序
 

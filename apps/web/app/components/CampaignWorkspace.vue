@@ -25,7 +25,7 @@ import {
 } from '@yunyoujun/studio-core'
 import { $fetch } from 'ofetch'
 import { NuxtLink } from '#components'
-import { computed, shallowRef, useRuntimeConfig, watch } from '#imports'
+import { computed, shallowRef, useRoute, useRuntimeConfig, watch } from '#imports'
 import { CAMPAIGN_STAGE_BADGE_VARIANTS, PUBLICATION_STATUS_BADGE_VARIANTS } from '../constants/statuses'
 import { getApiErrorMessage } from '../utils/api-errors'
 import LocalCodexCampaignPanel from './codex/LocalCodexCampaignPanel.vue'
@@ -58,6 +58,7 @@ interface Emits {
 const props = defineProps<Props>()
 const emit = defineEmits<Emits>()
 const runtimeConfig = useRuntimeConfig()
+const route = useRoute()
 
 const stage = shallowRef<CampaignStage>(props.campaign.stage)
 const nextAction = shallowRef(props.campaign.nextAction)
@@ -195,6 +196,10 @@ async function saveFeedback(): Promise<void> {
         <p>{{ props.campaign.summary }}</p>
       </div>
       <div class="workspace-project-actions">
+        <NuxtLink v-if="props.campaign.projectId" class="workspace-project-link focus-ring" :to="{ path: '/review', query: { project: props.campaign.projectId } }">
+          项目审片
+          <FileVideo2 :size="15" />
+        </NuxtLink>
         <NuxtLink class="workspace-project-link focus-ring" :to="`/campaigns/${props.campaign.id}?tab=recording-script`">
           真人提词
           <MessageSquarePlus :size="15" />
@@ -212,13 +217,13 @@ async function saveFeedback(): Promise<void> {
 
     <div class="workspace-progress" :style="{ '--progress': `${getCampaignProgress(props.campaign.stage)}%` }" />
 
-    <Tabs default-value="overview">
+    <Tabs :default-value="localCodexEnabled && route.query.tab === 'codex' ? 'codex' : 'overview'">
       <TabsList aria-label="项目详情">
         <TabsTrigger value="overview">
           推进
         </TabsTrigger>
         <TabsTrigger value="publications">
-          发布 {{ props.campaign.publications.length }}
+          发布 {{ props.campaign.publications.length + (props.campaign.channelSchedule ? 1 : 0) }}
         </TabsTrigger>
         <TabsTrigger value="assets">
           素材 {{ props.campaign.assets.length }}
@@ -288,7 +293,10 @@ async function saveFeedback(): Promise<void> {
                 {{ PUBLICATION_STATUS_LABELS[publication.status] }}
               </Badge>
             </div>
-            <a v-if="publication.url" :href="publication.url" rel="noreferrer" target="_blank">
+            <p v-if="publication.status === 'scheduled'">
+              {{ publication.scheduledAt }} · 仅供查阅
+            </p>
+            <a v-else-if="publication.url" :href="publication.url" rel="noreferrer" target="_blank">
               <Link2 :size="15" />
               {{ publication.url }}
             </a>
@@ -298,10 +306,18 @@ async function saveFeedback(): Promise<void> {
             <p v-else>
               需要有效的人工批准后才能登记发布结果。
             </p>
-            <Button :disabled="!canRecordPublication(publication)" size="sm" :variant="publication.url ? 'outline' : 'default'" @click="openPublication(publication.platform)">
+            <Button v-if="publication.status !== 'scheduled'" :disabled="!canRecordPublication(publication)" size="sm" :variant="publication.url ? 'outline' : 'default'" @click="openPublication(publication.platform)">
               <CheckCircle2 :size="15" />
               {{ publication.url ? '更新回执' : '登记发布' }}
             </Button>
+          </article>
+          <article v-if="props.campaign.channelSchedule">
+            <div>
+              <strong>微信视频号</strong><Badge variant="muted">
+                历史排期
+              </Badge>
+            </div>
+            <p>{{ props.campaign.channelSchedule.scheduledAt }} · 仅供查阅</p>
           </article>
         </div>
       </TabsContent>

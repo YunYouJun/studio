@@ -469,7 +469,8 @@ const campaignBaseSchema = z.object({
   updatedAt: z.iso.datetime({ offset: true }),
 })
 
-export const campaignSchema = campaignBaseSchema.superRefine((value, context) => {
+type CampaignChecks = Omit<z.infer<typeof campaignBaseSchema>, 'publications'> & { publications: { platform: string }[] }
+function checkCampaign(value: CampaignChecks, context: z.RefinementCtx) {
   const activeResult = campaignActiveStageSchema.safeParse(value.stage)
   if (activeResult.success) {
     if (!value.nextAction) {
@@ -573,7 +574,35 @@ export const campaignSchema = campaignBaseSchema.superRefine((value, context) =>
       }
     })
   }
+}
+
+export const campaignSchema = campaignBaseSchema.superRefine(checkCampaign)
+
+// Read historical schedules separately from write/approval schemas. A schedule
+// is neither a dispatch authorization nor proof of publication.
+const schedule = z.object({
+  status: z.literal('scheduled'),
+  scheduledAt: z.iso.datetime({ offset: true }),
 })
+const channelSchedule = schedule.extend({ platform: z.literal('wechat-channels') })
+const campaignView = campaignBaseSchema.extend({
+  channelSchedule: channelSchedule.optional(),
+  publications: z.array(z.union([
+    publicationSchema,
+    schedule.extend({ platform: platformSchema, pack: publicationPackSchema.optional() }),
+  ])).max(PLATFORM_IDS.length),
+}).superRefine(checkCampaign)
+
+export function parseCampaignView(value: { publications: unknown[] }) {
+  const channels = value.publications.filter(p => channelSchedule.safeParse(p).success)
+  if (channels.length > 1)
+    throw new Error('Duplicate Video Channels schedules')
+  return campaignView.parse({
+    ...value,
+    channelSchedule: channels[0],
+    publications: value.publications.filter(p => !channels.includes(p)),
+  })
+}
 
 export const campaignContentRefSchema = z.object({
   branch: z.string().trim().min(1).max(160),

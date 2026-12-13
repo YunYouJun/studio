@@ -19,7 +19,10 @@ import { createError } from 'h3'
 import { useRuntimeConfig } from '#imports'
 import { PUBLICATION_CODEX_DEVELOPER_INSTRUCTIONS } from '../../config/publication-codex'
 import { LOCAL_CODEX_EVENT_LIMIT, LOCAL_CODEX_HISTORY_LIMIT } from '../../shared/local-codex'
+import { codexCalls } from './agent-trace'
+import { driveConfirmationSchema } from './local-codex-schemas'
 import { buildCampaignTaskPrompt, buildSanitizedCodexEnvironment } from './local-codex-task'
+import { localReleaseToken } from './studio-auth'
 
 type JsonRecord = Record<string, unknown>
 
@@ -64,7 +67,7 @@ const LOCAL_CODEX_DEVELOPER_INSTRUCTIONS = `You are operating inside YunYouJun S
 Authorization:
 - You may inspect and edit files inside the configured Studio repository and run relevant local checks.
 - Preserve all existing user changes. Never reset, stash, discard, overwrite, or reorganize unrelated work.
-- Do not commit, push, publish, send messages, upload files, approve releases, or perform any external write.
+- Do not commit, push, publish, send messages, upload files, approve releases, or perform any external write. The only exception is an explicitly user-authorized studio_drive_apply for this Campaign’s project after studio_drive_preview. Report expiring versions, obtain explicit opt-in for ongoing sync and never infer permission to publish from a sync request.
 - Public read-only research is allowed. If an external write or additional authority is needed, stop and ask the user through the available approval or input mechanism.
 - Studio and its Campaign APIs own durable workflow state. Re-read current state before any revision-checked write and stop on a conflict.
 - Do not advance a Campaign stage merely because this Codex turn completed. Record only real artifacts and verified receipts.
@@ -150,6 +153,22 @@ export class LocalCodexManager {
 
   constructor(private readonly options: LocalCodexManagerOptions) {}
 
+  async projectCalls(ownerUid: string, projectId: string, campaignIds: string[]) {
+    const calls = await Promise.all(campaignIds.map(async (id) => {
+      const loaded = this.conversations.get(conversationKey(ownerUid, id))
+      if (loaded)
+        return codexCalls(loaded.conversation, projectId)
+      const stored = await readFile(this.getFilePath(ownerUid, id), 'utf8').catch(() => '')
+      if (!stored)
+        return []
+      const conversation = JSON.parse(stored) as LocalCodexConversation
+      if (conversation.campaignId !== id || !Array.isArray(conversation.runs))
+        return []
+      return codexCalls(conversation, projectId).map(call => call.status === 'running' ? { ...call, status: 'interrupted' as const } : call)
+    }))
+    return calls.flat()
+  }
+
   async getSnapshot(ownerUid: string, campaignId: string): Promise<LocalCodexSnapshot> {
     const [record, probe, dirtyFiles] = await Promise.all([
       this.loadConversation(ownerUid, campaignId),
@@ -208,9 +227,14 @@ export class LocalCodexManager {
       }
     }
 
+    const approvalPolicy = input.publication
+      ? 'never'
+      : {
+          granular: { sandbox_approval: false, rules: false, skill_approval: false, request_permissions: false, mcp_elicitations: true },
+        }
     if (!threadId) {
       const result = await this.request('thread/start', {
-        approvalPolicy: 'never',
+        approvalPolicy,
         cwd: this.options.repositoryRoot,
         developerInstructions: input.publication ? PUBLICATION_CODEX_DEVELOPER_INSTRUCTIONS : LOCAL_CODEX_DEVELOPER_INSTRUCTIONS,
         ephemeral: false,
@@ -244,7 +268,7 @@ export class LocalCodexManager {
 
     try {
       const result = await this.request('turn/start', {
-        approvalPolicy: 'never',
+        approvalPolicy,
         cwd: this.options.repositoryRoot,
         input: [{ text: buildCampaignTaskPrompt(input.campaign, input.instruction, continuation), type: 'text' }],
         sandboxPolicy: {
@@ -296,7 +320,10 @@ export class LocalCodexManager {
       this.respondToServer(pending.requestId, { decision: input.decision ?? 'decline' })
     }
     else if (pending.method === 'mcpServer/elicitation/request') {
-      this.respondToServer(pending.requestId, { action: input.decision === 'accept' ? 'decline' : (input.decision ?? 'decline'), content: null })
+      const accepted = pending.driveConfirmation && input.decision === 'accept'
+      this.respondToServer(pending.requestId, accepted
+        ? { action: 'accept', content: { confirmSync: true } }
+        : { action: input.decision === 'cancel' ? 'cancel' : 'decline', content: null })
     }
     else {
       this.respondToServer(pending.requestId, { permissions: {} })
@@ -346,9 +373,20 @@ export class LocalCodexManager {
     if (this.child && this.initialized)
       return this.initialized
 
-    this.child = spawn('codex', ['app-server', '--stdio'], {
+    this.child = spawn('codex', [
+      'app-server',
+      '--stdio',
+      '-c',
+      `mcp_servers.studio_drive.command=${JSON.stringify(process.execPath)}`,
+      '-c',
+      `mcp_servers.studio_drive.args=${JSON.stringify([join(this.options.repositoryRoot, 'apps/web/scripts/drive-mcp.ts')])}`,
+      '-c',
+      'mcp_servers.studio_drive.env_vars=["STUDIO_URL","STUDIO_DRIVE_MCP_TOKEN"]',
+      '-c',
+      'mcp_servers.studio_drive.tool_timeout_sec=1800',
+    ], {
       cwd: this.options.repositoryRoot,
-      env: buildSanitizedCodexEnvironment(process.env, this.options.studioOrigin, this.options.automationToken),
+      env: { ...buildSanitizedCodexEnvironment(process.env, this.options.studioOrigin, this.options.automationToken), STUDIO_DRIVE_MCP_TOKEN: localReleaseToken() },
       stdio: ['pipe', 'pipe', 'pipe'],
     })
     this.loadedThreads.clear()
@@ -447,7 +485,14 @@ export class LocalCodexManager {
       reason: readString(params.reason) || undefined,
       requestId: message.id as number | string,
     }
-    if (Array.isArray(params.questions)) {
+    if (method === 'mcpServer/elicitation/request') {
+      const confirmation = driveConfirmationSchema.safeParse(params)
+      if (confirmation.success) {
+        request.driveConfirmation = true
+        request.reason = confirmation.data.message
+      }
+    }
+    else if (Array.isArray(params.questions)) {
       request.questions = params.questions.map((question) => {
         const value = asRecord(question)
         const options = Array.isArray(value.options)
@@ -488,6 +533,16 @@ export class LocalCodexManager {
       const activity = createActivity(item)
       if (activity) {
         const index = run.activities.findIndex(existing => existing.id === activity.id)
+        if (activity.kind === 'command' || activity.kind === 'tool') {
+          const duration = typeof item.durationMs === 'number' ? item.durationMs : undefined
+          activity.startedAt = run.activities[index]?.startedAt ?? new Date(Date.now() - (duration ?? 0)).toISOString()
+          if (method === 'item/completed') {
+            activity.durationMs = duration ?? Math.max(0, Date.now() - Date.parse(activity.startedAt))
+            activity.exitCode = typeof item.exitCode === 'number' ? item.exitCode : undefined
+            if (asRecord(item.result).isError === true || item.error)
+              activity.status = 'failed'
+          }
+        }
         if (index >= 0)
           run.activities[index] = activity
         else

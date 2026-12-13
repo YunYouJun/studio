@@ -41,6 +41,7 @@ projectRef + project URL + demo recipe
 - [x] 选择 ak-ui 作为第一期项目并完成标题与分镜设计
 - [x] 在 Studio 增加真人旁白、网站录屏和出镜素材的 Recording Take 导入与选择工作流
 - [ ] 将 [`小云梦工坊 #01 — ak-ui`](./xiaoyun-dream-workshop-01-ak-ui.md) 的录制清单冻结为可复现的 `demoRecipe`
+- [ ] 做一期幕后故事《小云是怎么做出来的？》。从「想看小云的背面」讲起，找出最早的立绘、立牌和第一版 3D 试镜，讲讲为什么改脸、怎么让头发和口型动起来，最后回到小云住进「云之彼端」的镜头。
 
 ### 2. 演示录制
 

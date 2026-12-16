@@ -1,0 +1,8 @@
+{
+  "scripts": {
+    "studio": {
+      "type": "service",
+      "command": "pnpm studio -- --port $PASEO_PORT --no-open"
+    }
+  }
+}

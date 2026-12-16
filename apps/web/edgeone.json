@@ -1,8 +1,0 @@
-{
-  "installCommand": "echo 'Static retirement notice only'",
-  "buildCommand": "test -f retired-site/index.html",
-  "outputDirectory": "retired-site",
-  "rewrites": [
-    { "source": "/*", "destination": "/index.html" }
-  ]
-}

@@ -1,0 +1,8 @@
+{
+  "installCommand": "echo static",
+  "buildCommand": "mkdir -p dist && cp index.html dist/index.html && cp index.html dist/404.html",
+  "outputDirectory": "dist",
+  "rewrites": [
+    { "source": "/*", "destination": "/index.html" }
+  ]
+}

@@ -52,15 +52,17 @@ export function buildCampaignTaskPrompt(campaign: Campaign, instruction: string,
 
   return `${continuation ? 'Continue' : 'Start'} the Studio Campaign task below.
 
-Current Campaign snapshot (re-read before revision-checked writes):
+GOAL:
+${instruction}
+
+CONTEXT (current Campaign snapshot — re-read before revision-checked writes):
 ${JSON.stringify(context, null, 2)}
 
-For video style, script, storyboard or production work, read the repository's DESIGN.md and
-docs/product/video-production-playbook.md. Use them only within their stated scope.
-Preserve the Campaign's adopted source and explicit author choices. Direction confirmation
-does not approve candidate static samples or unverified motion. Record any adopted style
-scope in the Brief through the existing source-revision workflow.
+BOUNDARY:
+- For video style, script, storyboard or production work, read DESIGN.md and docs/product/video-production-playbook.md within their stated scope.
+- Preserve the Campaign's adopted source and explicit author choices. Direction confirmation does not approve candidate static samples or unverified motion. Record any adopted style scope in the Brief through the existing source-revision workflow.
 
-User instruction:
-${instruction}`
+VERIFY:
+- Run the smallest relevant objective checks for your deliverables (tests, typecheck/lint, receipt/QC scripts, or native full-clip audiovisual render review) and report exact commands and outcomes.
+- If a blocker hits one part, finish the unblocked parts and explain exactly what remains and why without substituting a different result.`
 }

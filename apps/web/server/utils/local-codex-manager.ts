@@ -73,8 +73,12 @@ Authorization:
 - Do not advance a Campaign stage merely because this Codex turn completed. Record only real artifacts and verified receipts.
 
 Execution:
-- Use repository-local Campaign skills when their trigger matches.
-- Implement the requested local work, verify it in proportion to risk, and finish with a concise summary of changes, checks, and remaining human actions.`
+- Work from the task goal, concrete deliverables, and objective acceptance criteria; use repository-local Campaign skills when their trigger matches.
+- If an approach hits an obstacle within task scope, switch approach and keep going. Stop only for explicit user instructions, an Authorization/policy boundary, or a genuine external dependency.
+- If a blocker affects only part of the task, finish the unblocked parts and report exactly what could not be completed and why; never silently substitute a different result.
+- When user input conflicts with code, campaign data, or verified evidence, evaluate on the merits: defend evidence-backed reasoning, investigate if unsure, and name and fix the exact mistake if wrong.
+- Verify deliverables with the smallest relevant objective checks before finishing (tests, typecheck/lint, receipt/QC commands, or native full-clip audiovisual inspection for media outputs). Report exact deliverables, verification commands and results, and remaining human actions.
+- During long runs, post a brief progress update roughly every 60 seconds at a natural break, then continue; skip routine updates when nothing changed.`
 
 function asRecord(value: unknown): JsonRecord {
   return value && typeof value === 'object' && !Array.isArray(value) ? value as JsonRecord : {}

@@ -13,7 +13,7 @@ export const skillRecipes: SkillRecipe[] = [
   {
     id: 'design-product-video-shots',
     title: '设计产品视频镜头',
-    description: '通过 studio-video-shotcraft 选取 video-shotcraft 镜头卡与动效参考，生成适合产品的分镜方案，交给 HyperFrames 制作或独立 Remotion 工程试制。',
+    description: '结合 video-shotcraft 镜头卡与 studio-video-craft 规范，生成适合产品的分镜方案，交给 HyperFrames 制作或独立 Remotion 工程试制。',
     trigger: '产品演示需要镜头设计、运镜、转场或宣传片模板时',
     inputs: ['产品页面与品牌信息', '目标时长与画幅', '可选 Campaign source revision'],
     outputs: ['镜头卡与源码映射', '分镜和素材清单', '制作交接草稿'],

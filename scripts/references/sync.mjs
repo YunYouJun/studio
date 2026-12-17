@@ -20,7 +20,7 @@ import {
 
 export function resolveLibraryConfig(options = {}) {
   const videosFolderName = options.videosFolderName ?? DEFAULT_VIDEOS_FOLDER_NAME
-  const driveSubpath = Array.isArray(options.driveSubpath) && options.driveSubpath.length > 0
+  const driveSubpath = Array.isArray(options.driveSubpath)
     ? options.driveSubpath.map(segment => String(segment).trim()).filter(Boolean)
     : [...DEFAULT_DRIVE_SUBPATH]
   const categories = Array.isArray(options.categories) && options.categories.length > 0
@@ -32,7 +32,7 @@ export function resolveLibraryConfig(options = {}) {
     defaultDir: options.defaultDir ?? DEFAULT_REFERENCE_DIR,
     videosFolderName,
     driveSubpath,
-    driveRootName: `${videosFolderName}/${driveSubpath.join('/')}`,
+    driveRootName: driveSubpath.length > 0 ? `${videosFolderName}/${driveSubpath.join('/')}` : videosFolderName,
     manifestKind: options.manifestKind ?? DEFAULT_MANIFEST_KIND,
     categories,
     commandName: options.commandName ?? 'pnpm references:sync',
@@ -133,6 +133,8 @@ export function normalizeRelativePath(rawPath) {
 }
 
 export function inferCategory(relativePath) {
+  if (!relativePath.includes('/'))
+    return 'root'
   const [firstSegment] = relativePath.split('/')
   return firstSegment || 'uncategorized'
 }
@@ -1452,7 +1454,7 @@ export async function runCli(argv = process.argv.slice(2), libraryDefaults = {})
       + `Options:\n`
       + `  --dir <path>                 Local directory (default: ${config.defaultDir})\n`
       + `  --drive-root-id <id>         Explicit Google Drive folder ID\n`
-      + `  --videos-folder-name <name>  Root videos folder name (default: ${DEFAULT_VIDEOS_FOLDER_NAME})\n`
+      + `  --videos-folder-name <name>  Root Drive folder name (default: ${config.videosFolderName})\n`
       + `  --gdrive-bin <path>          Override gdrive CLI binary path\n`
       + `  --timeout-ms <ms>            Per-command gdrive CLI timeout in ms (default: ${DEFAULT_GDRIVE_TIMEOUT_MS})\n`
       + `  --dry-run                    Plan push/pull without mutating files or Drive\n`

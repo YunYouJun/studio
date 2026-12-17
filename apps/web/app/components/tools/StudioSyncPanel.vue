@@ -12,10 +12,11 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 const TARGET_LABELS: Record<SyncTargetName, { hint: string, label: string }> = {
   assets: { hint: '.studio/assets/_shared', label: '共享源资产' },
   control: { hint: '.studio/control', label: '控制面快照' },
+  models: { hint: '.studio/models', label: '3D 模型库' },
   references: { hint: '.studio/references', label: '参考素材库' },
 }
 
-const ALL_TARGETS: readonly SyncTargetName[] = ['control', 'assets', 'references']
+const ALL_TARGETS: readonly SyncTargetName[] = ['control', 'assets', 'models', 'references']
 
 const confirmOpen = shallowRef(false)
 const loading = shallowRef(false)

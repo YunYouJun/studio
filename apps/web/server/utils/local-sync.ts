@@ -12,7 +12,7 @@ import { promisify } from 'node:util'
 
 const execFileAsync = promisify(execFile)
 
-const ALL_TARGETS: readonly SyncTargetName[] = ['control', 'assets', 'references']
+const ALL_TARGETS: readonly SyncTargetName[] = ['control', 'assets', 'models', 'references']
 const VALID_COMMANDS = new Set<SyncCommandName>(['status', 'push', 'pull'])
 const CHANGE_FIELDS = {
   newLocal: '新增',
@@ -51,7 +51,7 @@ export function normalizeSyncTargets(input?: unknown): SyncTargetName[] {
   const result: SyncTargetName[] = []
   for (const item of rawList) {
     if (typeof item !== 'string' || !ALL_TARGETS.includes(item as SyncTargetName))
-      throw new LocalSyncError(400, `未知同步目标：${String(item)}（可选：control, assets, references）`)
+      throw new LocalSyncError(400, `未知同步目标：${String(item)}（可选：control, assets, models, references）`)
     if (!result.includes(item as SyncTargetName))
       result.push(item as SyncTargetName)
   }

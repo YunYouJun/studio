@@ -15,6 +15,12 @@ import {
   pushControlStore,
 } from '../control/sync.mjs'
 import {
+  getModelsStatus,
+  initModels,
+  pullModels,
+  pushModels,
+} from '../models/sync.mjs'
+import {
   DEFAULT_GDRIVE_TIMEOUT_MS,
   getReferencesStatus,
   initReferences,
@@ -22,7 +28,7 @@ import {
   pushReferences,
 } from '../references/sync.mjs'
 
-export const SYNC_TARGETS = ['control', 'assets', 'references']
+export const SYNC_TARGETS = ['control', 'assets', 'models', 'references']
 const VALID_COMMANDS = new Set(['init', 'status', 'push', 'pull'])
 
 const DEFAULT_HANDLERS = {
@@ -37,6 +43,12 @@ const DEFAULT_HANDLERS = {
     status: getSharedAssetsStatus,
     push: pushSharedAssets,
     pull: pullSharedAssets,
+  },
+  models: {
+    init: initModels,
+    status: getModelsStatus,
+    push: pushModels,
+    pull: pullModels,
   },
   references: {
     init: initReferences,
@@ -185,9 +197,10 @@ export async function runCli(argv = process.argv.slice(2), handlers = DEFAULT_HA
       + `Targets (default: ${SYNC_TARGETS.join(',')}):\n`
       + `  control      .studio/control <-> YunYouJun-Videos/_shared/control\n`
       + `  assets       .studio/assets/_shared <-> YunYouJun-Videos/_shared/assets\n`
+      + `  models       .studio/models <-> YunLeFun-Models\n`
       + `  references   .studio/references <-> YunYouJun-Videos/_shared/references\n`
       + `Options:\n`
-      + `  --only <list>        Comma-separated subset of targets (control,assets,references)\n`
+      + `  --only <list>        Comma-separated subset of targets (control,assets,models,references)\n`
       + `  --gdrive-bin <path>  Override gdrive CLI binary path\n`
       + `  --timeout-ms <ms>    Per-command gdrive CLI timeout in ms (default: ${DEFAULT_GDRIVE_TIMEOUT_MS})\n`
       + `  --dry-run            Plan push/pull without mutating files or Drive\n`

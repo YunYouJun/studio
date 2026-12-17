@@ -24,6 +24,7 @@
     "prepare": "simple-git-hooks && pnpm --filter @yunyoujun/studio-web run prepare",
     "assets:sync": "node scripts/assets/sync.mjs",
     "control:sync": "node scripts/control/sync.mjs",
+    "models:sync": "node scripts/models/sync.mjs",
     "recording:process": "node scripts/recordings/process.mjs",
     "recording:receipt": "node scripts/recordings/build-receipt.mjs",
     "references:sync": "node scripts/references/sync.mjs",

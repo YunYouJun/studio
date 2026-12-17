@@ -55,7 +55,7 @@ export interface StillnessRunRequest {
   videoPath: string
 }
 
-export type SyncTargetName = 'control' | 'assets' | 'references'
+export type SyncTargetName = 'control' | 'assets' | 'models' | 'references'
 export type SyncCommandName = 'status' | 'push' | 'pull'
 
 export interface SyncTargetSummary {

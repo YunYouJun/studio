@@ -3,7 +3,7 @@ import { LocalSyncError, normalizeSyncTargets, parseSyncCliPayload, runLocalSync
 
 describe('local sync helpers', () => {
   it('validates and deduplicates sync targets', () => {
-    expect(normalizeSyncTargets()).toEqual(['control', 'assets', 'references'])
+    expect(normalizeSyncTargets()).toEqual(['control', 'assets', 'models', 'references'])
     expect(normalizeSyncTargets('control,assets,control')).toEqual(['control', 'assets'])
     expect(normalizeSyncTargets(['references'])).toEqual(['references'])
     expect(() => normalizeSyncTargets(['unknown'])).toThrow(LocalSyncError)

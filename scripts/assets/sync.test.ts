@@ -115,7 +115,6 @@ describe('scripts/assets/sync', () => {
       'YunYouJun-Videos/_shared',
       'YunYouJun-Videos/_shared/assets',
       'YunYouJun-Videos/_shared/assets/psd',
-      'YunYouJun-Videos/_shared/assets/3d',
     ])
 
     await mkdir(join(srcDir, 'psd/fairy-tale-xiaowu'), { recursive: true })
@@ -228,7 +227,7 @@ describe('scripts/assets/sync', () => {
     expect(drive.items.has(legacyPycId)).toBe(false)
 
     const updatedManifest = JSON.parse(await readFile(join(srcDir, MANIFEST_FILENAME), 'utf8'))
-    expect(updatedManifest.categories).toEqual(['psd', '3d'])
+    expect(updatedManifest.categories).toEqual(['psd'])
     expect(updatedManifest.entries.map(entry => entry.path)).toEqual([
       '3d/keynote-studio/stage.blend',
       '3d/xiaoyun-chibi/build.py',

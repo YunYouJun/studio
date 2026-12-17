@@ -316,7 +316,7 @@ export const STUDIO_TOOLS: readonly StudioToolEntry[] = [
   {
     id: 'studio-sync',
     title: '跨设备同步',
-    subtitle: '按 MANIFEST.json 增量同步控制面、源 PSD 与参考素材库到 Google Drive',
+    subtitle: '按 MANIFEST.json 增量同步控制面、源 PSD、3D 模型库与参考素材库到 Google Drive',
     description: '对比本地清单，预演推送和拉取，检查冲突后手动同步。',
     stage: 'publish',
     kind: 'builtin',
@@ -324,7 +324,7 @@ export const STUDIO_TOOLS: readonly StudioToolEntry[] = [
     route: '/tools#studio-sync',
     command: 'pnpm studio:sync status',
     reusesIndustryTool: 'Google Drive API / MANIFEST 增量同步',
-    keywords: ['sync', '同步', 'google drive', '备份', 'control:sync', 'assets:sync', 'references:sync'],
+    keywords: ['sync', '同步', 'google drive', '备份', 'control:sync', 'assets:sync', 'models:sync', 'references:sync', '3d', '模型'],
   },
   {
     id: 'external-drive',

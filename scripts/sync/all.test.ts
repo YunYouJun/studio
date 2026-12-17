@@ -34,14 +34,15 @@ function createMockHandlers(overrides = {}) {
     handlers: {
       control: makeTarget('control'),
       assets: makeTarget('assets'),
+      models: makeTarget('models'),
       references: makeTarget('references'),
     },
   }
 }
 
 describe('scripts/sync/all', () => {
-  it('runs control, assets, and references sequentially and forwards options', async () => {
-    expect(SYNC_TARGETS).toEqual(['control', 'assets', 'references'])
+  it('runs control, assets, models, and references sequentially and forwards options', async () => {
+    expect(SYNC_TARGETS).toEqual(['control', 'assets', 'models', 'references'])
 
     const { calls, handlers } = createMockHandlers()
     const parsed = parseAllSyncArgs(['push', '--dry-run', '--timeout-ms', '15000', '--json'])
@@ -49,10 +50,11 @@ describe('scripts/sync/all', () => {
     expect(parsed.flags.timeoutMs).toBe(15000)
 
     const result = await runAllSync(parsed.command, parsed.flags, handlers)
-    expect(result.targets).toEqual(['control', 'assets', 'references'])
+    expect(result.targets).toEqual(['control', 'assets', 'models', 'references'])
     expect(calls).toEqual([
       ['control', 'push', { dryRun: true, force: false, timeoutMs: 15000 }],
       ['assets', 'push', { dryRun: true, force: false, timeoutMs: 15000 }],
+      ['models', 'push', { dryRun: true, force: false, timeoutMs: 15000 }],
       ['references', 'push', { dryRun: true, force: false, timeoutMs: 15000 }],
     ])
   })

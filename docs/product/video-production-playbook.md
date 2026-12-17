@@ -51,9 +51,9 @@ YunYouJun-Videos/
 │   └── 2026-11-legacy-migration/
 │       ├── cloudbase-full-export-2026-11-29.json
 │       └── studio-content-final-101b55b-2026-11-28.tar.gz
-├── _shared/                     # 跨期共享控制面、资产与参考库（pnpm studio:sync）
+├── _shared/                     # 跨期共享控制面、2D 源资产与参考库（pnpm studio:sync）
 │   ├── control/                 # Studio 本地控制状态与工作区快照（与 .studio/control/ 同步）
-│   ├── assets/                  # 跨期复用源资产（与 .studio/assets/_shared/ 同步，如 psd/）
+│   ├── assets/                  # 跨期复用 2D 源资产（与 .studio/assets/_shared/ 同步，如 psd/）
 │   │   ├── MANIFEST.json        # path + driveFileId + sha256 增量同步清单
 │   │   └── psd/                 # 只读源 PSD（不上传拆层中间 PNG 与渲染缓存）
 │   └── references/              # 跨期参考素材库（与 .studio/references/ 同步）
@@ -70,13 +70,24 @@ YunYouJun-Videos/
         ├── 04-renders/          # 最终成片（16x9 / 9x16 / 预告版）与校验报告 / SHA-256
         ├── 05-covers/           # 各平台封面图
         └── 06-archive/          # 去依赖后的可复现工程归档（不含 node_modules、.hyperframes、缓存）
+
+YunLeFun-Models/                # 独立跨项目 3D 模型库（与 .studio/models/ 同步，pnpm models:sync）
+├── MANIFEST.json                # path + driveFileId + sha256 增量同步清单
+├── CATALOG.json                 # 模型索引：分类、标签、来源仓库/提交、SHA-256 与预览入口
+├── characters/                  # 角色模型（如 xiaoyun-chibi/）
+├── vehicles/                    # 交通工具（如 yunbot-01/）
+│   └── <asset-slug>/            # 推荐结构：asset.json、README.md、preview.png、preview.html、<assetId>.glb
+├── buildings/                   # 建筑与地标
+├── scenes/                      # 舞台与空间场景（如 keynote-studio/）
+└── props/                       # 道具、家具与立牌（如 xiaoyun-standee/）
 ```
 
-1. 本地制作和高频渲染仍在被忽略的 `.studio/videos/` 完成，阶段成品核验后再归档到 Google Drive；跨设备共享的三个热库统一通过 `pnpm studio:sync <status|push|pull>`（或拆分为 `pnpm control:sync`、`pnpm assets:sync`、`pnpm references:sync`）按 `MANIFEST.json` 做增量同步（`.studio/style-assets/` 保持独立，不混入上述目录）。
+1. 本地制作和高频渲染仍在被忽略的 `.studio/videos/` 完成，阶段成品核验后再归档到 Google Drive；跨设备共享的四个热库（`control`、`assets`、`models`、`references`）统一通过 `pnpm studio:sync <status|push|pull>`（或拆分为 `pnpm control:sync`、`pnpm assets:sync`、`pnpm models:sync`、`pnpm references:sync`）按 `MANIFEST.json` 做增量同步（`.studio/style-assets/` 保持独立，不混入上述目录）。
 2. Google Drive 用于分类归档与跨端预览/分享；Studio 控制面审片回执与公开静态资源（`assets.yunyoujun.cn`）仍走自有 Drive / COS。
 3. 严禁上传 `node_modules/`、`.hyperframes/`、未筛选中间缓存或 `.env*` 等私密凭证；`06-archive/` 归档前须解引用外部软链接，确保自包含。
 4. 默认保持私有权限，未经作者明确要求不开启公网任意访问（`anyone`）。
 5. **只上传定稿与必要复现资产（不传废稿）**：云盘仅归档已确认的定稿成片（及 `MANIFEST.json` / SHA-256 清单）；探索阶段的废稿或已被新版替代的过渡版本不上云盘，并在本地 `.studio/videos/` 中按需清理。
+6. **模型资产统一进 `YunLeFun-Models/`**：跨期、跨项目复用的 3D 模型统一按类型归入 `YunLeFun-Models/<category>/<asset-slug>/`，项目归档目录的 `drive-archive.json` 通过引用关联，不重复存放预览图与预览页。
 
 ### 按项目同步成片
 

@@ -13,7 +13,7 @@
 - `.agents/skills/studio-campaign-distribution`：多平台发布波次、`UTC+8` 排期窗口与渠道包规范
 - `docs/product`：MVP 范围、视频制作 SOP、配音工作流与[设计系统规范](./docs/product/design-system/semantic-colors.md)
 
-Studio 采用本地优先架构。Campaign 的控制记录、不可变工作区快照和审计回执存储在本地 `.studio/control/`，通过 `pnpm studio:sync` 或 `pnpm control:sync`、`pnpm assets:sync`、`pnpm references:sync` 与 Google Drive `YunYouJun-Videos/_shared/` 增量备份同步。飞书为主稿创作端，Studio 通过采纳工作流导入对应快照版本。视频、封面与参考素材等二进制由 Drive/COS 或 Google Drive 归档库持有。
+Studio 采用本地优先架构。Campaign 的控制记录、不可变工作区快照和审计回执存储在本地 `.studio/control/`，通过 `pnpm studio:sync` 或 `pnpm control:sync`、`pnpm assets:sync`、`pnpm models:sync`、`pnpm references:sync` 与 Google Drive `YunYouJun-Videos/_shared/` 及独立的 `YunLeFun-Models/` 增量备份同步。飞书为主稿创作端，Studio 通过采纳工作流导入对应快照版本。视频、封面与参考素材等二进制由 Drive/COS 或 Google Drive 归档库持有。
 
 ## Development
 

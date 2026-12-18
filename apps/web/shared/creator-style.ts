@@ -36,7 +36,7 @@ export function buildCreatorStyleHandoff(source: string): string {
     ...(video.character.adoption ? [`角色外观已采用（${video.character.adoption.confirmedAt}）：${video.character.adoption.scope}。角色采用与排版、动态样片的采用分别记录。`] : []),
     ...(video.visualAdoption ? [`视觉采用（${video.visualAdoption.confirmedAt}）：${video.visualAdoption.scope}。原话和参考样片哈希见完整 DESIGN.md。`] : []),
     ...(video.expressions ? [`表情扩展状态：${video.expressions.status}。${video.expressions.description} 逐张状态与素材哈希见完整 DESIGN.md；不能从基础角色采用推断新表情已采用。`] : []),
-    '沿用 DESIGN.md 中实际采用的范围。口播稿 → 按句意做分镜草案与声音意图 → 选实际口播 Take 并定时 → 制作画面、字幕、音乐与音效 → 合成审听。没有真实口播时只做估时规划；独立静音测试不冻结正式时轴。',
+    '按本次目标交付。分镜按口播句意标注声音意图，正式时轴以实际选定的 Take 为准。缺音频时可估时或做独立静音测试。成片须完整回看，核对画面、字幕、口播、音乐和音效同步，修复后复验。',
     '实际采用的风格范围写入 Brief，走现有制作稿采用与版本固定流程。执行范围以作者当前授权为准，风格状态不替代成片批准或发布授权。',
     '',
     '复制时的风格摘要：',

@@ -5,13 +5,12 @@ description: Studio visual invariants, motion physics & 2D presenter integrity r
 
 # Studio Video Craft · 视觉约束、动效安全边界与自检闭环
 
-先读取根目录 `DESIGN.md` 与当前片段已有视觉/动效资产作为基线，再围绕**观众感受、受众场景与交付画幅**自由发挥造型与材质，不强制套用固定卡片模板；仅守住以下不可妥协的渲染、构图与合规硬边界。
+依据 DESIGN.md、现有素材、目标受众和交付画幅确定视觉方案。
 
 ---
 
 ## 一、视觉基线与硬性渲染边界
 
-- **按题材与受众设计质感**：以 `DESIGN.md` 的色板、字体与栏目调性为基线，结合片段信息密度和目标受众自由决定材质与布局，不用单一固定配色/栏目配方限制表现力。
 - **亮场暗窗对比度红线**：浅色背景下嵌套深色终端或代码窗时，面板底色必须保持高不透明（`>= 0.84`），确保正文对比度 `>= 9:1`、次要信息 `>= 5:1`，禁止低透明度暗窗被浅蓝背景冲灰导致可读性崩塌。
 - **Chromium 合成与可读性红线**：
   - 禁止玻璃套玻璃（不要在已有 `backdropFilter` 容器内部再嵌套 `backdropFilter`）。
@@ -45,10 +44,10 @@ description: Studio visual invariants, motion physics & 2D presenter integrity r
 
 ## 三、成片验收标准与自主纠错闭环
 
-每次渲染后自主执行以下验收；发现任何问题时按证据定位、修复并重新渲染验证，不满足全部标准前不结束交付（若确有外部阻塞，先完成其余部分并明确列出未决项与原因）：
+试渲染只验证本次改动及相关风险。以下标准适用于交付成片，按工程、画幅和内容选择对应检查。发现问题时按时间戳定位，修复后重新验证。
 
-1. **类型与静态校验**：Remotion 工程 `npx tsc --noEmit` 与仓库 `pnpm lint && pnpm typecheck` 全过，且不污染主仓库根依赖。
-2. **母版编码规格**：PNG 无损中间帧（`Config.setVideoImageFormat('png')`）、`CRF 15`、2 秒 GOP（`Config.setGopSize(60)`）、显式 `bt709` 色彩元数据；抖音 / 小红书优先用 `render:9x16:2k`（`--scale=1.3333333333333333`）原生矢量输出 **`1440×2560` 2K** 并经电脑网页端创作者平台上传。
+1. **类型与静态校验**：代码改动时检查受影响工程。Remotion 工程 `npx tsc --noEmit` 与仓库 `pnpm lint && pnpm typecheck` 全过，且不污染主仓库根依赖。
+2. **母版编码规格**：PNG 无损中间帧（`Config.setVideoImageFormat('png')`）、`CRF 15`、2 秒 GOP（`Config.setGopSize(60)`）、显式 `bt709` 色彩元数据；抖音 / 小红书优先用 `render:9x16:2k`（`--scale=1.3333333333333333`）原生矢量输出 **`1440×2560` 2K** 。
 3. **自动化技术门禁**：
    - `pnpm video:receipt verify --qc`（黑屏、长静音、响度削波与 `ffprobe` 规格核验）与 `pnpm video:stillness`；
    - `SafeAreaOverlay` 结合 `pnpm video:portrait-sim` 抽检首尾、最高密度、转场与定格帧，确认零裁切遮挡；
@@ -56,9 +55,9 @@ description: Studio visual invariants, motion physics & 2D presenter integrity r
    - 全片 Scene 边界帧亮度均值无 `YAVG < 30` 黑帧与 `PanelSwap` 闪烁；动态角色抽两帧做 `difference` 帧差核实五官与鞋底零位移；
    - `ffmpeg loudnorm` 实测综合响度 `-16 ± 1 LUFS`、True Peak `< -1.5 dBFS`。
 4. **原生音画全程自检（自主修复闭环）**：
-   - 每次渲染完成后，**原生带声音完整观看/试听成片**（不单独依赖静态帧、Contact Sheet 或转录文本替代回看）。
+   - 对每个最终导出版本，**原生带声音完整观看/试听成片**（不单独依赖静态帧、Contact Sheet 或转录文本替代回看）。
    - 重点排查：帧间运动是否顺滑（无抖动、无类似 60fps 嵌 24fps 的帧率错配）、锚点与接触关系是否稳定（鞋底贴地、五官/口型零错位）、音效/重音是否与画面节拍同步、屏幕文字是否有 `>= 2s` 稳定阅读时间。
-   - 按 `mm:ss` 时间戳列出发现的问题并自主修改重渲；仅当**复查整片再无新问题**时停止交付。
+   - 交付时附检查结果和未解决问题的时间戳。全片复查通过即完成，未回看的版本标为未验证。
 
 ---
 

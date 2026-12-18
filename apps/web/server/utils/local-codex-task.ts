@@ -58,11 +58,15 @@ ${instruction}
 CONTEXT (current Campaign snapshot — re-read before revision-checked writes):
 ${JSON.stringify(context, null, 2)}
 
+DELIVERABLES:
+Use the requested outputs and acceptance criteria. Infer missing details from the goal and current snapshot. Treat nextAction as context only.
+
 BOUNDARY:
+- Never grant approval or publish autonomously.
 - For video style, script, storyboard or production work, read DESIGN.md and docs/product/video-production-playbook.md within their stated scope.
 - Preserve the Campaign's adopted source and explicit author choices. Direction confirmation does not approve candidate static samples or unverified motion. Record any adopted style scope in the Brief through the existing source-revision workflow.
 
 VERIFY:
-- Run the smallest relevant objective checks for your deliverables (tests, typecheck/lint, receipt/QC scripts, or native full-clip audiovisual render review) and report exact commands and outcomes.
-- If a blocker hits one part, finish the unblocked parts and explain exactly what remains and why without substituting a different result.`
+- Check each output against its acceptance criteria. Fix failures and recheck until met, then return the deliverables and evidence.
+- If blocked, finish the unblocked parts and report outstanding checks and causes without substituting another result.`
 }

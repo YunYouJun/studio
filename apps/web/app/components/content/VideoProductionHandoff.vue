@@ -16,11 +16,11 @@ async function copy() {
   if (!content)
     return
   const prompt = [
-    `使用已安装的 ChatCut 能力处理 Studio Campaign ${props.campaign.id}。`,
+    `用 ChatCut 为以下 Studio Campaign 交付口播与录屏精剪、字幕和可恢复工程。 ${props.campaign.id}。`,
     `先检查本会话实际可用的 ChatCut 工具和目标项目；记录 hosted / desktop 接入方式，不将插件安装视为连接成功。`,
     `制作输入固定为 SOURCE REV ${content.sourceRevision}，contentHash ${content.contentHash}。以附带的企划快照为准读取脚本、分镜和选定 Take。`,
-    '保留原始素材，用可编辑工程完成口播、录屏精剪；先预览确认，再导出明确要求的画幅、字幕及可恢复工程。',
-    '导出后使用 Studio 的 pnpm video:receipt verify 校验本地文件。通过 Drive 上传并比对 SHA-256，再使用 pnpm video:receipt master 生成母版回执。',
+    '保留原始素材和可编辑工程，按要求的画幅导出。完整回看，核对剪点、口播和字幕同步，修复后复验。',
+    '导出后使用 Studio 的 pnpm video:receipt verify 校验本地文件。经授权后上传 Drive并比对 SHA-256，再使用 pnpm video:receipt master 生成母版回执。',
     '将回执交给 Studio 视频预览页导入。保留既有脚本与分镜；需要改稿时先走采用制作稿流程。发布仍使用 Studio 的审批流程。',
   ].join('\n')
   try {

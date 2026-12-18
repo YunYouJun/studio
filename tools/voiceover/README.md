@@ -125,6 +125,8 @@ These practical defaults come directly from multi-episode creator production:
   - **Audition a pause in context.** Keep the reference, seed, and `instruct` fixed. Compare `哈哈，好啦，没想到改了十六版脚本，最后还真跑通了！` with the same line prefixed by `[笑] `. Both takes opened with laughter. The aligner placed the first 哈 at 0.00 s in A and 1.60 s in B. The latter includes a pause of about 0.93 s after the laugh. Listen again after trimming before deciding which take fits the cut.
   - **Separate model syntax from project validation.** [Breeze-TTS-2](https://huggingface.co/BreezeBlue/Breeze-TTS-2) uses Chinese `[笑]` or `[叹气]` and English `(laugh)` or `(sigh)`. These events use ordinary text tokens. The tokenizer’s `special_tokens_map.json` lists protocol tokens such as `[S0]` and `<ins_bos>`. Leave it unchanged. To allow an auditioned event in Studio, set `"gates": { "allowedTags": ["[笑]"] }`. Studio checks square brackets before synthesis and strips those tags for alignment only. Parenthesized English events bypass both steps and may be aligned as spoken words.
 
+For Chinese narrative voiceovers, see [逐句导演与剪辑](directing-zh.md) for acting cues, contextual auditions, and shot timing.
+
 ## Running Tests
 
 ```bash

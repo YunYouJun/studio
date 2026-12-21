@@ -1,6 +1,6 @@
 ---
 name: studio-video-craft
-description: Studio visual invariants, motion physics & 2D presenter integrity rules, 9:16 portrait safe zones, cover compliance constraints, and autonomous audiovisual render QC loops for Remotion / HyperFrames videos.
+description: FFmpeg transcode safety, loop limits, Studio visual invariants, motion physics & 2D presenter integrity rules, 9:16 portrait safe zones, cover compliance constraints, and autonomous audiovisual render QC loops for Remotion / HyperFrames videos.
 ---
 
 # Studio Video Craft · 视觉约束、动效安全边界与自检闭环
@@ -41,6 +41,18 @@ description: Studio visual invariants, motion physics & 2D presenter integrity r
    - **最小字号底线**：9:16 正文字号 `>= 28px`，标签与 **SVG 实显字号（含 `viewBox` 缩放后）`>= 22px`**，禁止缩微文字与竖屏硬塞横屏双栏。
 
 ---
+
+<a id="ffmpeg"></a>
+
+## FFmpeg 转码安全
+
+适用于临时命令、预览、批处理与成片。执行前逐项检查，尤其是静态背景、遮罩、循环音乐和横转竖合成。
+
+1. **确定时长**。优先采用剪辑时间线的目标秒数 D。等长转码可用 `ffprobe -v error -select_streams v:0 -show_entries stream=duration -of csv=p=0 INPUT` 读取主视频时长。拒绝空值、`N/A`、非有限值和非正数，缺失时先从可靠的时间线或时间戳确定 D。按目标帧率 F 核对预期帧数。
+2. **限制每个输入及每个输出**。静态图优先用单帧。确需 `-loop 1`、`-stream_loop -1`、`loop=loop=-1` 或 `aloop=loop=-1` 时，给每个循环输入在对应 `-i` 之前加 `-t D`，循环滤镜后用 `trim=duration=D` 或 `atrim=duration=D`。在所有输入之后、每个输出路径之前再加 `-t D`。输入限制不会自动传递到输出。仅视频输出也可加 `-frames:v N` 作为帧数上限。
+3. **逐层处理结束信号**。主视频加遮罩使用 `[video][mask]alphamerge=shortest=1[fg]`，再用 `[bg][fg]overlay=shortest=1[out]`。仅在最外层加 `shortest=1` 或 `eof_action=endall`、仅依靠音轨结束，都无法保证内层循环会结束。先用 1 秒、30 fps 的短样本验证恰好输出 30 帧，再跑全片。
+4. **运行保护**。用参数数组启动 FFmpeg，记录子进程身份，设置与分辨率、试跑速度相符的实际运行超时。通过 `-progress pipe:1 -nostats` 读取 `out_time_us`。若超过目标加一帧、长时间无进展、到达超时或收到取消，向本任务子进程发送 SIGINT 并等待退出。非零退出或保护触发时中止整批，禁止自动继续下一条或按进程名批量终止。
+5. **先验收再替换**。写入独立临时输出，保留源文件及上一份合格成片。使用 `ffprobe -v error -show_entries stream=codec_type,duration,nb_frames,avg_frame_rate:format=duration -of json OUTPUT` 核对视频、预期音轨及总时长。视频时长误差不超过一帧，恒帧率同时复核帧数，音频单独考虑编码延迟。缺失字段须补测，超差或缺轨时不得发布或覆盖合格文件。记录目标与实测值、退出状态、超时及校验结果，日志脱敏。继续执行下方成片验收。
 
 ## 三、成片验收标准与自主纠错闭环
 

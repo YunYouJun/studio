@@ -8,6 +8,11 @@
 - TypeScript / Node.js is the default stack for Studio apps, packages, scripts, and CI. Keep Python strictly for optional on-demand production tools with ecosystem advantages (e.g., local MLX audio, PSD/scientific image processing), decoupled via CLI and JSON contracts.
 - For multi-platform release waves, UTC+8 windows, or platform-tailored copy, read `.agents/skills/studio-campaign-distribution/SKILL.md`.
 
+## FFmpeg transcode safety
+
+- Apply the [video craft rules](.agents/skills/studio-video-craft/SKILL.md#ffmpeg) to previews, one-off commands, batch jobs and final renders. Establish a finite positive timeline from the edit or a verified `ffprobe` duration before starting. Bound every looping input and each output separately. Never rely solely on `overlay=shortest=1`, `eof_action=endall` or audio ending.
+- Use a wall-clock deadline and monitor media progress. On overrun, timeout, failure or cancellation, interrupt only the owned child and halt the batch. Write to a new temporary file, verify duration and expected streams with `ffprobe`, then promote the validated result. Preserve sources and previous good renders.
+
 ## Acceptance
 
 - For code changes, verify affected behavior with targeted tests and relevant type or lint checks. For workflow changes, check structured results and approval boundaries.

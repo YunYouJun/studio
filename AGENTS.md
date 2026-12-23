@@ -17,4 +17,5 @@
 
 - For code changes, verify affected behavior with targeted tests and relevant type or lint checks. For workflow changes, check structured results and approval boundaries.
 - For video work, use [.agents/skills/studio-video-craft/SKILL.md](.agents/skills/studio-video-craft/SKILL.md). Final renders require receipt/QC checks and full audiovisual review.
+- For video voiceover, default to [.agents/skills/studio-voiceover/SKILL.md](.agents/skills/studio-voiceover/SKILL.md) (local Breeze-MLX Xiaoyun pipeline) or human recording; never use macOS `say` for audible previews or final renders.
 - Deliver the requested result with evidence. Fix failed checks and recheck within scope. If blocked, complete independent deliverables and identify the remaining dependency.

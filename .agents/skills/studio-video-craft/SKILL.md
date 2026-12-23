@@ -59,14 +59,15 @@ description: FFmpeg transcode safety, loop limits, Studio visual invariants, mot
 试渲染只验证本次改动及相关风险。以下标准适用于交付成片，按工程、画幅和内容选择对应检查。发现问题时按时间戳定位，修复后重新验证。
 
 1. **类型与静态校验**：代码改动时检查受影响工程。Remotion 工程 `npx tsc --noEmit` 与仓库 `pnpm lint && pnpm typecheck` 全过，且不污染主仓库根依赖。
-2. **母版编码规格**：PNG 无损中间帧（`Config.setVideoImageFormat('png')`）、`CRF 15`、2 秒 GOP（`Config.setGopSize(60)`）、显式 `bt709` 色彩元数据；抖音 / 小红书优先用 `render:9x16:2k`（`--scale=1.3333333333333333`）原生矢量输出 **`1440×2560` 2K** 。
-3. **自动化技术门禁**：
+2. **配音来源与门禁**：有声预演与成片严禁使用系统 `say` 机械导轨；AI 配音必须走 [.agents/skills/studio-voiceover/SKILL.md](../studio-voiceover/SKILL.md)（`pnpm voiceover:mlx` 生成并通过 `check` 门禁产出 `voice-manifest.json`），真人旁白须经录音处理与响度校正，时间轴与字幕由清单驱动。
+3. **母版编码规格**：PNG 无损中间帧（`Config.setVideoImageFormat('png')`）、`CRF 15`、2 秒 GOP（`Config.setGopSize(60)`）、显式 `bt709` 色彩元数据；抖音 / 小红书优先用 `render:9x16:2k`（`--scale=1.3333333333333333`）原生矢量输出 **`1440×2560` 2K** 。
+4. **自动化技术门禁**：
    - `pnpm video:receipt verify --qc`（黑屏、长静音、响度削波与 `ffprobe` 规格核验）与 `pnpm video:stillness`；
    - `SafeAreaOverlay` 结合 `pnpm video:portrait-sim` 抽检首尾、最高密度、转场与定格帧，确认零裁切遮挡；
    - `cleanMode=true` 竖屏版确认全片画面、字幕、封面、口播与 CTA 零外链/域名/二维码，群名与群人数已打码且无高风险导流词；
    - 全片 Scene 边界帧亮度均值无 `YAVG < 30` 黑帧与 `PanelSwap` 闪烁；动态角色抽两帧做 `difference` 帧差核实五官与鞋底零位移；
    - `ffmpeg loudnorm` 实测综合响度 `-16 ± 1 LUFS`、True Peak `< -1.5 dBFS`。
-4. **原生音画全程自检（自主修复闭环）**：
+5. **原生音画全程自检（自主修复闭环）**：
    - 对每个最终导出版本，**原生带声音完整观看/试听成片**（不单独依赖静态帧、Contact Sheet 或转录文本替代回看）。
    - 重点排查：帧间运动是否顺滑（无抖动、无类似 60fps 嵌 24fps 的帧率错配）、锚点与接触关系是否稳定（鞋底贴地、五官/口型零错位）、音效/重音是否与画面节拍同步、屏幕文字是否有 `>= 2s` 稳定阅读时间。
    - 交付时附检查结果和未解决问题的时间戳。全片复查通过即完成，未回看的版本标为未验证。

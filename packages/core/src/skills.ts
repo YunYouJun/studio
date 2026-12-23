@@ -22,10 +22,10 @@ export const skillRecipes: SkillRecipe[] = [
   {
     id: 'generate-voiceover',
     title: '生成并校准旁白',
-    description: '使用可替换的 AI 配音 Provider 生成中文旁白与时间轴，把音频交给 Drive，并返回模型、音色和授权回执。',
-    trigger: '口播稿和分镜已经冻结后',
-    inputs: ['逐段口播稿', '音色与语速', '可选克隆音色授权回执'],
-    outputs: ['Drive 音频资产 ID', '字幕时间轴', 'Provider 与授权回执'],
+    description: '默认通过本地 MLX 配音流水线（studio-voiceover / Breeze-TTS-2 + Qwen3-ForcedAligner）锁定小云参考音生成中文旁白、逐字时间轴与 30fps 口型并运行门禁核验；无 Apple Silicon 时可选云端 Provider。',
+    trigger: '口播稿和分镜已经冻结，或需要有声预演/成片配音时',
+    inputs: ['逐段口播稿与导演提示', 'voice-script.json（含锁定参考音与参数）', '可选克隆音色授权回执'],
+    outputs: ['voice-manifest.json（含逐字 units、captionCues、lipFrames 与 SHA-256）', 'SRT 字幕与门禁校验报告', '可选 Drive 音频资产 ID 与回执'],
     availability: 'ready',
   },
   {

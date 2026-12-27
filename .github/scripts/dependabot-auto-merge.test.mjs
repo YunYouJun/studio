@@ -1,6 +1,25 @@
 import { describe, expect, it, vi } from 'vitest'
 import { autoMerge, checksDecision, isMinorOrPatch, pullRequestBlocker, revisionBlocker } from './dependabot-auto-merge.mjs'
 
+// First two entries from PR #41. Dependabot repeats the group on each update.
+const groupedUpdate = `build(deps): bump the node-dependencies group
+
+---
+updated-dependencies:
+- dependency-name: "@iconify-json/simple-icons"
+  dependency-version: 1.2.107
+  dependency-type: direct:production
+  update-type: version-update:semver-patch
+  dependency-group: node-dependencies
+- dependency-name: "@lucide/vue"
+  dependency-version: 1.94.0
+  dependency-type: direct:production
+  update-type: version-update:semver-minor
+  dependency-group: node-dependencies
+...
+
+Signed-off-by: dependabot[bot] <support@github.com>`
+
 function footer(types = ['patch']) {
   return `build(deps): update dependencies\n\n---\nupdated-dependencies:\n${types.map((type, i) => `- dependency-name: dependency-${i}\n  dependency-version: 1.2.3\n  dependency-type: direct:production\n  update-type: version-update:semver-${type}`).join('\n')}\n...\n\nSigned-off-by: dependabot[bot] <support@github.com>`
 }
@@ -69,7 +88,7 @@ function harness() {
       git: { getRef: response({ object: { sha: data.pr.head.sha } }), deleteRef: response({}) },
     },
   }
-  const core = { info: vi.fn(), warning: vi.fn() }
+  const core = { info: vi.fn(), notice: vi.fn(), warning: vi.fn() }
   const context = { repo: { owner: 'YunYouJun', repo: 'studio' }, payload: { workflow_run: data.run } }
   const sleep = vi.fn()
   return { data, github, core, context, sleep, attempts: 2 }
@@ -84,6 +103,10 @@ describe('signed Dependabot update classification', () => {
     footer(['major']),
     footer(['patch', 'major']),
     footer(['patch', 'unknown']),
+    groupedUpdate.replace('semver-minor', 'semver-major'),
+    groupedUpdate.replace('  update-type: version-update:semver-minor\n', ''),
+    groupedUpdate.replace('  dependency-group:', '  unexpected-group:'),
+    groupedUpdate.replace('  dependency-group:', '  update-type: version-update:semver-patch\n  dependency-group:'),
     footer().replace('  update-type: version-update:semver-patch\n', ''),
     footer().replace('  update-type:', '  unrecognized-field:'),
     `${footer()}${footer()}`,
@@ -93,7 +116,7 @@ describe('signed Dependabot update classification', () => {
   })
 })
 
-describe('pR provenance and revision policy', () => {
+describe('pull request provenance and revision policy', () => {
   it.each([
     pr => pr.user.login = 'someone-else',
     pr => pr.head.repo.full_name = 'someone/fork',
@@ -123,9 +146,18 @@ describe('pR provenance and revision policy', () => {
 
   it('accepts existing GitHub Actions workflow updates', () => {
     const data = fixture()
+    data.commit.commit.message = groupedUpdate.replaceAll('node-dependencies', 'github-actions')
     data.pr.head.ref = 'dependabot/github_actions/github-actions-123'
     data.files[0].filename = '.github/workflows/ci.yml'
     expect(revisionBlocker(data.commit, data.files, data.pr, 'base')).toBeNull()
+  })
+
+  it('recognizes the docs workspace manifest without accepting arbitrary package paths', () => {
+    const data = fixture()
+    data.files[0].filename = 'docs/package.json'
+    expect(revisionBlocker(data.commit, data.files, data.pr, 'base')).toBeNull()
+    data.files[0].filename = 'scripts/package.json'
+    expect(revisionBlocker(data.commit, data.files, data.pr, 'base')).toBeTruthy()
   })
 })
 
@@ -172,12 +204,45 @@ describe('merge orchestration', () => {
     expect(h.github.rest.pulls.merge).not.toHaveBeenCalled()
   })
 
-  it('merges the tested SHA, removes only its branch, and dispatches main CI', async () => {
+  it('merges the tested grouped update, removes only its branch, and dispatches main CI', async () => {
     const h = harness()
+    h.data.commit.commit.message = groupedUpdate
+    h.data.files.push({ filename: 'pnpm-workspace.yaml', status: 'modified' })
     await autoMerge(h)
     expect(h.github.rest.pulls.merge).toHaveBeenCalledWith(expect.objectContaining({ pull_number: 42, sha: 'tested-head', merge_method: 'squash' }))
     expect(h.github.rest.git.deleteRef).toHaveBeenCalledWith(expect.objectContaining({ ref: `heads/${h.data.pr.head.ref}` }))
     expect(h.github.rest.actions.createWorkflowDispatch).toHaveBeenCalledWith(expect.objectContaining({ workflow_id: 'ci.yml', ref: 'main' }))
+  })
+
+  it('never merges or cleans up a group containing a major update', async () => {
+    const h = harness()
+    h.data.commit.commit.message = groupedUpdate.replace('semver-minor', 'semver-major')
+    await autoMerge(h)
+    expect(h.core.notice).toHaveBeenCalledWith(expect.stringContaining('minor or patch'))
+    expect(h.github.rest.pulls.merge).not.toHaveBeenCalled()
+    expect(h.github.rest.git.deleteRef).not.toHaveBeenCalled()
+    expect(h.github.rest.actions.createWorkflowDispatch).not.toHaveBeenCalled()
+  })
+
+  it('rechecks CI while GitHub is still computing mergeability', async () => {
+    const h = harness()
+    h.github.rest.pulls.get.mockResolvedValueOnce({ data: h.data.pr })
+      .mockResolvedValueOnce({ data: { ...h.data.pr, mergeable: null, mergeable_state: 'unknown' } })
+    await autoMerge(h)
+    expect(h.sleep).toHaveBeenCalledOnce()
+    expect(h.github.rest.checks.listForRef).toHaveBeenCalledTimes(2)
+    expect(h.github.rest.pulls.merge).toHaveBeenCalledOnce()
+    expect(h.github.rest.git.deleteRef).toHaveBeenCalledOnce()
+  })
+
+  it('does not retry or merge a conflicting branch', async () => {
+    const h = harness()
+    h.data.pr.mergeable = false
+    h.data.pr.mergeable_state = 'dirty'
+    await autoMerge(h)
+    expect(h.sleep).not.toHaveBeenCalled()
+    expect(h.github.rest.pulls.merge).not.toHaveBeenCalled()
+    expect(h.github.rest.git.deleteRef).not.toHaveBeenCalled()
   })
 
   it('waits for external checks and refreshes the decision', async () => {

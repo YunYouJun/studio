@@ -19,7 +19,9 @@ export function isMinorOrPatch(message) {
         return false
       current.push(line.slice('  update-type: '.length))
     }
-    else if (!/^(?: {2}dependency-(?:version|type): \S.*|dependency-group: \S.*)$/.test(line)) {
+    // Grouped PRs such as #41 put dependency-group inside each list item.
+    // Keep accepting the top-level group field as well.
+    else if (!/^(?: {2}dependency-(?:version|type|group)|dependency-group): \S.*$/.test(line)) {
       return false
     }
   }
@@ -50,7 +52,7 @@ export function revisionBlocker(commit, files, pr, baseSha) {
   if (!isMinorOrPatch(commit.commit.message))
     return 'Signed metadata must classify every update as minor or patch'
   const allowedPath = pr.head.ref.startsWith('dependabot/npm_and_yarn/')
-    ? /^(?:pnpm-(?:lock|workspace)\.yaml|package\.json|(?:apps|packages)\/[^/]+\/package\.json)$/
+    ? /^(?:pnpm-(?:lock|workspace)\.yaml|(?:docs\/|(?:apps|packages)\/[^/]+\/)?package\.json)$/
     : /^\.github\/workflows\/[^/]+\.ya?ml$/
   if (!files.length || files.some(file => file.status !== 'modified' || !allowedPath.test(file.filename)))
     return 'PR contains changes outside dependency manifests or existing workflows'
@@ -94,7 +96,7 @@ export async function autoMerge({ github, context, core, sleep = setTimeout, att
   const repo = context.repo
   const repository = `${repo.owner}/${repo.repo}`
   const trigger = context.payload.workflow_run
-  const stop = reason => core.info(`Not merging: ${reason}`)
+  const stop = reason => core.notice(`Not merging: ${reason}`)
   if (trigger?.event !== 'pull_request' || trigger.conclusion !== 'success'
     || trigger.path !== `.github/workflows/${CI_WORKFLOW}` || trigger.head_repository?.full_name !== repository) {
     return stop('Event is not a successful CI run from this repository')
@@ -152,6 +154,11 @@ export async function autoMerge({ github, context, core, sleep = setTimeout, att
     const currentBlocker = pullRequestBlocker(current, trigger, repository)
     if (currentBlocker || currentBase.commit.sha !== base.commit.sha)
       return stop(currentBlocker || 'Main changed during the checks')
+    if (current.mergeable === null || current.mergeable_state === 'unknown') {
+      core.info('Waiting for GitHub to compute mergeability')
+      await sleep(20000)
+      continue
+    }
     if (current.mergeable !== true || current.mergeable_state !== 'clean')
       return stop('GitHub does not consider this PR cleanly mergeable')
 

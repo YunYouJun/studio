@@ -21,6 +21,9 @@ updates:
       # Upgrade Node type majors alongside the development LTS runtime.
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
+      # Revisit when Nuxt's Nitro server supports H3 2.x.
+      - dependency-name: h3
+        update-types: ['version-update:semver-major']
       # Compiler major upgrades need an explicit ecosystem compatibility check.
       - dependency-name: typescript
         update-types: ['version-update:semver-major']

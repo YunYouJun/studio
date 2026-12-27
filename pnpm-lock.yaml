@@ -106,8 +106,8 @@ catalogs:
       specifier: ^1.10.1
       version: 1.10.1
     h3:
-      specifier: ^1.15.11
-      version: 1.15.11
+      specifier: ^2.1.2
+      version: 2.1.2
     ofetch:
       specifier: ^1.5.1
       version: 1.5.1
@@ -191,7 +191,7 @@ importers:
         version: 1.10.1
       h3:
         specifier: catalog:platform
-        version: 1.15.11
+        version: 2.1.2(crossws@0.4.17(srvx@1.0.8))
       ofetch:
         specifier: catalog:platform
         version: 1.5.1
@@ -3839,8 +3839,8 @@ packages:
   h3@1.15.11:
     resolution: {integrity: sha512-L3THSe2MPeBwgIZVSH5zLdBBU90TOxarvhK9d04IDY2AmVS8j2Jz2LIWtwsGOU3lu2I5jCN7FNvVfY2+XyF+mg==}
 
-  h3@2.0.8:
-    resolution: {integrity: sha512-ENuKlF9kC6E6PrvY1PUyE0qkrnnPTIt2/v48uyEEfTVfgoiqBCE0uwwf++2XrWwT1gxjQBDLQ8PAsmZVniKvTw==}
+  h3@2.1.2:
+    resolution: {integrity: sha512-dg3f8qE/v9U5KORmzTo8uTpp9HdjnQkEfRrEow0V5t4gxzrLJEA1jR2A+XP4CwaVrVsYN36d02JaS/gezHttTA==}
     engines: {node: '>=20.19.0'}
     hasBin: true
     peerDependencies:
@@ -5097,6 +5097,11 @@ packages:
   spdx-license-ids@3.0.24:
     resolution: {integrity: sha512-cLS9TtWkIQFyLkJ3/5aFQAOHOSKTlOs/7WDut/XPSdjom1fJhUdkepeJAKXa9Y05+FabHd0sti+Et559vDtkpQ==}
 
+  srvx@1.0.11:
+    resolution: {integrity: sha512-EiQ9BorpHby+cp3qjYhQ/zIV4TYW7MrFqj20c64nkpScOpSC5Vx66kvmonm61q4oWm3dlk94KpWFntbo9sLVmg==}
+    engines: {node: '>=20.16.0'}
+    hasBin: true
+
   srvx@1.0.8:
     resolution: {integrity: sha512-ngFS/J6St4PJfHRHGjr78xkPPtbyXtdMOLNE4x/XZunEK3OhV7aGUWMHf9WTUEy6wm1U0W4okkd82ZFFWRVQTw==}
     engines: {node: '>=20.16.0'}
@@ -6183,7 +6188,7 @@ snapshots:
       '@modelcontextprotocol/client': 2.5.0
       '@modelcontextprotocol/server': 2.6.0
       devframe: 1.4.0(@devframes/agentic@1.4.0)(cac@7.1.1)(srvx@1.0.8)
-      h3: 2.0.8(crossws@0.4.17(srvx@1.0.8))
+      h3: 2.1.2(crossws@0.4.17(srvx@1.0.8))
       pathe: 2.0.3
     transitivePeerDependencies:
       - crossws
@@ -9435,7 +9440,7 @@ snapshots:
   devframe@1.2.6(cac@7.1.1)(srvx@1.0.8):
     dependencies:
       crossws: 0.4.17(srvx@1.0.8)
-      h3: 2.0.8(crossws@0.4.17(srvx@1.0.8))
+      h3: 2.1.2(crossws@0.4.17(srvx@1.0.8))
       nostics: 1.4.0
       pathe: 2.0.3
     optionalDependencies:
@@ -9447,7 +9452,7 @@ snapshots:
   devframe@1.4.0(@devframes/agentic@1.4.0)(cac@7.1.1)(srvx@1.0.8):
     dependencies:
       crossws: 0.4.17(srvx@1.0.8)
-      h3: 2.0.8(crossws@0.4.17(srvx@1.0.8))
+      h3: 2.1.2(crossws@0.4.17(srvx@1.0.8))
       nostics: 1.4.0
       pathe: 2.0.3
     optionalDependencies:
@@ -10133,10 +10138,10 @@ snapshots:
       ufo: 1.6.4
       uncrypto: 0.1.3
 
-  h3@2.0.8(crossws@0.4.17(srvx@1.0.8)):
+  h3@2.1.2(crossws@0.4.17(srvx@1.0.8)):
     dependencies:
       rou3: 1.0.0
-      srvx: 1.0.9
+      srvx: 1.0.11
     optionalDependencies:
       crossws: 0.4.17(srvx@1.0.8)
 
@@ -12173,6 +12178,8 @@ snapshots:
       spdx-license-ids: 3.0.24
 
   spdx-license-ids@3.0.24: {}
+
+  srvx@1.0.11: {}
 
   srvx@1.0.8: {}
 

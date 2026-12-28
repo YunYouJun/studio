@@ -1,6 +1,6 @@
 ---
 name: studio-video-craft
-description: FFmpeg transcode safety, loop limits, Studio visual invariants, motion physics & 2D presenter integrity rules, 9:16 portrait safe zones, cover compliance constraints, and autonomous audiovisual render QC loops for Remotion / HyperFrames videos.
+description: FFmpeg transcode safety, loop limits, Studio visual invariants, anti-AI-clutter hierarchy & narrative camera discipline, motion physics & 2D presenter integrity rules, 9:16 portrait safe zones, cover compliance constraints, and autonomous audiovisual render QC loops for Remotion / HyperFrames videos.
 ---
 
 # Studio Video Craft · 视觉约束、动效安全边界与自检闭环
@@ -9,8 +9,17 @@ description: FFmpeg transcode safety, loop limits, Studio visual invariants, mot
 
 ---
 
-## 一、视觉基线与硬性渲染边界
+## 一、视觉降噪、层级与硬性渲染边界
 
+- **信息降噪与反“AI 味”负向约束**：
+  - **10/30/60 减法与单一主焦点**：每帧仅允许 **1 个**第一眼主视觉焦点（10% 核心信息前置、30% 辅助退居二线、60% 冗余删除），禁止标题、副标题、徽章、装饰图标、辅助卡片同时抢戏。
+  - **显式负向清单**：严禁无意义装饰小图标、凑数圆角徽章、复读口播的文字卡片、高饱和赛博蓝紫渐变、霓虹外发光与生硬纯黑纯白（`#000000`）；遵循 `DESIGN.md` 已校准的 Apple Liquid Glass 材质基线，严禁未经校准的廉价玻璃拟态堆料、双层边框与重阴影；优先以留白间距替代分割线与多余框线。
+  - **留白与配色纪律**：单帧有效留白建议 `>= 35%`（配合 9:16 密度减半）；遵循 `60-30-10` 配比（底色 / 深色正文 / 单一品牌强调色，与 `DESIGN.md` 蓝白基调一致）。
+- **排版秩序与微观层次**：
+  - **主体避让与对齐秩序**：文字必须避开人物面部/视线方向及核心产品操作区；信息型画面优先左对齐建立稳定阅读参考线（竖屏居中字幕与强冲击封面主标除外）。
+  - **字号倍率与四级降噪**：拉大主次字号反差，拒绝温吞比例；按「主标题 Hero → 导语 → 正文 Body → 辅助 Meta」逐级降权，Meta 最小最淡不抢戏。
+  - **亲密性与断行卫生**：不相关模块组间距离 `>= 2×` 组内距离；中文正文行高保持 `1.5–1.8`；消除单字孤行（Widow），防止长英文或代码撑破卡片边界。
+- **通用对比度底线**：全场景正文与背景对比度 `>= 4.5:1`、大标题 `>= 3:1`，禁止浅底浅灰字发虚。
 - **亮场暗窗对比度红线**：浅色背景下嵌套深色终端或代码窗时，面板底色必须保持高不透明（`>= 0.84`），确保正文对比度 `>= 9:1`、次要信息 `>= 5:1`，禁止低透明度暗窗被浅蓝背景冲灰导致可读性崩塌。
 - **Chromium 合成与可读性红线**：
   - 禁止玻璃套玻璃（不要在已有 `backdropFilter` 容器内部再嵌套 `backdropFilter`）。
@@ -23,14 +32,19 @@ description: FFmpeg transcode safety, loop limits, Studio visual invariants, mot
 
 1. **有因果的物理动效**：
    - 优先使用 `scripts/video/motion-kit.mjs` 的物理曲线与阻尼/压扁回弹原语，避免生硬线性淡入；`clipWipe` 在完成态（`p >= 0.999`）必须返回 `'none'`，避免截断 Chromium `backdrop-filter` 采样。
-2. **`CameraRig` 视口安全焦点边界**：
+2. **叙事与演示运镜纪律**：
+   - 开场前 3 秒直击痛点或极简高反差定调（单核心词 + 品牌强调色），不做空洞片头铺垫。
+   - 严禁匀速线性推拉与花哨预设转场；每次镜头推进/局部放大必须围绕具体操作引导视线，配合克制焦点反馈（点击波纹、局部高亮）。
+   - 明暗主题或模块切换优先用语义锚点元素（如旋转符号、终端窗口展开）自然桥接。
+   - 非纯录屏段鼓励将静态 UI/道具赋予物理性格，与小云产生接住、弹跳或触发反馈的“破壁”互动，并为撞击、点击、弹出配齐清脆卡点音效。
+3. **`CameraRig` 视口安全焦点边界**：
    - **16:9 横屏**：`zoom <= 1.06` 且 `focusY <= 0.50`。
    - **9:16 竖屏**：硬钳位 `zoom <= 1.0`，禁止把安全区边缘推进全面屏 `20:9` 裁切区。
-3. **2D 立绘实心前景与零穿帮待机动画**：
+4. **2D 立绘实心前景与零穿帮待机动画**：
    - 人物立绘保持实心赛璐璐不透明度，仅在脚底加落地影或暗场环境投影。
    - **严禁离散步进竖跳**：绝对禁止把离散帧标量（如 30fps `lipLevel = 0|1|2|3`）直接乘像素驱动 `translateY`，否则说话时人物会高频上下抖动。
    - **五官/鞋底锚定零错位**：全身轻摆以鞋底（`50% 94%`）为锚点并保持与 `MouthOverlay` 同步；若对头发/裙摆使用 `feDisplacementMap` 局部微风，必须设 `colorInterpolationFilters="sRGB"`、背景保持中性 `#808080`（保证五官与鞋底位移为 `0px`）、锁定垂直通道 `G=128` 消除细线抖边，仅通过水平通道 `R` 配小幅度 `scale` 驱动。
-4. **9:16 抖音 / 小红书全画幅与三层安全区（Anti-Shrink 铁律）**：
+5. **9:16 抖音 / 小红书全画幅与三层安全区（Anti-Shrink 铁律）**：
    - **严禁把后期 FFmpeg 缩框贴边作为常规流程**：新片必须背景 100% 全画幅满铺（full-bleed）+ 前景组件原生排入安全区。
    - **三层上下安全区 + 双向左右避让（`1080×1920` 逻辑坐标）**：
      - `top >= 240px`（避让灵动岛与顶部导航）；
@@ -58,6 +72,8 @@ description: FFmpeg transcode safety, loop limits, Studio visual invariants, mot
 
 试渲染只验证本次改动及相关风险。以下标准适用于交付成片，按工程、画幅和内容选择对应检查。发现问题时按时间戳定位，修复后重新验证。
 
+- **渲染前骨架减法审视**：画面骨架完成后先做一轮减法——删掉复读口播卡片、冗余副标题与多余装饰图标，统一全片圆角大小与图标线宽，再进入正式渲染。
+
 1. **类型与静态校验**：代码改动时检查受影响工程。Remotion 工程 `npx tsc --noEmit` 与仓库 `pnpm lint && pnpm typecheck` 全过，且不污染主仓库根依赖。
 2. **配音来源与门禁**：有声预演与成片严禁使用系统 `say` 机械导轨；AI 配音必须走 [.agents/skills/studio-voiceover/SKILL.md](../studio-voiceover/SKILL.md)（`pnpm voiceover:mlx` 生成并通过 `check` 门禁产出 `voice-manifest.json`），真人旁白须经录音处理与响度校正，时间轴与字幕由清单驱动。
 3. **母版编码规格**：PNG 无损中间帧（`Config.setVideoImageFormat('png')`）、`CRF 15`、2 秒 GOP（`Config.setGopSize(60)`）、显式 `bt709` 色彩元数据；抖音 / 小红书优先用 `render:9x16:2k`（`--scale=1.3333333333333333`）原生矢量输出 **`1440×2560` 2K** 。
@@ -69,6 +85,8 @@ description: FFmpeg transcode safety, loop limits, Studio visual invariants, mot
    - `ffmpeg loudnorm` 实测综合响度 `-16 ± 1 LUFS`、True Peak `< -1.5 dBFS`。
 5. **原生音画全程自检（自主修复闭环）**：
    - 对每个最终导出版本，**原生带声音完整观看/试听成片**（不单独依赖静态帧、Contact Sheet 或转录文本替代回看）。
+   - **静音看片测试（Mute Test）**：关闭声音回看产品演示与核心转折段，确认仅靠镜头推进、高亮与视觉动线即可看懂核心流程；否则说明画面只是配图念经，需补强视觉引导。
+   - **眯眼焦点抽检**：在代表帧上缩小/眯眼审视，确认 3 秒内锁定唯一主焦点且无窒息拥挤感。
    - 重点排查：帧间运动是否顺滑（无抖动、无类似 60fps 嵌 24fps 的帧率错配）、锚点与接触关系是否稳定（鞋底贴地、五官/口型零错位）、音效/重音是否与画面节拍同步、屏幕文字是否有 `>= 2s` 稳定阅读时间。
    - 交付时附检查结果和未解决问题的时间戳。全片复查通过即完成，未回看的版本标为未验证。
 
@@ -77,7 +95,7 @@ description: FFmpeg transcode safety, loop limits, Studio visual invariants, mot
 ## 四、多平台封面交付边界（Cover Craft Constraints）
 
 1. **原生分辨率重排，禁止缩微截图拼图**：在 Remotion `<Still>` 中按目标平台分辨率原生渲染矢量与 UI 组件；不要把小字视频截屏缩进手机壳或四宫格缩略图，避免手机信息流糊成噪点。
-2. **信息流缩略图可读性验证**：确保主视觉焦点清晰、主标题无意外折行，渲染后在移动端缩略图尺度下实际目检可读性与对比度。
+2. **信息流缩略图可读性验证**：主副标题拉开明显字号倍率（建议 `>= 2.5:1`），做好主体视线避让与留白呼吸感，确保无意外折行；渲染后在移动端缩略图尺度下实际目检可读性与对比度，并通过**眯眼 3 秒唯一焦点测试**（确认唯一视觉重心、无窒息感）。
 3. **平台 UI 安全区与反导流合规**：
    - B站 `4:3 / 16:9` 主体留出右下角约 `180×64` 原生时长角标区（封面本身不烘焙假时间角标）；
    - 抖音 / 小红书 `3:4`（`1242×1656`）与视频号 `6:7` 底部预留平台标题/交互遮挡安全区，零外链域名、零站外二维码、零高风险引流词。

@@ -9,6 +9,7 @@ ignoredOptionalDependencies:
 minimumReleaseAge: 1440
 minimumReleaseAgeExcludePrune: true
 minimumReleaseAgeExclude:
+  - '@yunlefun/auth@0.7.1'
   - '@yunlefun/ui@0.4.0'
   - '@yunlefun/vue@0.10.1'
   - vitepress-theme-yunlefun@0.5.2
@@ -69,7 +70,7 @@ catalogs:
     typescript: ^6.0.3
   frontend:
     '@lucide/vue': ^1.96.0
-    '@yunlefun/auth': 0.7.0
+    '@yunlefun/auth': 0.7.1
     '@yunlefun/ui': 0.5.0
     '@yunlefun/vue': 0.10.1
     class-variance-authority: ^0.7.1
